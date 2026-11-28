@@ -77,7 +77,8 @@ export function validateGlobalCustomerProfile({ fullName, phone = null, email = 
   }
 
   const phoneE164=normalizeCustomerPhone(phone),date=normalizeCustomerBirthDate(birthDate);
-  if(requireRegistration&&!phoneE164)throw new Error("Informe seu WhatsApp com DDD.");
+  if(requireRegistration&&(!phoneE164||(!String(phone).trim().startsWith("+")&&![10,11].includes(String(phone).replace(/\D/g,"").length))||(phoneE164.startsWith("+55")&&!/^\+55[1-9][0-9][0-9]{8,9}$/.test(phoneE164))))throw new Error("Informe seu WhatsApp com DDD.");
+  if(requireRegistration&&normalizeGlobalCustomerName(fullName).toLowerCase()==="cliente")throw new Error("Informe seu nome completo.");
   if(requireRegistration&&!date)throw new Error("Informe sua data de nascimento.");
   return {
     fullName: normalizeGlobalCustomerName(fullName),
@@ -122,6 +123,6 @@ export function normalizeCustomerBirthDate(value,now=new Date()){
 export function customerToday(now=new Date()){return [now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now.getDate()).padStart(2,"0")].join("-");}
 /** Cadastro incompleto não identifica nem vincula um registro de outro salão. */
 export function isCustomerRegistrationComplete(profile){
- if(!profile||!profile.fullName||profile.fullName.trim()==="Cliente"||!profile.phone||!profile.birthDate)return false;
+ if(!profile||!profile.fullName||profile.fullName.trim().toLowerCase()==="cliente"||!profile.phone||!profile.birthDate)return false;
  try{return !!validateGlobalCustomerProfile({fullName:profile.fullName,phone:profile.phone,birthDate:profile.birthDate,requireRegistration:true});}catch{return false;}
 }

@@ -89,7 +89,7 @@ function showForegroundNotice(items){
  const button=document.createElement("button");button.type="button";button.className="btn secondary";button.textContent="Ver aviso";button.addEventListener("click",()=>{toast.remove();if(item.appointment_id)void notificationNavigation.open(item.id);else void navigate("Notificações");});toast.append(button);
  clearTimeout(foregroundNoticeTimer);foregroundNoticeTimer=setTimeout(()=>toast.remove(),10000);
 }
-function refreshVisibleNotices(){if(!document.hidden&&state.user&&state.orgId&&state.role==="professional")void loadNotifications();}
+function refreshVisibleNotices(){if(!document.hidden&&state.user&&state.orgId&&state.role==="professional")void loadNotifications({silent:true});}
 setInterval(refreshVisibleNotices,15000);
 document.addEventListener("visibilitychange",refreshVisibleNotices);
 const push=createProfessionalPush({client:supabase,onMessage:refreshVisibleNotices});

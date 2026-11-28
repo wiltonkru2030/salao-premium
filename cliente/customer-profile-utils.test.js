@@ -53,3 +53,6 @@ assert.throws(()=>validateGlobalCustomerProfile({fullName:"Ana",requireRegistrat
 assert.throws(()=>validateGlobalCustomerProfile({fullName:"Ana",phone:"67999991234",requireRegistration:true}),/nascimento/);
 assert.equal(isCustomerRegistrationComplete({fullName:"Ana Maria",phone:"+5567999991234",birthDate:"2000-02-29"}),true);
 assert.equal(isCustomerRegistrationComplete({fullName:"Ana Maria",phone:"+5567999991234"}),false);
+
+assert.throws(()=>validateGlobalCustomerProfile({fullName:"Ana Maria",phone:"99999999",birthDate:"2000-01-01",requireRegistration:true}),/DDD/);
+assert.throws(()=>validateGlobalCustomerProfile({fullName:"cliente",phone:"67999991234",birthDate:"2000-01-01",requireRegistration:true}),/nome completo/);

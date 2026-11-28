@@ -63,6 +63,7 @@ jobs:
             sleep 1
           done
           npm run test:professional-browser
+          npm run test:customer-browser
       - name: Gerar as três aplicações
         env:
           # Par público validado e exportado pelo preflight (GITHUB_ENV).

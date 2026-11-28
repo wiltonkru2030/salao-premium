@@ -121,7 +121,7 @@ function renderApp() {
   if(!isCustomerRegistrationComplete(profileState)){
     activePage="registration";
     // Consultas de diretório em paralelo não sobrescrevem formulário já preenchido.
-    if(!root.querySelector("[data-profile-form]")||!profileState)root.innerHTML=renderCustomerRegistrationView({profile:profileState});
+    if(!root.querySelector("[data-registration-form]")||!profileState)root.innerHTML=renderCustomerRegistrationView({profile:profileState});
     return;
   }
   if(activePage==="registration")activePage="home";

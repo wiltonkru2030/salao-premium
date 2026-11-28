@@ -5,11 +5,12 @@ import {fetchProfessionalNotifications,markProfessionalNotificationsRead} from "
 export function createNotificationsController({state,supabase,getEpoch,render,showNotice,notificationsEnabled,updateUnread=()=>{},onNewNotices=()=>{}}) {
  let knownEpoch=null,knownIds=new Set();
  /** Consulta a central e o contador; respostas de sessões anteriores são ignoradas. */
- async function loadNotifications(){
+ async function loadNotifications({silent=false}={}){
   if(!notificationsEnabled||state.role!=="professional"||state.notificationsStatus==="loading")return;
   const epoch=getEpoch(),onlyUnread=state.notificationsFilter;
+  const previousStatus=state.notificationsStatus,previousItems=JSON.stringify(state.notifications),previousUnread=state.notificationsUnread;
   state.notificationsStatus="loading";
-  if(state.page==="Notificações")render();
+  if(state.page==="Notificações"&&!silent)render();
   try{
    const result=await fetchProfessionalNotifications({client:supabase,organizationId:state.orgId,onlyUnread});
    if(epoch!==getEpoch())return;
@@ -20,9 +21,11 @@ export function createNotificationsController({state,supabase,getEpoch,render,sh
    if(newItems.length)onNewNotices(newItems);
   }catch{
    if(epoch!==getEpoch())return;
+   // Uma falha de sincronização em segundo plano não apaga avisos já consultados.
+   if(silent&&previousStatus==="ready"){state.notificationsStatus="ready";return;}
    state.notifications=[];state.notificationsStatus="error";
   }
-  if(epoch===getEpoch()&&state.page==="Notificações")render();
+  if(epoch===getEpoch()&&state.page==="Notificações"&&(!silent||previousStatus!==state.notificationsStatus||previousUnread!==state.notificationsUnread||previousItems!==JSON.stringify(state.notifications)))render();
  }
  /** Marca somente notificações da conta ativa; recarrega o extrato após confirmação. */
  async function readNotifications(control,id=null){
