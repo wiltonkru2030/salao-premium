@@ -1,12 +1,13 @@
 {
-  "date": "2026-11-27",
-  "scope": "professional-notification-inbox",
+  "date": "2026-11-28",
+  "scope": "professional-notifications-and-customer-registration",
   "databaseMigration": "20261127214214",
   "features": {
     "notifications": true,
     "profilePreferences": true,
     "push": true
   },
-  "sourceCommit": "6d8adf14e90c7fc9acc78e23af2441c1766a5416",
-  "notes": "Marca oficial nas notificações em primeiro e segundo plano. Badge Android monocromático de quatro estrelas. Nenhuma mudança no transporte, credenciais ou dados."
+  "sourceCommit": "ebe8cd867e419727029eed9985b2bc447df464bd",
+  "notes": "Cadastro global da cliente com WhatsApp e nascimento, atualização de avisos em primeiro plano. RLS testada em QA. Push de produção mantém envio automático separado.",
+  "customerProfileMigration": "20261128221745"
 }

@@ -352,3 +352,6 @@ Painel administrativo, App Profissional e Área da Cliente usam `renderPlatformT
 
 ### Atualização de 27/11/2026 — notificações profissionais
 A central, preferências, dispositivos e fila foram instalados em produção pela migration remota 20261127214214. QA já aprovou 12 eventos e isolamento. A validação no navegador detectou um import obsoleto após a unificação de tema; foi removido e adicionada regressão de importação. O transporte push em produção permanece bloqueado até credencial exclusiva, validação FCM e recebimento real em aparelho. Consulte [a documentação de push](docs/APP-PROFISSIONAL-PUSH-AUTH.md) antes de ativar. Não executar novamente as quatro migrations consolidadas no banco de produção.
+
+### Cadastro global da cliente — 28/11/2026
+Botão Criar cadastro na entrada; Google ou Passkey autentica a identidade. O perfil exige nome, WhatsApp e data de nascimento. Nascimento é armazenado como data civil, RLS protege o próprio perfil e o WhatsApp é contato não verificado. Perfis incompletos são orientados a concluir os dados antes de acessar os salões. Não associa registros antigos por coincidência de telefone. No App Profissional, avisos novos passam a ser consultados periodicamente enquanto visível e após cancelar/confirmar. Testes reais de Auth e recebimento físico continuam critérios de aceite.
