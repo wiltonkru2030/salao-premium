@@ -2,7 +2,8 @@
 import {fetchProfessionalNotifications,markProfessionalNotificationsRead} from "../notifications.service.js";
 
 /** Recebe dependências e retorna operações do módulo. Respostas antigas são descartadas por geração de sessão. */
-export function createNotificationsController({state,supabase,getEpoch,render,showNotice,notificationsEnabled,updateUnread=()=>{}}) {
+export function createNotificationsController({state,supabase,getEpoch,render,showNotice,notificationsEnabled,updateUnread=()=>{},onNewNotices=()=>{}}) {
+ let knownEpoch=null,knownIds=new Set();
  /** Consulta a central e o contador; respostas de sessões anteriores são ignoradas. */
  async function loadNotifications(){
   if(!notificationsEnabled||state.role!=="professional"||state.notificationsStatus==="loading")return;
@@ -12,7 +13,11 @@ export function createNotificationsController({state,supabase,getEpoch,render,sh
   try{
    const result=await fetchProfessionalNotifications({client:supabase,organizationId:state.orgId,onlyUnread});
    if(epoch!==getEpoch())return;
+   const newItems=knownEpoch===epoch?result.items.filter(item=>!item.read_at&&!knownIds.has(item.id)):[];
+   if(knownEpoch!==epoch){knownEpoch=epoch;knownIds=new Set();}
+   for(const item of result.items)knownIds.add(item.id);
    state.notifications=result.items;state.notificationsUnread=result.unreadCount;state.notificationsStatus="ready";updateUnread(result.unreadCount);
+   if(newItems.length)onNewNotices(newItems);
   }catch{
    if(epoch!==getEpoch())return;
    state.notifications=[];state.notificationsStatus="error";

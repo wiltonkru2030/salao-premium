@@ -17,6 +17,8 @@ import {renderClientShell} from "./ui/clientShell.js";
 import {bindClientEvents} from "./ui/clientEvents.js";
 import { renderBottomNavigation } from "./ui/bottomNavigation.js";
 import { renderLoginView } from "./ui/loginView.js";
+import {renderCustomerRegistrationView} from "./ui/customerRegistrationView.js";
+import {isCustomerRegistrationComplete} from "./customer-profile-utils.js";
 import { renderHomeView } from "./ui/homeView.js";
 import { renderSalonDetailView } from "./ui/salonDetailView.js";
 import { searchPublicSalons, getPublicSalonCatalog } from "./services/salonDirectoryService.js";
@@ -116,6 +118,13 @@ function applyTheme() {
 /** Monta a página ativa e a navegação inferior sem recarregar o documento. */
 function renderApp() {
   if (!currentSession || !currentUserId) return;
+  if(!isCustomerRegistrationComplete(profileState)){
+    activePage="registration";
+    // Consultas de diretório em paralelo não sobrescrevem formulário já preenchido.
+    if(!root.querySelector("[data-profile-form]")||!profileState)root.innerHTML=renderCustomerRegistrationView({profile:profileState});
+    return;
+  }
+  if(activePage==="registration")activePage="home";
   let page;
   if (activePage === "appointments") page = renderAppointmentsView({ appointments: appointmentsState.items, loading: appointmentsState.loading, error: appointmentsState.error, changeOptions, change: appointmentChange });
   else if (activePage === "identity-links") page = renderIdentityLinkRequestsView({requests: identityLinkRequests});
@@ -306,12 +315,13 @@ async function loadAppointments() {
 /** Executa ações da interface com bloqueio contra cliques repetidos e mensagens seguras. */
 async function runAction(action, button = null) {
   if (busy) return;
-  if(!currentUserId&&!["google","passkey"].includes(action))return;
+  if(!currentUserId&&!["google","passkey","create-customer-account"].includes(action))return;
   const epoch=sessionEpoch,userId=currentUserId;
   busy = true;
   if (button) button.disabled = true;
   try {
-    if (action === "google") await signInWithGoogle();
+    if (action === "google"||action==="create-customer-account") await signInWithGoogle();
+    else if(action==="retry-customer-registration"){await loadProfile();requireCurrent(epoch);root.innerHTML="";renderApp();}
     else if (action === "passkey") await signInWithPasskey();
     else if (action === "register-passkey") {
       await registerPasskey();
@@ -351,10 +361,12 @@ async function runAction(action, button = null) {
       const form = root.querySelector("[data-profile-form]");
       const fullName = form?.elements.fullName.value || "";
       const phone = form?.elements.phone.value || "";
-      const updatedProfile=await updateMyProfile({ fullName, phone, email: profileState?.email || currentSession?.user?.email || null, avatarUrl: profileState?.avatarUrl || null },userId);
+      const birthDate=form?.elements.birthDate.value||"";
+      const wasRegistration=activePage==="registration";
+      const updatedProfile=await updateMyProfile({ fullName, phone, birthDate,requireRegistration:true,email: profileState?.email || currentSession?.user?.email || null, avatarUrl: profileState?.avatarUrl || null },userId);
       requireCurrent(epoch);profileState=updatedProfile;
       renderApp();
-      setNotice("Seus dados foram atualizados.", "success");
+      setNotice(wasRegistration?"Cadastro concluído com sucesso.":"Seus dados foram atualizados.", "success");
     } else if (action === "search-salons" || action === "retry-salon-search") {
       if (action === "search-salons") directoryState.query = root.querySelector("[data-salon-search] input[name=query]")?.value.trim() || "";
       await loadPublicSalons();
@@ -585,7 +597,8 @@ async function runAction(action, button = null) {
     const message = error?.message || "Não foi possível concluir esta ação. Tente novamente.";
     if (!currentSession) renderLogin(message);
     else {
-      renderApp();
+      // Mantém nome, WhatsApp e nascimento digitados após falha de validação.
+      if(action!=="save-profile")renderApp();
       setNotice(message, "error");
     }
   } finally {

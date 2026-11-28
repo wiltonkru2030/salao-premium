@@ -31,6 +31,7 @@ const profile = validateGlobalCustomerProfile({
 assert.deepEqual(profile, {
   fullName: "Ana Maria",
   phoneE164: "+5567999991234",
+  birthDate: null,
   email: "ana@example.com",
   avatarUrl: "https://cdn.example.com/avatar.png"
 });
@@ -42,3 +43,13 @@ assert.equal(formatCustomerPhoneDisplay(null), "");
 assert.equal(formatCustomerPhoneInput("+1 (415) 555-2671"),"+14155552671");
 assert.equal(formatCustomerPhoneInput("+5567999991234"),"+5567999991234");
 console.log("Testes de perfil global da cliente: OK");
+
+const {normalizeCustomerBirthDate,isCustomerRegistrationComplete}=await import("./customer-profile-utils.js");
+const today=new Date(2026,10,28,12);
+assert.equal(normalizeCustomerBirthDate("2000-02-29",today),"2000-02-29");
+assert.throws(()=>normalizeCustomerBirthDate("2001-02-29",today),/nascimento/);
+assert.throws(()=>normalizeCustomerBirthDate("2027-01-01",today),/nascimento/);
+assert.throws(()=>validateGlobalCustomerProfile({fullName:"Ana",requireRegistration:true}),/WhatsApp/);
+assert.throws(()=>validateGlobalCustomerProfile({fullName:"Ana",phone:"67999991234",requireRegistration:true}),/nascimento/);
+assert.equal(isCustomerRegistrationComplete({fullName:"Ana Maria",phone:"+5567999991234",birthDate:"2000-02-29"}),true);
+assert.equal(isCustomerRegistrationComplete({fullName:"Ana Maria",phone:"+5567999991234"}),false);

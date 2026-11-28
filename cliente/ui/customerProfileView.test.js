@@ -26,3 +26,8 @@ assert.ok(!html.includes("migration e os testes RLS"));
 console.log("Testes de renderização do perfil global da cliente: OK");
 
 assert.doesNotMatch(html,/data-action="theme"|data-platform-appearance/);
+
+assert.match(html,/WhatsApp com DDD/);assert.match(html,/name="birthDate" type="date"/);
+const {renderCustomerRegistrationView}=await import("./customerRegistrationView.js");
+const registration=renderCustomerRegistrationView({profile:{fullName:"Ana",phone:"+5567999991234",birthDate:"2000-02-29"}});
+assert.match(registration,/Criar cadastro/);assert.match(registration,/name="phone"/);assert.match(registration,/name="birthDate"/);assert.match(registration,/2000-02-29/);assert.match(registration,/data-profile-form/);

@@ -17,6 +17,8 @@ const submit=event=>{
 /** Centraliza os cliques das telas sem registrar listeners a cada renderização. */
 const click=event=>{
   const button = event.target.closest("[data-action]");
+  // Formulários são tratados pelo evento submit, evitando envio duplo e mantendo Enter funcional.
+  if(button?.type==="submit"&&button.closest("[data-profile-form], [data-location-form], [data-salon-search]"))return;
   if (button&&!button.disabled) runAction(button.dataset.action, button);
 };
 

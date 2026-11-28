@@ -6,7 +6,7 @@ import {salonCalendarDate} from "../utils/salon-time.js";
 import {toDateKey as dateKey} from "../utils/formatters.js";
 
 /** Recebe dependências de interface e sessão; bloqueios de operações são isolados por geração. */
-export function createAttendanceController({state,supabase,getEpoch,showNotice,loadAppointments,loadOrders,chooseOrder,appointmentStatusActions,appointmentStatusEnabled,attendanceEnabled,rescheduleEnabled,bookingEnabled,unitBookingEnabled,customerRegistrationEnabled}){
+export function createAttendanceController({state,supabase,getEpoch,showNotice,loadAppointments,loadOrders,chooseOrder,appointmentStatusActions,appointmentStatusEnabled,attendanceEnabled,rescheduleEnabled,bookingEnabled,unitBookingEnabled,customerRegistrationEnabled,onAppointmentChanged=()=>{}}){
  let pendingEpoch=null;
  // Cada ação usa o ID explícito de seu cartão, nunca o detalhe aberto anteriormente.
  const findAppointment=id=>state.appointments.find(item=>item.id===id)||null;
@@ -25,6 +25,7 @@ export function createAttendanceController({state,supabase,getEpoch,showNotice,l
    state.appointments=state.appointments.map(item=>item.id===saved.id?{...item,...saved}:item);
    if(state.selectedAppointment?.id===saved.id)state.selectedAppointment={...appointment,...saved};
    showNotice(status==="confirmed"?"Agendamento confirmado.":"Agendamento cancelado.");
+   onAppointmentChanged();
   } catch(error) {
    if(epoch===getEpoch())showNotice(error.message);
   } finally {

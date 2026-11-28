@@ -71,13 +71,28 @@ const {agendaView,appointmentStatusActions}=createAgendaWorkspaceViews({state,at
 // Controladores recebem a geração da sessão por função, nunca como valor congelado.
 const {loadCustomers,openCustomer,submitProfessionalCustomer}=createCustomersController({state,supabase,getEpoch:()=>sessionEpoch,render,reportError,customerRegistrationEnabled});
 const {loadServices,canManageServices,loadServiceCatalog,changeServiceLink,submitProfessionalService}=createServicesController({state,supabase,getEpoch:()=>sessionEpoch,render,reportError,showNotice,serviceManagementEnabled});
-const {loadNotifications,readNotifications}=createNotificationsController({state,supabase,getEpoch:()=>sessionEpoch,render,showNotice,notificationsEnabled,updateUnread:count=>{
+const {loadNotifications,readNotifications}=createNotificationsController({state,supabase,getEpoch:()=>sessionEpoch,render,showNotice,notificationsEnabled,onNewNotices:items=>showForegroundNotice(items),updateUnread:count=>{
  const badge=root.querySelector("[data-professional-unread-count]");if(badge){badge.hidden=count===0;badge.textContent=count>99?"99+":String(count);}
 }});
 const {loadProfilePreferences,submitProfilePreferences}=createProfileController({state,supabase,getEpoch:()=>sessionEpoch,render,showNotice,profilePreferencesEnabled});
 const {loadOrders,loadCommissions,chooseOrder}=createFinancialController({state,supabase,getEpoch:()=>sessionEpoch,render,reportError});
-const {applyAppointmentStatus,applyAttendance,openAttendanceOrder,applyAppointmentReschedule,applyNewAppointment}=createAttendanceController({state,supabase,getEpoch:()=>sessionEpoch,showNotice,loadAppointments,loadOrders,chooseOrder,appointmentStatusActions,appointmentStatusEnabled,attendanceEnabled,rescheduleEnabled,bookingEnabled,unitBookingEnabled,customerRegistrationEnabled});
-const push=createProfessionalPush({client:supabase,onMessage:()=>{if(state.user&&state.orgId)void loadNotifications();}});
+const {applyAppointmentStatus,applyAttendance,openAttendanceOrder,applyAppointmentReschedule,applyNewAppointment}=createAttendanceController({state,supabase,getEpoch:()=>sessionEpoch,showNotice,loadAppointments,loadOrders,chooseOrder,appointmentStatusActions,appointmentStatusEnabled,attendanceEnabled,rescheduleEnabled,bookingEnabled,unitBookingEnabled,customerRegistrationEnabled,onAppointmentChanged:()=>void loadNotifications()});
+/** Atualiza central enquanto visível, mesmo se o navegador não mostrar o push do sistema. */
+let foregroundNoticeTimer=null;
+function showForegroundNotice(items){
+ if(document.hidden||!state.user||state.role!=="professional")return;
+ const item=items[0];if(!item)return;
+ let toast=document.querySelector("[data-professional-live-notice]");
+ if(!toast){toast=document.createElement("div");toast.dataset.professionalLiveNotice="";toast.className="notice professional-live-notice";toast.setAttribute("role","status");document.body.append(toast);}
+ toast.replaceChildren();
+ const label=document.createElement("span");label.textContent=items.length>1?item.title+" · +"+(items.length-1)+" aviso(s)":item.title;toast.append(label);
+ const button=document.createElement("button");button.type="button";button.className="btn secondary";button.textContent="Ver aviso";button.addEventListener("click",()=>{toast.remove();if(item.appointment_id)void notificationNavigation.open(item.id);else void navigate("Notificações");});toast.append(button);
+ clearTimeout(foregroundNoticeTimer);foregroundNoticeTimer=setTimeout(()=>toast.remove(),10000);
+}
+function refreshVisibleNotices(){if(!document.hidden&&state.user&&state.orgId&&state.role==="professional")void loadNotifications();}
+setInterval(refreshVisibleNotices,15000);
+document.addEventListener("visibilitychange",refreshVisibleNotices);
+const push=createProfessionalPush({client:supabase,onMessage:refreshVisibleNotices});
 const notificationNavigation=createNotificationNavigation({state,getEpoch:()=>sessionEpoch,fetchAppointment:params=>fetchNotificationAppointment({client:supabase,...params}),fetchNotification:(orgId,id)=>fetchProfessionalNotification({client:supabase,organizationId:orgId,notificationId:id}),loadAppointments,render,showNotice,switchBranch:switchNotificationBranch,markRead:(orgId,id)=>markProfessionalNotificationsRead({client:supabase,organizationId:orgId,notificationId:id}),refreshInbox:loadNotifications});
 let pendingNotification=readNotificationLink(globalThis.location.href);
 /** Só resolve o aviso depois de autenticar e selecionar o contexto; não conserva IDs em armazenamento local. */
@@ -111,7 +126,7 @@ const {navigate,refreshOrders}=createNavigationController({state,root,getEpoch:(
 
 
 /** Limpa dados privados antes de exibir a tela de acesso. */
-function clearPrivateState(){sessionEpoch++;serviceLock.active=false;serviceLock.operation=null;clearAutocomplete();resetProfessionalState(state);}
+function clearPrivateState(){clearTimeout(foregroundNoticeTimer);document.querySelector("[data-professional-live-notice]")?.remove();sessionEpoch++;serviceLock.active=false;serviceLock.operation=null;clearAutocomplete();resetProfessionalState(state);}
 // Formatadores puros são mantidos em professional/utils/formatters.js.
 function showNotice(message){if(!state.user||!state.orgId)return;state.notice=message;render();}
 function clearAutocomplete(){disposeAutocomplete?.();disposeAutocomplete=null;}

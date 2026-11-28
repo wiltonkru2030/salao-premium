@@ -13,6 +13,7 @@ function mapProfile(row) {
     fullName: row.full_name,
     phone: row.phone_e164,
     phoneVerifiedAt: row.phone_verified_at,
+    birthDate: row.birth_date,
     email: row.email,
     avatarUrl: row.avatar_url,
     preferences: row.preferences || {}
@@ -53,7 +54,7 @@ export async function getMyProfile(expectedUserId = null) {
   const { data: userData, error: userError } = await supabase.auth.getUser();
   if (userError || !userData?.user || (expectedUserId && userData.user.id !== expectedUserId)) throw new Error("Entre na sua conta para consultar seu perfil.");
   const { data, error } = await supabase.from("customer_profiles")
-    .select("auth_user_id,full_name,phone_e164,phone_verified_at,email,avatar_url,preferences")
+    .select("auth_user_id,full_name,phone_e164,phone_verified_at,email,avatar_url,preferences,birth_date")
     .eq("auth_user_id", userData.user.id)
     .maybeSingle();
   if (error) ensureProfileSchema(error);
@@ -70,10 +71,10 @@ export async function updateMyProfile(input, expectedUserId = null) {
       phone_e164: valid.phoneE164,
       email: valid.email,
       avatar_url: valid.avatarUrl,
-      updated_at: new Date().toISOString()
+      birth_date: valid.birthDate
     })
     .eq("auth_user_id", userData.user.id)
-    .select("auth_user_id,full_name,phone_e164,phone_verified_at,email,avatar_url,preferences")
+    .select("auth_user_id,full_name,phone_e164,phone_verified_at,email,avatar_url,preferences,birth_date")
     .maybeSingle();
   if (error) ensureProfileSchema(error);
   if (!data) throw new Error("Seu perfil global ainda não foi criado. Nenhuma alteração foi salva.");
