@@ -24,15 +24,20 @@ export async function signInWithGoogle() {
   }), "Não foi possível iniciar o acesso com Google.");
 }
 
+/** Verifica suporte antes de iniciar a cerimônia WebAuthn; Google permanece disponível. */
+function requirePasskeySupport(method){
+ if(!globalThis.isSecureContext||!globalThis.PublicKeyCredential||typeof supabase.auth[method]!=="function")throw new Error(customerAuthError({code:"PASSKEY_UNAVAILABLE"}));
+}
 export async function signInWithPasskey() {
-  return unwrap(await supabase.auth.signInWithPasskey());
+  requirePasskeySupport("signInWithPasskey");
+  try{return unwrap(await supabase.auth.signInWithPasskey());}catch(error){if(error?.name==="NotAllowedError")throw new Error(customerAuthError(error));throw error;}
 }
 
 export async function registerPasskey() {
-  const { data, error } = await supabase.auth.getSession();
-  if (error) throw new Error(customerAuthError(error));
-  if (!data.session?.user) throw new Error("Entre na sua conta antes de cadastrar uma chave de acesso.");
-  return unwrap(await supabase.auth.registerPasskey());
+  requirePasskeySupport("registerPasskey");
+  const user=await getCurrentUser();
+  if(!user?.id)throw new Error("Entre na sua conta antes de cadastrar uma chave de acesso.");
+  try{return unwrap(await supabase.auth.registerPasskey());}catch(error){if(error?.name==="NotAllowedError")throw new Error(customerAuthError(error));throw error;}
 }
 
 export async function getCurrentSession() {
@@ -43,7 +48,7 @@ export async function getCurrentSession() {
 
 export async function getCurrentUser() {
   const { data, error } = await supabase.auth.getUser();
-  if (error) throw new Error(customerAuthError(error));
+  if(error){const failure=new Error(customerAuthError(error));failure.code=error.code;failure.status=error.status;failure.name=error.name||"Error";throw failure;}
   return data.user;
 }
 

@@ -16,7 +16,8 @@ import { validatePublicCoupon } from "./services/couponService.js";
 import {renderClientShell} from "./ui/clientShell.js";
 import {bindClientEvents} from "./ui/clientEvents.js";
 import { renderBottomNavigation } from "./ui/bottomNavigation.js";
-import { renderLoginView } from "./ui/loginView.js";
+import { renderLoginView,renderCustomerSessionRetryView } from "./ui/loginView.js";
+import {customerOAuthFailure} from "./auth-utils.js";
 import {renderCustomerRegistrationView} from "./ui/customerRegistrationView.js";
 import {isCustomerRegistrationComplete} from "./customer-profile-utils.js";
 import { renderHomeView } from "./ui/homeView.js";
@@ -104,7 +105,9 @@ function setNotice(message, type = "info") {
 
 /** Renderiza a tela de entrada sem duplicar lógica de autenticação. */
 function renderLogin(notice = "") {
-  root.innerHTML = renderLoginView(notice);
+  const failure=customerOAuthFailure(window.location.href);
+  if(failure){const url=new URL(window.location.href);for(const key of ["error","error_code","error_description"])url.searchParams.delete(key);url.hash="";history.replaceState(null,"",url.pathname+url.search);}
+  root.innerHTML = renderLoginView(notice||failure||"");
 }
 
 /** Aplica tema escolhido pela cliente; modo automático respeita o sistema operacional. */
@@ -316,6 +319,7 @@ async function loadAppointments() {
 /** Executa ações da interface com bloqueio contra cliques repetidos e mensagens seguras. */
 async function runAction(action, button = null) {
   if (busy) return;
+  if(action==="retry-customer-session"){await clientSession.retry();return;}
   if(!currentUserId&&!["google","passkey","create-customer-account"].includes(action))return;
   const epoch=sessionEpoch,userId=currentUserId;
   busy = true;
@@ -614,5 +618,5 @@ async function runAction(action, button = null) {
 
 bindClientEvents(root,runAction);
 
-startClientSession({subscribeToAuthChanges,getCurrentUser,signOut,getUserId:()=>currentUserId,setSession:session=>{currentSession=session;},resetAccountState,getEpoch:()=>sessionEpoch,isCurrent,requireCurrent,renderLogin,renderLoading:()=>{root.innerHTML='<main class="page-content"><div class="empty-state"><span class="spinner"></span><p>Verificando sua conta…</p></div></main>';},loadProfile,loadPublicSalons,loadFavorites,renderApp});
+const clientSession=startClientSession({subscribeToAuthChanges,getCurrentUser,signOut,getUserId:()=>currentUserId,setSession:session=>{currentSession=session;},resetAccountState,getEpoch:()=>sessionEpoch,isCurrent,requireCurrent,renderLogin,renderRetry:message=>{root.innerHTML=renderCustomerSessionRetryView(message);},renderLoading:()=>{root.innerHTML='<main class="page-content"><div class="empty-state"><span class="spinner"></span><p>Verificando sua conta…</p></div></main>';},loadProfile,loadPublicSalons,loadFavorites,renderApp});
 

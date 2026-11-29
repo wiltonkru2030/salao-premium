@@ -17,7 +17,7 @@ function setup(getUser = async () => ({ id: "cliente-a" })) {
   let signOutCalls = 0;
   const events = [];
 
-  startClientSession({
+  const controller=startClientSession({
     subscribeToAuthChanges(fn) { callback = fn; },
     getCurrentUser: getUser,
     async signOut() { signOutCalls++; },
@@ -31,6 +31,7 @@ function setup(getUser = async () => ({ id: "cliente-a" })) {
     },
     renderLogin(message) { events.push(["login", message || ""]); },
     renderLoading() { events.push(["loading"]); },
+    renderRetry(message){events.push(["retry",message]);},
     async loadProfile() { events.push(["profile"]); },
     async loadPublicSalons() { events.push(["salons"]); },
     async loadFavorites() { events.push(["favorites"]); },
@@ -39,7 +40,7 @@ function setup(getUser = async () => ({ id: "cliente-a" })) {
 
   return {
     emit(sessionValue) { callback(sessionValue); },
-    events,
+    events,retry:controller.retry,
     getSession: () => session,
     getSignOutCalls: () => signOutCalls
   };
@@ -77,3 +78,10 @@ assert.equal(delayed.events.some(([name]) => name === "app"), false);
 assert.equal(delayed.getSignOutCalls(), 0);
 assert.equal(delayed.getSession(), null);
 console.log("Restauração sem piscar login e descarte de sessão antiga: OK");
+
+let attempts=0;
+const offline=setup(async()=>{if(++attempts===1)throw Object.assign(new Error("offline"),{status:503});return {id:"cliente-a"};});
+offline.emit({user:{id:"cliente-a"}});await tick();
+assert.equal(offline.events.at(-1)[0],"retry");assert.equal(offline.getSignOutCalls(),0);assert.ok(offline.getSession());
+await offline.retry();assert.equal(offline.events.at(-1)[0],"app");assert.equal(offline.getSignOutCalls(),0);
+const expired=setup(async()=>{throw Object.assign(new Error("expired"),{status:401});});expired.emit({user:{id:"cliente-a"}});await tick();assert.equal(expired.getSignOutCalls(),1);assert.equal(expired.getSession(),null);assert.equal(expired.events.at(-1)[0],"login");

@@ -58,3 +58,6 @@ O [inventário de 20/11/2026](../docs/migrations/remote-history-2026-11-20.json)
 - Não simular sucesso nem usar dados fictícios. A existência das migrations e testes não comprova a operação real.
 
 Ver [README mestre](../README.md) e [identidade global](../docs/CLIENTE-IDENTIDADE-MARCA.md).
+
+## Revisão de autenticação — 29/11/2026
+A restauração de sessão distingue erro transitório de sessão inválida; falha de rede mostra tentativa novamente sem revogar a sessão. Respostas de contas anteriores permanecem descartadas. Login Google usa PKCE, mensagens de retorno OAuth são controladas e a opção de recuperação orienta utilizar a mesma conta Google. Passkey verifica ambiente HTTPS e suporte WebAuthn; cadastro exige usuário confirmado no servidor. Não houve alteração nas contas nem configuração de provedores. A homologação física de Google/Passkey continua pendente, assim como PIN nativo e push da cliente.

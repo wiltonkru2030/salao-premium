@@ -1,13 +1,13 @@
 {
-  "date": "2026-11-28",
-  "scope": "customer-consent-link",
+  "date": "2026-11-29",
+  "scope": "customer-session-recovery",
   "databaseMigration": "20261127214214",
   "features": {
     "notifications": true,
     "profilePreferences": true,
     "push": true
   },
-  "sourceCommit": "1b64e9194992c4c0932204a8efb0161691c0b6aa",
-  "notes": "Promove cadastro e associação consentida por código de uso único; sem alterar cadastros existentes.",
+  "sourceCommit": "7aef2d345447e1db84ea25524545b63286f8846e",
+  "notes": "Melhora recuperação e restauração da sessão cliente, valida suporte Passkey e trata retorno OAuth; sem alterar provedores ou credenciais.",
   "customerProfileMigration": "20261128221745"
 }
