@@ -82,3 +82,11 @@ export async function countUnreadNotifications({client}={}){
  if(error||!Number.isSafeInteger(count)||count<0)throw mapNotificationError(error);
  return count;
 }
+
+/** Revalida disponibilidade do cupom pelo ID da notificação própria, sem confiar no texto antigo. */
+export async function getMyNotifiedCoupon({client,notificationId}={}){
+ await currentUser(client);
+ if(typeof notificationId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(notificationId))throw new TypeError("Notificação inválida.");
+ const {data,error}=await client.rpc("get_my_notified_coupon",{target_notification:notificationId});
+ if(error)throw mapNotificationError(error);return data||null;
+}

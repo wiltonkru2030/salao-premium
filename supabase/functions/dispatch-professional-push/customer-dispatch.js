@@ -3,7 +3,7 @@ export async function dispatchCustomerPush({admin,projectId,bearer,fetchImpl=fet
  const {data:jobs,error}=await admin.rpc("claim_customer_push_deliveries");
  if(error||!Array.isArray(jobs))return {sent:0,retry:0,invalid:0,unconfirmed:1};
  const stats={sent:0,retry:0,invalid:0,unconfirmed:0};
- const titles=new Set(["Novo agendamento","Seu horário foi confirmado","Seu agendamento foi cancelado","Seu horário foi alterado","Atendimento concluído","Agendamento atualizado","Seu atendimento está próximo"]);
+ const titles=new Set(["Novo agendamento","Seu horário foi confirmado","Seu agendamento foi cancelado","Seu horário foi alterado","Atendimento concluído","Agendamento atualizado","Seu atendimento está próximo","Novo cupom disponível"]);
  for(let i=0;i<jobs.length;i+=6)await Promise.all(jobs.slice(i,i+6).map(async job=>{
   const args={target_notification:job.notification_id,target_device:job.device_id,target_lease:job.lease_id};
   let outcome="retry";

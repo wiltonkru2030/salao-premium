@@ -12,7 +12,7 @@ import { getCurrentPosition } from "./services/geoSalonService.js";
 import { getLocalSettings, saveLocalSettings, getRemoteSettings, saveRemoteSettings, setSettingsAccount } from "./services/settingsService.js";
 import { listFavorites, addFavorite, removeFavorite } from "./services/favoritesService.js";
 import {createCustomerPush,validNoticeId} from "./services/customer-push.js";
-import { listNotifications, markNotificationRead, markAllNotificationsRead,getMyNotification,countUnreadNotifications } from "./services/notificationService.js";
+import { listNotifications, markNotificationRead, markAllNotificationsRead,getMyNotification,countUnreadNotifications,getMyNotifiedCoupon } from "./services/notificationService.js";
 import { validatePublicCoupon } from "./services/couponService.js";
 import {renderClientShell,updateCustomerBell} from "./ui/clientShell.js";
 import {bindClientEvents} from "./ui/clientEvents.js";
@@ -34,6 +34,7 @@ import {lockCustomerAccess} from "./services/customer-access-lock.js";
 import { renderFavoritesView } from "./ui/favoritesView.js";
 import { renderLoyaltyView } from "./ui/loyaltyView.js";
 import { getMyLoyaltyOverview } from "./services/loyaltyService.js";
+import {renderNotifiedCouponView} from "./ui/notifiedCouponView.js";
 import { renderNotificationsView } from "./ui/notificationsView.js";
 import { ensureMyProfile, updateMyProfile } from "./services/customerProfileService.js";
 import { installGlobalMasks } from "../src/utils/input-masks.js";
@@ -71,7 +72,7 @@ let loyaltyRequest=0;
 let couponState = { serviceId: null, code: "", preview: null, loading: false, error: "" };
 let sessionEpoch=0;
 let currentUserId=null;
-let focusedAppointment=null;
+let focusedAppointment=null,notifiedCoupon=null;
 const customerPush=createCustomerPush({client:supabase,onMessage:()=>{if(currentUserId)void loadNotifications();}});
 let directoryRequest=0;
 let catalogRequest=0;
@@ -79,7 +80,7 @@ let catalogRequest=0;
 /** Invalida respostas antigas e elimina dados de outra identidade antes de mostrar a nova sessão. */
 function resetAccountState(userId){
   if(currentUserId!==userId)customerPush.detach();
-  focusedAppointment=null;
+  focusedAppointment=null;notifiedCoupon=null;
   sessionEpoch++; directoryRequest++; catalogRequest++;
   currentUserId=userId; setSettingsAccount(userId);
   applyTheme();
@@ -147,6 +148,7 @@ function renderApp() {
   } else if(activePage==="security")page=renderCustomerSecurityView();
   else if (activePage === "favorites") page = renderFavoritesView(favoritesState);
   else if (activePage === "notifications") page = renderNotificationsView({...notificationsState,pushConfigured:customerPush.configured,pushEnabled:customerPush.enabled(),unreadCount,preferences:notificationPreferences});
+  else if(activePage==="notified-coupon")page=renderNotifiedCouponView(notifiedCoupon);
   else if (activePage === "loyalty") page = renderLoyaltyView(loyaltyState);
   else if (activePage === "salon-detail") page = renderSalonDetailView({ ...salonDetailState, slots: slotsState, hold: holdState, isFavorite: favoriteOrgIds.has(salonDetailState.salon?.org_id), couponState });
   else page = renderHomeView({ locationLabel, salons: directoryState.items, loading: directoryState.loading, error: directoryState.error, query: directoryState.query });
@@ -344,6 +346,11 @@ async function loadAppointments() {
 async function openCustomerNotice(id){
  if(!validNoticeId(id))return;
  const epoch=sessionEpoch,notice=await getMyNotification({client:supabase,notificationId:id});requireCurrent(epoch);
+ if(notice?.kind==="coupon_available"){
+  const coupon=await getMyNotifiedCoupon({client:supabase,notificationId:id});requireCurrent(epoch);
+  notifiedCoupon=coupon;activePage="notified-coupon";renderApp();
+  await markNotificationRead({client:supabase,notificationId:id});requireCurrent(epoch);await refreshUnread({force:true});return;
+ }
  if(!notice?.appointment_id){activePage="notifications";await loadNotifications();requireCurrent(epoch);renderApp();setNotice("Aviso indisponível ou sem agendamento associado.");return;}
  focusedAppointment=notice.appointment_id;activePage="appointments";await loadAppointments();requireCurrent(epoch);renderApp();
  if(appointmentsState.items.some(row=>row.appointment_id===focusedAppointment)){await markNotificationRead({client:supabase,notificationId:id});requireCurrent(epoch);await refreshUnread({force:true});}

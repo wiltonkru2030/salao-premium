@@ -138,3 +138,13 @@ export function toCouponDateTimeInput(value) {
   if(!Number.isFinite(date.getTime()))return "";
   return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
 }
+
+/** Solicita divulgação de um cupom salvo; servidor seleciona destinatárias e impede duplicidade. */
+export async function announceSalonCoupon({client,orgId,couponId}={}){
+ if(!client?.rpc||!orgId||!couponId)throw new TypeError("Selecione um cupom válido.");
+ const {data,error}=await client.rpc("announce_salon_coupon",{target_org:orgId,target_coupon:couponId});
+ if(error?.code==="42501")throw new Error("Você não tem permissão para divulgar este cupom.");
+ if(error?.code==="22023")throw new Error("Cupom indisponível ou fora da validade.");
+ if(error||!Number.isSafeInteger(data)||data<0||data>200)throw new Error("Não foi possível confirmar a divulgação. Tente novamente.");
+ return data;
+}

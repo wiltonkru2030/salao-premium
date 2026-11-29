@@ -78,3 +78,7 @@ async function run(){
   console.log("Testes do serviço administrativo de cupons: OK");
 }
 run().catch(error=>{process.stderr.write(error.message+"\n");process.exitCode=1;});
+
+const {announceSalonCoupon}=await import("./coupon.service.js");
+assert.equal(await announceSalonCoupon({client:{rpc:async(name,args)=>{assert.equal(name,"announce_salon_coupon");assert.deepEqual(args,{target_org:"org-a",target_coupon:"coupon-a"});return {data:1};}},orgId:"org-a",couponId:"coupon-a"}),1);
+await assert.rejects(()=>announceSalonCoupon({client:{rpc:async()=>({error:{code:"42501"}})},orgId:"org-a",couponId:"coupon-a"}),/permissão/);

@@ -7,7 +7,7 @@
 import { supabase } from "../supabase/client.js";
 import { state } from "../state.js";
 import { head, esc, toast, btn } from "../utils.js";
-import { listCoupons, buildCouponPayload, saveCoupon, deactivateCoupon, formatCouponDiscount, toCouponDateTimeInput } from "../modules/coupons/coupon.service.js";
+import { listCoupons, buildCouponPayload, saveCoupon, deactivateCoupon, formatCouponDiscount, toCouponDateTimeInput,announceSalonCoupon } from "../modules/coupons/coupon.service.js";
 import { reportError } from "../utils/errors.js";
 import { applyInputMask } from "../utils/input-masks.js";
 
@@ -16,6 +16,8 @@ let services = [];
 let branches = [];
 let listenersInstalled = false;
 
+// Divulgação em homologação até a promoção expressa do banco e transporte.
+const couponAnnouncementsEnabled=import.meta.env?.VITE_QA_BUILD==="true";
 const canManageCoupons = () => ["owner","admin"].includes(state.membership?.role);
 const dateTime = value => value ? new Date(value).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}) : "—";
 
@@ -127,6 +129,7 @@ export async function loadCouponsPage() {
           '<small>Usos: '+used+(coupon.usage_limit?' / '+coupon.usage_limit:'')+' · '+(coupon.usage_per_customer||1)+' por cliente</small></div>' +
           '<div class="coupon-record-actions"><span class="status-pill '+(coupon.active?'active':'inactive')+'">'+(coupon.active?'Ativo':'Inativo')+'</span>' +
           '<button class="btn secondary" type="button" data-edit-coupon="'+esc(coupon.id)+'">Editar</button>' +
+          (couponAnnouncementsEnabled&&coupon.active&&Date.parse(coupon.starts_at)<=Date.now()&&Date.parse(coupon.ends_at)>Date.now()?'<button class="btn secondary" type="button" data-announce-coupon="'+esc(coupon.id)+'">Divulgar cupom</button>':'') +
           (coupon.active?'<button class="btn secondary" type="button" data-deactivate-coupon="'+esc(coupon.id)+'">Inativar</button>':'') +
           '</div></article>';
       }).join("")||'<div class="empty-state">Nenhum cupom cadastrado.</div>'}</div>`;
@@ -145,6 +148,18 @@ export async function loadCouponsPage() {
     host.addEventListener("click",async event=>{
       const edit=event.target.closest("[data-edit-coupon]");
       if(edit){openCouponModal(coupons.find(row=>row.id===edit.dataset.editCoupon));return;}
+      const announce=event.target.closest("[data-announce-coupon]");
+      if(announce){
+        if(!couponAnnouncementsEnabled||!canManageCoupons()||state.organization?.id!==orgId)return;
+        const coupon=coupons.find(row=>row.id===announce.dataset.announceCoupon&&row.org_id===orgId);
+        if(!coupon)return;
+        if(!window.confirm("Divulgar este cupom para até 200 clientes vinculadas que autorizaram ofertas? Nenhum desconto será reservado. Repetições não duplicam avisos."))return;
+        announce.disabled=true;
+        try{const count=await announceSalonCoupon({client:supabase,orgId,couponId:coupon.id});if(host.isConnected&&state.organization?.id===orgId)toast(count===0?"Nenhuma nova cliente elegível.":count+" aviso(s) registrado(s) na central. Push depende da inscrição do aparelho.");}
+        catch(error){if(host.isConnected&&state.organization?.id===orgId)toast(error.message);}
+        finally{if(announce.isConnected)announce.disabled=false;}
+        return;
+      }
       const deactivate=event.target.closest("[data-deactivate-coupon]");
       if(!deactivate)return;
       if(!canManageCoupons())return toast("Somente proprietário ou administrador pode desativar cupons.");
