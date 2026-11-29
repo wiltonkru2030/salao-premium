@@ -28,6 +28,8 @@ import { renderAppointmentsView } from "./ui/appointmentsView.js";
 import { fetchMyCustomerAppointments } from "./services/appointmentsService.js";
 import { fetchAppointmentChangeOptions, fetchRescheduleSlots, changeCustomerAppointment } from "./services/appointmentChangesService.js";
 import { renderCustomerProfileView } from "./ui/customerProfileView.js";
+import {renderCustomerSecurityView} from "./ui/customerSecurityView.js";
+import {lockCustomerAccess} from "./services/customer-access-lock.js";
 import { renderFavoritesView } from "./ui/favoritesView.js";
 import { renderLoyaltyView } from "./ui/loyaltyView.js";
 import { getMyLoyaltyOverview } from "./services/loyaltyService.js";
@@ -43,6 +45,7 @@ const darkScheme = matchMedia("(prefers-color-scheme: dark)");
 darkScheme.addEventListener("change", applyTheme);
 applyTheme();
 let currentSession = null;
+let lockNotice="";
 let activePage = "home";
 let busy = false;
 let locationLabel = "Ative a localização ou escolha sua cidade";
@@ -107,7 +110,8 @@ function setNotice(message, type = "info") {
 function renderLogin(notice = "") {
   const failure=customerOAuthFailure(window.location.href);
   if(failure){const url=new URL(window.location.href);for(const key of ["error","error_code","error_description"])url.searchParams.delete(key);url.hash="";history.replaceState(null,"",url.pathname+url.search);}
-  root.innerHTML = renderLoginView(notice||failure||"");
+  root.innerHTML = renderLoginView(notice||failure||lockNotice||"");
+  lockNotice="";
 }
 
 /** Aplica tema escolhido pela cliente; modo automático respeita o sistema operacional. */
@@ -134,7 +138,8 @@ function renderApp() {
   else if (activePage === "identity-links") page = renderIdentityLinkRequestsView({requests: identityLinkRequests,linkCode:identityLinkCode});
   else if (activePage === "profile") {
     page = renderCustomerProfileView({profile: profileState, session: currentSession});
-  } else if (activePage === "favorites") page = renderFavoritesView(favoritesState);
+  } else if(activePage==="security")page=renderCustomerSecurityView();
+  else if (activePage === "favorites") page = renderFavoritesView(favoritesState);
   else if (activePage === "notifications") page = renderNotificationsView(notificationsState);
   else if (activePage === "loyalty") page = renderLoyaltyView(loyaltyState);
   else if (activePage === "salon-detail") page = renderSalonDetailView({ ...salonDetailState, slots: slotsState, hold: holdState, isFavorite: favoriteOrgIds.has(salonDetailState.salon?.org_id), couponState });
@@ -328,11 +333,20 @@ async function runAction(action, button = null) {
     if (action === "google"||action==="create-customer-account") await signInWithGoogle();
     else if(action==="retry-customer-registration"){await loadProfile();requireCurrent(epoch);root.innerHTML="";renderApp();}
     else if (action === "passkey") await signInWithPasskey();
+    else if(action==="security"){activePage="security";renderApp();}
     else if (action === "register-passkey") {
       await registerPasskey();
       requireCurrent(epoch);
       renderApp();
       setNotice("Chave de acesso cadastrada com sucesso.", "success");
+    } else if(action==="lock-customer-access"){
+      // O bloqueio é encerramento real da sessão web, não um PIN que apenas esconde o DOM.
+      lockNotice="Acesso bloqueado. Entre novamente com Google ou sua chave de acesso.";
+      try{
+        await lockCustomerAccess({signOut,releaseHold:holdState?.holdId?()=>cancelAppointmentHold(holdState.holdId):null,isCurrent:()=>isCurrent(epoch)});
+        if(isCurrent(epoch)){currentSession=null;resetAccountState(null);renderLogin();}
+      }catch(error){lockNotice="";throw error;}
+      return;
     } else if (action === "sign-out") {
       if (holdState?.holdId) { try { await cancelAppointmentHold(holdState.holdId); } catch { /* A reserva expira no banco. */ } }
       requireCurrent(epoch);

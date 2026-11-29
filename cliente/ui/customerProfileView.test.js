@@ -31,3 +31,8 @@ assert.match(html,/WhatsApp com DDD/);assert.match(html,/name="birthDate" type="
 const {renderCustomerRegistrationView}=await import("./customerRegistrationView.js");
 const registration=renderCustomerRegistrationView({profile:{fullName:"Ana",phone:"+5567999991234",birthDate:"2000-02-29"}});
 assert.match(registration,/Criar cadastro/);assert.match(registration,/name="phone"/);assert.match(registration,/name="birthDate"/);assert.match(registration,/2000-02-29/);assert.match(registration,/data-profile-form/);
+
+assert.match(html,/data-action="security"/);
+const {renderCustomerSecurityView}=await import("./customerSecurityView.js");
+const security=renderCustomerSecurityView();
+assert.match(security,/data-action="register-passkey"/);assert.match(security,/data-action="lock-customer-access"/);assert.match(security,/encerra a sessão/i);assert.doesNotMatch(security,/name="pin"/);

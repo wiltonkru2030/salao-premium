@@ -358,3 +358,6 @@ Botão Criar cadastro na entrada; Google ou Passkey autentica a identidade. O pe
 
 ### Vínculo do App Cliente com salão
 Cliente autenticada e com perfil completo gera código descartável válido por 10 minutos em Perfil → Vínculos com salões. Proprietário/admin do salão seleciona cliente ativo em Clientes → Vincular app e informa o código. A cliente revisa e confirma no app; só então o histórico fica associado. Não há busca global por telefone nem associação automática. QA validou rotação, uso único, autorização e consentimento com dados fictícios e rollback.
+
+### Segurança de acesso da cliente
+Perfil → Segurança da conta permite cadastrar chave de acesso e bloquear a sessão web com logout local. PIN próprio ainda não implementado: a versão atual não possui armazenamento seguro nativo. Nenhum PIN é salvo no navegador. A chave do aparelho pode exigir biometria/PIN do sistema, conforme suporte. Ver cliente/README.md.

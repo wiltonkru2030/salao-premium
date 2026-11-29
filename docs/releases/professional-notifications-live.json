@@ -1,13 +1,13 @@
 {
   "date": "2026-11-29",
-  "scope": "customer-session-recovery",
+  "scope": "customer-device-security",
   "databaseMigration": "20261127214214",
   "features": {
     "notifications": true,
     "profilePreferences": true,
     "push": true
   },
-  "sourceCommit": "7aef2d345447e1db84ea25524545b63286f8846e",
-  "notes": "Melhora recuperação e restauração da sessão cliente, valida suporte Passkey e trata retorno OAuth; sem alterar provedores ou credenciais.",
+  "sourceCommit": "299c3fe3e18470c9d551aeb0dc097e8317c9d2d4",
+  "notes": "Segurança da conta e bloqueio web com logout local; PIN próprio permanece pendente de armazenamento seguro nativo.",
   "customerProfileMigration": "20261128221745"
 }
