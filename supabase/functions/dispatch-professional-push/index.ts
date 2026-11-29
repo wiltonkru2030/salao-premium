@@ -6,6 +6,7 @@ import {createClient} from "https://esm.sh/@supabase/supabase-js@2.119.0";
 import {createRemoteJWKSet,jwtVerify} from "npm:jose@6.2.18";
 import {allowedDispatchClaims} from "./auth-claims.js";
 import {validateFirebaseTransport} from "./validate-transport.js";
+import {dispatchCustomerPush} from "./customer-dispatch.js";
 const jwks=createRemoteJWKSet(new URL("https://token.actions.githubusercontent.com/.well-known/jwks"),{timeoutDuration:5000});
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
 const bytes=(text:string)=>new TextEncoder().encode(text);
@@ -88,6 +89,8 @@ Deno.serve(async(req:Request)=>{
    if(result.error||result.data!==true){unconfirmed++;return;}
    if(outcome==="sent")sent++;else if(outcome==="invalid")invalid++;else retry++;
   }));
-  return json({sent,retry,invalid,unconfirmed});
+  // Produção mantém o comportamento anterior até promoção explícita da fila da cliente.
+  const customer=url.replace(/\/$/,"")==="https://eaiutjqvyesboldcznyr.supabase.co"?await dispatchCustomerPush({admin,projectId,bearer}):null;
+  return json({sent,retry,invalid,unconfirmed:unconfirmed+(customer?.unconfirmed||0),customer});
  }catch{return json({error:"Não foi possível processar a fila."},503);}
 });
