@@ -3,6 +3,7 @@
  * Responsabilidade: conectar modal, ações e submissões ao serviço injetado.
  * Não contém marcação HTML ou consultas diretas ao banco.
  */
+import {requestCustomerLinkByCode} from "./customer-link.service.js";
 import {formatSavedPhone} from "../../utils/input-masks.js";
 /**
  * Abre o modal de cadastro/edição e preenche os campos do cliente.
@@ -34,7 +35,7 @@ let modalListenerInstalled=false;
  * @param {object} options Dependências da página, serviços, contexto e notificações.
  * @returns {void} Registra ações de cadastro, edição e alteração de situação.
  */
-export function bindCustomerEvents({host,client,customerPageState,customerContextKey,getContext,canManageCustomers,toast,reportError,saveCustomer,setCustomerActive,loadCustomersPage}) {
+export function bindCustomerEvents({host,client,customerPageState,customerContextKey,getContext,canManageCustomers,canRequestCustomerLink=()=>false,toast,reportError,saveCustomer,setCustomerActive,loadCustomersPage}) {
   if(host.dataset.bound==="true")return;
   host.dataset.bound="true";
 
@@ -54,6 +55,15 @@ export function bindCustomerEvents({host,client,customerPageState,customerContex
   }
 
   host.addEventListener("click",async event=>{
+    const link=event.target.closest("[data-link-customer]");
+    if(link){
+      const snapshot=customerPageState.current(host,customerContextKey());
+      if(!canRequestCustomerLink()||!snapshot?.customers.some(row=>row.id===link.dataset.linkCustomer&&row.active))return;
+      const dialog=host.querySelector("#customer-link-modal"),form=dialog?.querySelector("form");
+      if(form){form.reset();form.elements.customer_id.value=link.dataset.linkCustomer;dialog.showModal();}
+      return;
+    }
+    if(event.target.closest("[data-close-customer-link]")){host.querySelector("#customer-link-modal")?.close();return;}
     const edit=event.target.closest("[data-edit-customer]");
     if(edit) {
       if(!canManageCustomers())return toast("Seu perfil não pode editar clientes.");
@@ -89,6 +99,18 @@ export function bindCustomerEvents({host,client,customerPageState,customerContex
 
   host.addEventListener("submit",async event=>{
     const form=event.target;
+    if(canRequestCustomerLink()&&form.matches("#customer-link-form")){
+      event.preventDefault();
+      const snapshot=customerPageState.current(host,customerContextKey()),submit=form.querySelector('[type="submit"]'),data=new FormData(form),customerId=String(data.get("customer_id")||"");
+      if(!snapshot?.customers.some(row=>row.id===customerId&&row.active)||!submit||submit.disabled)return;
+      const context=getContext();submit.disabled=true;
+      try{
+        await requestCustomerLinkByCode({client,orgId:context.orgId,customerId,code:data.get("code")});
+        if(customerPageState.isCurrent(host,snapshot,customerContextKey())){host.querySelector("#customer-link-modal")?.close();form.reset();toast("Solicitação enviada. A cliente precisa confirmar no aplicativo.");}
+      }catch(error){if(customerPageState.isCurrent(host,snapshot,customerContextKey()))toast(error.message);}
+      finally{if(submit.isConnected)submit.disabled=false;}
+      return;
+    }
     if(!form.matches("#customer-create-form"))return;
     event.preventDefault();
     if(!canManageCustomers())return toast("Seu perfil não pode cadastrar clientes.");

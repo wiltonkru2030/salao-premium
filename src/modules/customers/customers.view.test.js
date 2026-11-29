@@ -25,3 +25,5 @@ assert.ok(renderCustomersStatus().includes('role="status"'));
 assert.ok(!renderCustomersStatus().includes("data-retry-customers"));
 assert.ok(renderCustomersStatus(true).includes('role="alert"'));
 assert.ok(renderCustomersStatus(true).includes("data-retry-customers"));
+
+assert.match(renderCustomersView(rows,true,true),/data-link-customer/);assert.doesNotMatch(renderCustomersView(rows,true,false),/data-link-customer/);

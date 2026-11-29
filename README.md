@@ -355,3 +355,6 @@ A central, preferências, dispositivos e fila foram instalados em produção pel
 
 ### Cadastro global da cliente — 28/11/2026
 Botão Criar cadastro na entrada; Google ou Passkey autentica a identidade. O perfil exige nome, WhatsApp e data de nascimento. Nascimento é armazenado como data civil, RLS protege o próprio perfil e o WhatsApp é contato não verificado. Perfis incompletos são orientados a concluir os dados antes de acessar os salões. Não associa registros antigos por coincidência de telefone. No App Profissional, avisos novos passam a ser consultados periodicamente enquanto visível e após cancelar/confirmar. Testes reais de Auth e recebimento físico continuam critérios de aceite.
+
+### Vínculo do App Cliente com salão
+Cliente autenticada e com perfil completo gera código descartável válido por 10 minutos em Perfil → Vínculos com salões. Proprietário/admin do salão seleciona cliente ativo em Clientes → Vincular app e informa o código. A cliente revisa e confirma no app; só então o histórico fica associado. Não há busca global por telefone nem associação automática. QA validou rotação, uso único, autorização e consentimento com dados fictícios e rollback.

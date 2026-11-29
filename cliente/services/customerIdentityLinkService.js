@@ -66,3 +66,12 @@ export async function confirmMyIdentityLink(requestId) {
     throw new Error("Não foi possível confirmar o vínculo. Tente novamente.");
   }
 }
+
+/** Emite código descartável para entregar presencialmente ao salão. Não armazena no dispositivo. */
+export async function issueMyLinkCode(){
+ const {data,error}=await supabase.rpc("issue_customer_link_code");
+ if(error)throw new Error("Não foi possível gerar o código. Confira seu cadastro e tente novamente.");
+ const code=validateIdentityLinkRequestId(data?.code),expiresAt=String(data?.expires_at||"");
+ if(!Number.isFinite(Date.parse(expiresAt))||Date.parse(expiresAt)<=Date.now())throw new Error("Código indisponível. Tente novamente.");
+ return {code,expiresAt};
+}

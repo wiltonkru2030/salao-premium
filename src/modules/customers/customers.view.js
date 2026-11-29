@@ -13,20 +13,21 @@ import { esc } from "../../utils.js";
  * @param {boolean} canManage Permissão para exibir ações de gerenciamento.
  * @returns {string} Marcação da carteira de clientes.
  */
-export function renderCustomersView(customers,canManage=false) {
+export function renderCustomersView(customers,canManage=false,canRequestLink=false) {
   if(!Array.isArray(customers))throw new TypeError("A lista de clientes não é válida.");
   const cards=customers.map(customer=>{
     const actions=canManage
       ? '<button class="btn secondary" type="button" data-edit-customer="'+esc(customer.id)+'">Editar</button>'+
         '<button class="btn secondary" type="button" data-toggle-customer="'+esc(customer.id)+'" data-active="'+(customer.active?"true":"false")+'">'+(customer.active?"Inativar":"Reativar")+'</button>'
       : "";
+    const link=canRequestLink&&customer.active?'<button type="button" class="btn secondary" data-link-customer="'+esc(customer.id)+'">Vincular app</button>':'';
     return '<article class="record-card"><span class="record-main"><b>'+esc(customer.name)+'</b>'+
       '<small>'+esc(formatSavedPhone(customer.phone)||"Telefone não informado")+'</small>'+
       '<small>'+esc(customer.email||"")+'</small></span>'+
-      '<span class="record-trailing"><small class="status-pill '+(customer.active?"active":"inactive")+'">'+(customer.active?"Ativo":"Inativo")+'</small>'+actions+'</span></article>';
+      '<span class="record-trailing"><small class="status-pill '+(customer.active?"active":"inactive")+'">'+(customer.active?"Ativo":"Inativo")+'</small>'+actions+link+'</span></article>';
   }).join("");
 
-  return '<dialog class="sp-modal" id="customer-create-modal" aria-labelledby="customer-modal-title">'+
+  return (canRequestLink?'<dialog class="sp-modal" id="customer-link-modal" aria-labelledby="customer-link-title"><div class="sp-modal-shell"><header class="sp-modal-head"><div><h2 id="customer-link-title">Vincular App Cliente</h2><p>Solicite o código de associação à própria cliente.</p></div><button type="button" class="sp-modal-close" data-close-customer-link aria-label="Fechar">×</button></header><form id="customer-link-form"><input type="hidden" name="customer_id"><div class="sp-modal-body"><label class="sp-span">Código de associação<input name="code" required maxlength="36" autocomplete="off" autocapitalize="none" spellcheck="false"></label><p>O acesso ao histórico só será liberado após a confirmação da cliente.</p></div><footer class="sp-modal-foot"><button type="button" class="btn secondary" data-close-customer-link>Cancelar</button><button type="submit" class="btn primary">Solicitar vínculo</button></footer></form></div></dialog>':'')+'<dialog class="sp-modal" id="customer-create-modal" aria-labelledby="customer-modal-title">'+
       '<div class="sp-modal-shell"><header class="sp-modal-head"><div><h2 id="customer-modal-title">Novo cliente</h2><p>Informe os dados para adicionar à base de clientes.</p></div>'+
       '<button class="sp-modal-close" type="button" data-close-customer-modal aria-label="Fechar">×</button></header>'+
       '<form id="customer-create-form"><input type="hidden" name="customer_id"><div class="sp-modal-body">'+

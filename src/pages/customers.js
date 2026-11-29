@@ -22,6 +22,7 @@ function customerContextKey(){
 }
 
 /** Papéis autorizados pelas políticas de leitura, inclusão e atualização da tabela customers. */
+const canRequestCustomerLink=()=>["owner","admin"].includes(state.membership?.role);
 const canManageCustomers=()=>["owner","admin","manager","receptionist"].includes(state.membership?.role);
 
 /** Renderiza a página de clientes e a ação de cadastro. */
@@ -49,7 +50,7 @@ export async function loadCustomersPage() {
   try {
     const customers=await listCustomers({client:supabase,orgId,branchId});
     if(!customerPageState.commit(host,request,customerContextKey(),customers))return;
-    host.innerHTML=renderCustomersView(customers,canManageCustomers());
+    host.innerHTML=renderCustomersView(customers,canManageCustomers(),canRequestCustomerLink());
   } catch(error) {
     if(!customerPageState.isCurrent(host,request,customerContextKey()))return;
     reportError(error,{context:"Clientes > carregar lista"});
@@ -61,6 +62,6 @@ export async function loadCustomersPage() {
   bindCustomerEvents({
     host,client:supabase,customerPageState,customerContextKey,
     getContext:()=>({orgId:state.organization?.id,branchId:state.branch?.id||null}),
-    canManageCustomers,toast,reportError,saveCustomer,setCustomerActive,loadCustomersPage
+    canManageCustomers,canRequestCustomerLink,toast,reportError,saveCustomer,setCustomerActive,loadCustomersPage
   });
 }

@@ -33,7 +33,7 @@ import { getMyLoyaltyOverview } from "./services/loyaltyService.js";
 import { renderNotificationsView } from "./ui/notificationsView.js";
 import { ensureMyProfile, updateMyProfile } from "./services/customerProfileService.js";
 import { installGlobalMasks } from "../src/utils/input-masks.js";
-import { listMyPendingIdentityLinks, confirmMyIdentityLink } from "./services/customerIdentityLinkService.js";
+import { listMyPendingIdentityLinks, confirmMyIdentityLink, issueMyLinkCode } from "./services/customerIdentityLinkService.js";
 import { renderIdentityLinkRequestsView } from "./ui/identityLinkRequestsView.js";
 
 installGlobalMasks();
@@ -47,6 +47,7 @@ let busy = false;
 let locationLabel = "Ative a localização ou escolha sua cidade";
 let profileState = null;
 let identityLinkRequests = [];
+let identityLinkCode=null;
 let appointmentsState = { items: [], loading: false, error: "" };
 let changeOptions=[];
 let appointmentChange=null;
@@ -72,7 +73,7 @@ function resetAccountState(userId){
   sessionEpoch++; directoryRequest++; catalogRequest++;
   currentUserId=userId; setSettingsAccount(userId);
   applyTheme();
-  activePage="home"; busy=false; profileState=null; identityLinkRequests=[];
+  activePage="home"; busy=false; profileState=null; identityLinkRequests=[];identityLinkCode=null;
   locationCoordinates=null;
   const settings=getLocalSettings();
   locationLabel=settings.defaultCity||"Ative a localização ou escolha sua cidade";
@@ -127,7 +128,7 @@ function renderApp() {
   if(activePage==="registration")activePage="home";
   let page;
   if (activePage === "appointments") page = renderAppointmentsView({ appointments: appointmentsState.items, loading: appointmentsState.loading, error: appointmentsState.error, changeOptions, change: appointmentChange });
-  else if (activePage === "identity-links") page = renderIdentityLinkRequestsView({requests: identityLinkRequests});
+  else if (activePage === "identity-links") page = renderIdentityLinkRequestsView({requests: identityLinkRequests,linkCode:identityLinkCode});
   else if (activePage === "profile") {
     page = renderCustomerProfileView({profile: profileState, session: currentSession});
   } else if (activePage === "favorites") page = renderFavoritesView(favoritesState);
@@ -582,13 +583,18 @@ async function runAction(action, button = null) {
       const requests=await listMyPendingIdentityLinks();
       requireCurrent(epoch);identityLinkRequests=requests;
       renderApp();
+    } else if (action === "issue-identity-link-code") {
+      const code=await issueMyLinkCode();requireCurrent(epoch);identityLinkCode=code;renderApp();
+    } else if (action === "copy-identity-link-code") {
+      if(!identityLinkCode||Date.parse(identityLinkCode.expiresAt)<=Date.now())throw new Error("Gere um novo código.");
+      await navigator.clipboard.writeText(identityLinkCode.code);requireCurrent(epoch);setNotice("Código copiado.","success");
     } else if (action === "confirm-identity-link") {
       const requestId = button?.dataset.requestId;
       if (!requestId) throw new Error("Selecione uma solicitação válida para confirmar.");
       await confirmMyIdentityLink(requestId);
       requireCurrent(epoch);
       const requests=await listMyPendingIdentityLinks();
-      requireCurrent(epoch);identityLinkRequests=requests;
+      requireCurrent(epoch);identityLinkRequests=requests;identityLinkCode=null;
       renderApp();
       setNotice("Vínculo confirmado. O acesso continua limitado aos dados deste salão.", "success");
     }
