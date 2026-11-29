@@ -136,6 +136,9 @@ jobs:
     if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.run_auth)
     runs-on: ubuntu-24.04
     timeout-minutes: 12
+    concurrency:
+      group: professional-auth-qa-isolated
+      cancel-in-progress: false
     env:
       SUPABASE_TEST_ENV: isolated
       SUPABASE_URL: https://eaiutjqvyesboldcznyr.supabase.co
@@ -143,13 +146,22 @@ jobs:
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_QA_SERVICE_ROLE_KEY }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Testar Auth real somente em QA
         env:
           AUTH_MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
+          BEFORE_SHA: ${{ github.event.before }}
         run: |
+          if [ "$AUTH_MANUAL" != "true" ] && git cat-file -e "$BEFORE_SHA^{commit}" 2>/dev/null; then
+            if git diff --quiet "$BEFORE_SHA" HEAD -- tests/integration/professional-auth-qa.mjs supabase/functions/manage-professional-access supabase/functions/professional-cpf-login supabase/functions/complete-professional-password .github/workflows/professional-qa.yml; then
+              echo "AUTH_QA_NOT_RUN: sem alterações de Auth" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          fi
           if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
             echo 'AUTH_QA_NOT_RUN: secret SUPABASE_QA_SERVICE_ROLE_KEY ausente' | tee -a "$GITHUB_STEP_SUMMARY"
             if [ "$AUTH_MANUAL" = 'true' ]; then exit 1; fi
