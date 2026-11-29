@@ -1,7 +1,7 @@
 /** Coordena a autenticação fora do lock Auth, preservando sessão válida em falha transitória. */
 import {isInvalidCustomerSession} from "../auth-utils.js";
 /** A interface só libera módulos após verificar identidade no servidor. Retry não usa dados privados antigos. */
-export function startClientSession({subscribeToAuthChanges,getCurrentUser,signOut,getUserId,setSession,resetAccountState,getEpoch,isCurrent,requireCurrent,renderLogin,renderLoading,renderRetry=renderLogin,loadProfile,loadPublicSalons,loadFavorites,renderApp}){
+export function startClientSession({subscribeToAuthChanges,getCurrentUser,signOut,getUserId,setSession,resetAccountState,getEpoch,isCurrent,requireCurrent,renderLogin,renderLoading,renderRetry=renderLogin,loadProfile,loadPublicSalons,loadFavorites,renderApp,afterReady=async()=>{}}){
  renderLoading();
  let initialEventSeen=false,lastSession=null,checking=false,needsRetry=false;
  async function verify(epoch,id){
@@ -12,7 +12,7 @@ export function startClientSession({subscribeToAuthChanges,getCurrentUser,signOu
    if(user?.id!==id)throw Object.assign(new Error("Sessão inválida."),{code:"CUSTOMER_SESSION_MISMATCH"});
    await loadProfile();requireCurrent(epoch);
    await Promise.all([loadPublicSalons(),loadFavorites()]);requireCurrent(epoch);
-   renderApp();
+   renderApp();await afterReady();
   }catch(error){
    if(!isCurrent(epoch))return;
    if(isInvalidCustomerSession(error)){

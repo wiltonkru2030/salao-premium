@@ -66,3 +66,11 @@ export async function markAllNotificationsRead({client}={}) {
   if(error)throw mapNotificationError(error);
   return Array.isArray(data)?data.length:0;
 }
+
+/** Consulta por ID exato, limitada à conta autenticada e RLS, sem limite da listagem recente. */
+export async function getMyNotification({client,notificationId}){
+ const user=await currentUser(client);
+ if(typeof notificationId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(notificationId))throw new TypeError("Notificação inválida.");
+ const {data,error}=await client.from("customer_notifications").select("id,appointment_id,kind").eq("auth_user_id",user.id).eq("id",notificationId).maybeSingle();
+ if(error)throw mapNotificationError(error);return data||null;
+}

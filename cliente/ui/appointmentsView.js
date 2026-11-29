@@ -37,8 +37,9 @@ function money(value) {
  * @param {string} [options.error=""] Mensagem segura de erro.
  * @returns {string} HTML da tela.
  */
-export function renderAppointmentsView({ appointments = [], loading = false, error = "", changeOptions = [], change = null } = {}) {
-  const heading = '<div class="page-heading"><span class="eyebrow">SUA ROTINA</span><h1>Agendamentos</h1><p>Seus próximos horários e seu histórico em um só lugar.</p></div>';
+export function renderAppointmentsView({ appointments = [], loading = false, error = "", changeOptions = [], change = null,focusedAppointment=null } = {}) {
+  if(focusedAppointment)appointments=appointments.filter(item=>item.appointment_id===focusedAppointment);
+  const heading = (focusedAppointment?'<button class="text-button" data-action="show-all-appointments">‹ Ver todos os agendamentos</button>':'')+'<div class="page-heading"><span class="eyebrow">SUA ROTINA</span><h1>Agendamentos</h1><p>Seus próximos horários e seu histórico em um só lugar.</p></div>';
   if (loading) {
     return '<section class="page-content">' + heading + '<div class="empty-state" role="status"><span class="spinner" aria-hidden="true"></span><p>Carregando seus agendamentos…</p></div></section>';
   }

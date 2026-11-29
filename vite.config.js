@@ -7,6 +7,7 @@ import {readFileSync} from "node:fs";
 /** Mantém a URL do worker e os ícones do manifesto estáveis no build multipágina. */
 function professionalPwaAssets(){
  return {name:"professional-pwa-assets",generateBundle(){
+  this.emitFile({type:"asset",fileName:"cliente/sw.js",source:readFileSync(new URL("./cliente/sw.js",import.meta.url))});
   for(const name of ["sw.js","manifest.webmanifest","icon.svg","notification-icon.webp","notification-badge.png"]){
    this.emitFile({type:"asset",fileName:"professional/"+name,source:readFileSync(new URL("./professional/"+name,import.meta.url))});
   }

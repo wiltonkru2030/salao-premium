@@ -11,7 +11,8 @@ import { supabase } from "./supabase.client.js";
 import { getCurrentPosition } from "./services/geoSalonService.js";
 import { getLocalSettings, saveLocalSettings, getRemoteSettings, saveRemoteSettings, setSettingsAccount } from "./services/settingsService.js";
 import { listFavorites, addFavorite, removeFavorite } from "./services/favoritesService.js";
-import { listNotifications, markNotificationRead, markAllNotificationsRead } from "./services/notificationService.js";
+import {createCustomerPush,validNoticeId} from "./services/customer-push.js";
+import { listNotifications, markNotificationRead, markAllNotificationsRead,getMyNotification } from "./services/notificationService.js";
 import { validatePublicCoupon } from "./services/couponService.js";
 import {renderClientShell} from "./ui/clientShell.js";
 import {bindClientEvents} from "./ui/clientEvents.js";
@@ -69,11 +70,15 @@ let loyaltyRequest=0;
 let couponState = { serviceId: null, code: "", preview: null, loading: false, error: "" };
 let sessionEpoch=0;
 let currentUserId=null;
+let focusedAppointment=null;
+const customerPush=createCustomerPush({client:supabase,onMessage:()=>{if(currentUserId)void loadNotifications();}});
 let directoryRequest=0;
 let catalogRequest=0;
 
 /** Invalida respostas antigas e elimina dados de outra identidade antes de mostrar a nova sessão. */
 function resetAccountState(userId){
+  if(currentUserId!==userId)customerPush.detach();
+  focusedAppointment=null;
   sessionEpoch++; directoryRequest++; catalogRequest++;
   currentUserId=userId; setSettingsAccount(userId);
   applyTheme();
@@ -134,13 +139,13 @@ function renderApp() {
   }
   if(activePage==="registration")activePage="home";
   let page;
-  if (activePage === "appointments") page = renderAppointmentsView({ appointments: appointmentsState.items, loading: appointmentsState.loading, error: appointmentsState.error, changeOptions, change: appointmentChange });
+  if (activePage === "appointments") page = renderAppointmentsView({ appointments: appointmentsState.items, loading: appointmentsState.loading, error: appointmentsState.error, changeOptions, change: appointmentChange,focusedAppointment });
   else if (activePage === "identity-links") page = renderIdentityLinkRequestsView({requests: identityLinkRequests,linkCode:identityLinkCode});
   else if (activePage === "profile") {
     page = renderCustomerProfileView({profile: profileState, session: currentSession});
   } else if(activePage==="security")page=renderCustomerSecurityView();
   else if (activePage === "favorites") page = renderFavoritesView(favoritesState);
-  else if (activePage === "notifications") page = renderNotificationsView(notificationsState);
+  else if (activePage === "notifications") page = renderNotificationsView({...notificationsState,pushConfigured:customerPush.configured,pushEnabled:customerPush.enabled()});
   else if (activePage === "loyalty") page = renderLoyaltyView(loyaltyState);
   else if (activePage === "salon-detail") page = renderSalonDetailView({ ...salonDetailState, slots: slotsState, hold: holdState, isFavorite: favoriteOrgIds.has(salonDetailState.salon?.org_id), couponState });
   else page = renderHomeView({ locationLabel, salons: directoryState.items, loading: directoryState.loading, error: directoryState.error, query: directoryState.query });
@@ -150,7 +155,7 @@ function renderApp() {
   const navigation = renderBottomNavigation(activePage, async pageId => {
     if(busy||!currentUserId)return;
     const epoch=sessionEpoch;
-    appointmentChange=null;
+    appointmentChange=null;focusedAppointment=null;
     activePage = pageId;
     if (pageId === "profile") await loadProfile();
     if (pageId === "appointments") await loadAppointments();
@@ -282,6 +287,7 @@ async function loadLoyalty(){
 
 /** Carrega notificações internas da cliente, mantendo a tela em estado seguro quando a migration não existe. */
 async function loadNotifications() {
+  if(notificationsState.loading)return;
   const epoch=sessionEpoch;
   notificationsState = { ...notificationsState, loading: true, error: "" };
   if(activePage==="notifications")renderApp();
@@ -322,6 +328,14 @@ async function loadAppointments() {
 }
 
 /** Executa ações da interface com bloqueio contra cliques repetidos e mensagens seguras. */
+/** Resolve apenas aviso pertencente à conta autenticada e mostra o atendimento correspondente. */
+async function openCustomerNotice(id){
+ if(!validNoticeId(id))return;
+ const epoch=sessionEpoch,notice=await getMyNotification({client:supabase,notificationId:id});requireCurrent(epoch);
+ if(!notice?.appointment_id){activePage="notifications";await loadNotifications();requireCurrent(epoch);renderApp();setNotice("Aviso indisponível ou sem agendamento associado.");return;}
+ focusedAppointment=notice.appointment_id;activePage="appointments";await loadAppointments();requireCurrent(epoch);renderApp();
+ if(appointmentsState.items.some(row=>row.appointment_id===focusedAppointment)){await markNotificationRead({client:supabase,notificationId:id});}
+}
 async function runAction(action, button = null) {
   if (busy) return;
   if(action==="retry-customer-session"){await clientSession.retry();return;}
@@ -339,17 +353,25 @@ async function runAction(action, button = null) {
       requireCurrent(epoch);
       renderApp();
       setNotice("Chave de acesso cadastrada com sucesso.", "success");
+    } else if(action==="enable-customer-push"){
+      await customerPush.enable(userId,()=>isCurrent(epoch));requireCurrent(epoch);renderApp();setNotice("Notificações ativadas.","success");
+    } else if(action==="disable-customer-push"){
+      await customerPush.disable();requireCurrent(epoch);renderApp();setNotice("Notificações desativadas.","success");
+    } else if(action==="open-customer-notification"){
+      await openCustomerNotice(button?.dataset.notificationId);
+    } else if(action==="show-all-appointments"){focusedAppointment=null;renderApp();
     } else if(action==="lock-customer-access"){
       // O bloqueio é encerramento real da sessão web, não um PIN que apenas esconde o DOM.
       lockNotice="Acesso bloqueado. Entre novamente com Google ou sua chave de acesso.";
       try{
-        await lockCustomerAccess({signOut,releaseHold:holdState?.holdId?()=>cancelAppointmentHold(holdState.holdId):null,isCurrent:()=>isCurrent(epoch)});
+        await lockCustomerAccess({signOut:async()=>{await customerPush.disable().catch(()=>{});requireCurrent(epoch);await signOut();},releaseHold:holdState?.holdId?()=>cancelAppointmentHold(holdState.holdId):null,isCurrent:()=>isCurrent(epoch)});
         if(isCurrent(epoch)){currentSession=null;resetAccountState(null);renderLogin();}
       }catch(error){lockNotice="";throw error;}
       return;
     } else if (action === "sign-out") {
       if (holdState?.holdId) { try { await cancelAppointmentHold(holdState.holdId); } catch { /* A reserva expira no banco. */ } }
       requireCurrent(epoch);
+      await customerPush.disable().catch(()=>{});requireCurrent(epoch);
       await signOut();
       if(isCurrent(epoch)){currentSession=null;resetAccountState(null);renderLogin();}
       return;
@@ -632,5 +654,11 @@ async function runAction(action, button = null) {
 
 bindClientEvents(root,runAction);
 
-const clientSession=startClientSession({subscribeToAuthChanges,getCurrentUser,signOut,getUserId:()=>currentUserId,setSession:session=>{currentSession=session;},resetAccountState,getEpoch:()=>sessionEpoch,isCurrent,requireCurrent,renderLogin,renderRetry:message=>{root.innerHTML=renderCustomerSessionRetryView(message);},renderLoading:()=>{root.innerHTML='<main class="page-content"><div class="empty-state"><span class="spinner"></span><p>Verificando sua conta…</p></div></main>';},loadProfile,loadPublicSalons,loadFavorites,renderApp});
+const clientSession=startClientSession({subscribeToAuthChanges,getCurrentUser,signOut,getUserId:()=>currentUserId,setSession:session=>{currentSession=session;},resetAccountState,getEpoch:()=>sessionEpoch,isCurrent,requireCurrent,renderLogin,renderRetry:message=>{root.innerHTML=renderCustomerSessionRetryView(message);},renderLoading:()=>{root.innerHTML='<main class="page-content"><div class="empty-state"><span class="spinner"></span><p>Verificando sua conta…</p></div></main>';},loadProfile,loadPublicSalons,loadFavorites,renderApp,afterReady:async()=>{
+ const epoch=sessionEpoch;
+ if(!isCustomerRegistrationComplete(profileState))return;
+ void customerPush.restore(currentUserId,()=>isCurrent(epoch)).catch(()=>{});
+ const url=new URL(location.href),id=url.searchParams.get("notification");
+ if(id){url.searchParams.delete("notification");history.replaceState(null,"",url.pathname+url.search);try{await openCustomerNotice(id);}catch{if(isCurrent(epoch)){activePage="notifications";renderApp();setNotice("Não foi possível abrir o aviso. Consulte suas notificações.");}}}
+}});
 

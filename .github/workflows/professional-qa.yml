@@ -47,6 +47,9 @@ jobs:
       VITE_PROFESSIONAL_UNIT_BOOKING: 'true'
       VITE_PROFESSIONAL_EXPLICIT_BRANCH: 'true'
       VITE_PROFESSIONAL_PUSH: 'true'
+      VITE_CUSTOMER_PUSH: 'true'
+      VITE_CUSTOMER_FIREBASE_CONFIG: ${{ vars.CUSTOMER_FIREBASE_CONFIG }}
+      VITE_CUSTOMER_FIREBASE_VAPID_KEY: ${{ vars.CUSTOMER_FIREBASE_VAPID_KEY }}
       VITE_PROFESSIONAL_WORKING_HOURS: 'true'
     steps:
       - uses: actions/checkout@v4
@@ -59,6 +62,7 @@ jobs:
           grep -r -q 'eaiutjqvyesboldcznyr.supabase.co' dist/assets
           test -f dist/professional/index.html
           test -f dist/professional/sw.js
+          test -f dist/cliente/sw.js
           test -f dist/professional/manifest.webmanifest
           grep -r -q '357526985236' dist/assets
           if grep -r -q 'vlifbvzlyzoncefvfgol.supabase.co' dist/assets; then

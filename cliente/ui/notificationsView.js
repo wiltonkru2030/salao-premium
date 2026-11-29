@@ -11,12 +11,12 @@ function dateLabel(value) {
 }
 
 /** Renderiza notificações próprias sem simular lembretes ou mensagens externas. */
-export function renderNotificationsView({items=[],loading=false,error=""}={}) {
+export function renderNotificationsView({items=[],loading=false,error="",pushConfigured=false,pushEnabled=false}={}) {
   if(loading)return '<section class="page-content"><div class="empty-state"><span class="spinner"></span><p>Carregando notificações…</p></div></section>';
   if(error)return '<section class="page-content"><button class="text-button" data-action="back-profile">‹ Voltar ao perfil</button><div class="empty-state"><h3>Notificações indisponíveis</h3><p>'+escapeClientHtml(error)+'</p></div></section>';
   const unread=items.filter(item=>!item.read_at).length;
   const content=items.length?'<div class="notification-list">'+items.map(item=>
-    '<article class="notification-card '+(!item.read_at?'unread':'')+'"><div><strong>'+escapeClientHtml(item.title)+'</strong><p>'+escapeClientHtml(item.body)+'</p><small>'+escapeClientHtml(dateLabel(item.created_at))+'</small></div>'+(!item.read_at?'<button class="text-button" data-action="mark-notification-read" data-notification-id="'+escapeClientHtml(item.id)+'">Marcar como lida</button>':'<span class="notification-read-label">Lida</span>')+'</article>'
+    '<article class="notification-card '+(!item.read_at?'unread':'')+'"><div><strong>'+escapeClientHtml(item.title)+'</strong><p>'+escapeClientHtml(item.body)+'</p><small>'+escapeClientHtml(dateLabel(item.created_at))+'</small></div>'+ (item.appointment_id?'<button type="button" class="text-button" data-action="open-customer-notification" data-notification-id="'+escapeClientHtml(item.id)+'">Ver agendamento</button>':'')+(!item.read_at?'<button class="text-button" data-action="mark-notification-read" data-notification-id="'+escapeClientHtml(item.id)+'">Marcar como lida</button>':'<span class="notification-read-label">Lida</span>')+'</article>'
   ).join("")+'</div>':'<div class="empty-state"><h3>Nenhuma notificação</h3><p>Quando houver atualizações nos seus agendamentos, elas aparecerão aqui.</p></div>';
-  return '<section class="page-content"><button class="text-button" data-action="back-profile">‹ Voltar ao perfil</button><div class="page-heading"><h1>Notificações</h1><p>Atualizações dos seus agendamentos.</p></div>'+(unread?'<button class="text-button" data-action="mark-all-notifications-read">Marcar todas como lidas</button>':'')+content+'</section>';
+  return '<section class="page-content"><button class="text-button" data-action="back-profile">‹ Voltar ao perfil</button><div class="page-heading"><h1>Notificações</h1><p>Atualizações dos seus agendamentos.</p></div>'+(pushConfigured?'<div class="detail-card profile-form"><strong>Notificações neste aparelho</strong><button type="button" class="client-button" data-action="'+(pushEnabled?'disable-customer-push':'enable-customer-push')+'">'+(pushEnabled?'Desativar notificações':'Ativar notificações')+'</button></div>':'')+(unread?'<button class="text-button" data-action="mark-all-notifications-read">Marcar todas como lidas</button>':'')+content+'</section>';
 }
