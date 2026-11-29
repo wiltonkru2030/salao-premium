@@ -132,7 +132,8 @@ jobs:
         if: steps.hosting-credential.outputs.available == 'false' && github.event_name == 'workflow_dispatch'
         run: exit 1
   auth-qa:
-    if: github.event_name == 'workflow_dispatch' && inputs.run_auth
+    # Só executa automaticamente se o teste de Auth for alterado e houver credencial QA.
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.run_auth)
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     env:
@@ -146,6 +147,12 @@ jobs:
         with:
           node-version: 22
       - name: Testar Auth real somente em QA
+        env:
+          AUTH_MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
         run: |
-          test -n "$SUPABASE_SERVICE_ROLE_KEY" || { echo 'Secret SUPABASE_QA_SERVICE_ROLE_KEY não configurado.'; exit 1; }
+          if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo 'AUTH_QA_NOT_RUN: secret SUPABASE_QA_SERVICE_ROLE_KEY ausente' | tee -a "$GITHUB_STEP_SUMMARY"
+            if [ "$AUTH_MANUAL" = 'true' ]; then exit 1; fi
+            exit 0
+          fi
           node tests/integration/professional-auth-qa.mjs

@@ -44,12 +44,12 @@ export function renderProfessionalLoginView(notice = "") {
 export function renderProfessionalPasswordChangeView(notice = "", {managed=false}={}) {
   return renderProfessionalAuth({
     title: "Crie sua nova senha",
-    description: "Altere a senha temporária para proteger seu acesso.",
+    description: "Altere a senha temporária para proteger seu acesso. Use pelo menos 10 caracteres (até 72 bytes).",
     notice,
     form: `<form id="professional-password-change" class="auth-form">
       ${managed?'<label>Senha temporária atual<input name="currentPassword" type="password" autocomplete="current-password" required></label>':""}
-      <label>Nova senha<input name="password" type="password" minlength="10" autocomplete="new-password" required></label>
-      <label>Confirmar senha<input name="confirm" type="password" minlength="10" autocomplete="new-password" required></label>
+      <label>Nova senha<input name="password" type="password" minlength="10" maxlength="72" autocomplete="new-password" required></label>
+      <label>Confirmar senha<input name="confirm" type="password" minlength="10" maxlength="72" autocomplete="new-password" required></label>
       <button class="auth-submit" type="submit">Salvar nova senha</button>
     </form>`,footer:'<button type="button" class="secondary" data-action="logout">Sair</button>'
   });

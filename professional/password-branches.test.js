@@ -1,6 +1,6 @@
 /** Testes dos fluxos de senha e unidade, sem Auth real. */
 import assert from "node:assert/strict";
-import {requiresProfessionalPasswordChange,completeProfessionalPasswordChange} from "./password.service.js";
+import {requiresProfessionalPasswordChange,completeProfessionalPasswordChange,professionalGenerationChanged} from "./password.service.js";
 import {fetchProfessionalBranches,selectProfessionalBranch} from "./branches.service.js";
 assert.equal(requiresProfessionalPasswordChange({app_metadata:{professional_password_generation:"new",professional_password_required:true},user_metadata:{must_change_password:false}}),true);
 assert.equal(requiresProfessionalPasswordChange({app_metadata:{professional_password_generation:"new",professional_password_required:false},user_metadata:{must_change_password:true}}),false);
@@ -20,3 +20,11 @@ const mock={from:()=>({select(){return this;},eq(key,value){filters.push([key,va
 await fetchProfessionalBranches({client:mock,organizationId:"o",professional:{id:"p",org_id:"o",branch_id:"b"}});
 assert.deepEqual(filters,[["org_id","o"],["active",true],["id","b"]]);
 console.log("Senha provisória e seleção de unidades: OK");
+
+await assert.rejects(()=>completeProfessionalPasswordChange({client,currentPassword:"temporary-password",password:"á".repeat(37),confirm:"á".repeat(37)}),/72 bytes/);
+await assert.rejects(()=>completeProfessionalPasswordChange({client:{functions:{invoke:async()=>({error:{context:{status:409}}})}},currentPassword:"temporary-password",password:"different-password",confirm:"different-password"}),/alterado/);
+const generation=value=>({app_metadata:{professional_password_generation:value}});
+assert.equal(professionalGenerationChanged(generation("a"),generation("b")),true);
+assert.equal(professionalGenerationChanged({},generation("a")),true);
+assert.equal(professionalGenerationChanged(generation("a"),generation("a")),false);
+assert.equal(professionalGenerationChanged({},{}),false);

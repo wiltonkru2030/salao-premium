@@ -23,3 +23,7 @@ assert.match(password, /minlength="10"/);
 assert.match(password, /Senha inválida/);
 
 console.log("Testes das views de autenticação do App Profissional concluídos.");
+
+assert.match(renderProfessionalPasswordChangeView("",{managed:true}),/name="currentPassword"/);
+assert.match(password,/maxlength="72"/);
+assert.doesNotMatch(renderProfessionalPasswordChangeView(),/name="currentPassword"/);

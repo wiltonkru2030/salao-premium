@@ -1,7 +1,7 @@
 /** Ciclo de sessão, seleção de salão/unidade e formulários de acesso. Sem estado global. */
 import {authenticateProfessional} from "../auth.service.js";
 import {fetchProfessionalContexts,verifyProfessionalSession,sameProfessionalScope,ProfessionalSessionError} from "../session.service.js";
-import {requiresProfessionalPasswordChange,completeProfessionalPasswordChange} from "../password.service.js";
+import {requiresProfessionalPasswordChange,completeProfessionalPasswordChange,professionalGenerationChanged} from "../password.service.js";
 import {fetchProfessionalBranches,selectProfessionalBranch} from "../branches.service.js";
 import {salonCalendarDate} from "../utils/salon-time.js";
 import {allowedProfessionalPages} from "../access.rules.js";
@@ -102,6 +102,7 @@ export function createSessionController({state,root,supabase,getEpoch,clearPriva
    const user=await verifyProfessionalSession(supabase);
    if(epoch!==getEpoch())return;
    if(user.id!==state.user.id){await endSession("A conta foi alterada. Entre novamente.");return;}
+   if(professionalGenerationChanged(state.user,user)){await endSession("Seu acesso foi redefinido pelo salão. Entre novamente com a senha mais recente.");return;}
    if(requiresProfessionalPasswordChange(user)){clearPrivateState();state.user=user;changePasswordView();return;}
    const contexts=await fetchProfessionalContexts(supabase,user.id);
    if(epoch!==getEpoch())return;
@@ -146,7 +147,7 @@ export function createSessionController({state,root,supabase,getEpoch,clearPriva
    if(!state.user||!requiresProfessionalPasswordChange(state.user)||endingSession){event.preventDefault();return;}
    const epoch=getEpoch();
    event.preventDefault();const values=new FormData(event.target),password=String(values.get("password")||""),confirm=String(values.get("confirm")||"");
-   if(password.length<10||password!==confirm){state.notice="As senhas devem ser iguais e ter pelo menos 10 caracteres.";changePasswordView();return;}
+   if(password.length<10||new TextEncoder().encode(password).length>72||password!==confirm){state.notice="As senhas devem ser iguais, ter pelo menos 10 caracteres e até 72 bytes.";changePasswordView();return;}
    const button=event.target.querySelector("button[type=submit]");if(button.disabled)return;button.disabled=true;button.textContent="Salvando…";
    if(state.user?.app_metadata?.professional_password_required===true){
     try{
@@ -187,6 +188,8 @@ export function createSessionController({state,root,supabase,getEpoch,clearPriva
  /** Instala eventos externos de sessão uma única vez, fora do callback do SDK. */
  function start(){
   supabase.auth.onAuthStateChange(event=>{
+   // A verificação usa o SDK fora de seu callback para evitar deadlock.
+   if(event==="TOKEN_REFRESHED"&&!endingSession)setTimeout(()=>void recheckSession(),0);
    if(event==="SIGNED_OUT"&&!endingSession){void beforeExit(state.orgId).catch(()=>{});clearPrivateState();state.notice="Sua sessão terminou. Entre novamente.";loginView();}
   });
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")void recheckSession();});

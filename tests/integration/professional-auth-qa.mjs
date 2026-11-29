@@ -30,6 +30,7 @@ const rest=(table,query="",options={})=>{assert.ok(allowedTables.has(table));ret
 const rpc=(name,body,token)=>request("/rest/v1/rpc/"+name,{method:"POST",token,body});
 const edge=(name,body,token)=>request("/functions/v1/"+name,{method:"POST",token,body});
 const signIn=(email,password)=>request("/auth/v1/token?grant_type=password",{method:"POST",body:{email,password}});
+const refresh=refresh_token=>request("/auth/v1/token?grant_type=refresh_token",{method:"POST",body:{refresh_token}});
 /** CPF sintético válido para o algoritmo, criado apenas no ambiente isolado. */
 function fakeCpf(){
  const digits=Array.from({length:9},()=>randomInt(10));
@@ -62,6 +63,7 @@ try{
  denied(await edge("complete-professional-password",{current_password:password(),new_password:newPassword},token),"Senha atual incorreta");
  ok(await edge("complete-professional-password",{current_password:create.temporary_password,new_password:newPassword},token),"Troca provisória");
  denied(await rpc("list_professional_unit_customers_at_branch",args,token),"JWT antigo");
+ denied(await refresh(temporary.refresh_token),"Refresh token anterior à troca");
  denied(await edge("professional-cpf-login",{cpf,password:create.temporary_password}),"Senha temporária antiga");
  const current=ok(await edge("professional-cpf-login",{cpf,password:newPassword}),"Login após troca");
  const fresh=ok(await request("/auth/v1/user",{token:current.access_token}),"Sessão renovada");
@@ -69,8 +71,13 @@ try{
  ok(await rpc("list_professional_unit_customers_at_branch",args,current.access_token),"Carteira após troca");
  const reset=ok(await edge("manage-professional-access",{org_id:ids.org,professional_id:ids.professional,cpf,action:"reset"},ownerSession.access_token),"Redefinir senha profissional");
  denied(await rpc("list_professional_unit_customers_at_branch",args,current.access_token),"Token após reset");
+ // A senha provisória não permite acessar a carteira nem se o refresh antigo emitir outro JWT.
+ const oldRefresh=await refresh(current.refresh_token);
+ if(oldRefresh.ok)denied(await rpc("list_professional_unit_customers_at_branch",args,oldRefresh.data.access_token),"Refresh antigo após reset");
  const again=ok(await edge("professional-cpf-login",{cpf,password:reset.temporary_password}),"Login temporário após reset");
  ok(await edge("complete-professional-password",{current_password:reset.temporary_password,new_password:secondPassword},again.access_token),"Concluir segunda troca");
+ denied(await refresh(again.refresh_token),"Refresh token temporário após segunda troca");
+ if(oldRefresh.ok)denied(await refresh(oldRefresh.data.refresh_token),"Refresh token anterior ao reset após segunda troca");
  const final=ok(await edge("professional-cpf-login",{cpf,password:secondPassword}),"Login definitivo");
  ok(await rpc("list_professional_unit_customers_at_branch",args,final.access_token),"Carteira autorizada");
  console.log("Auth profissional: provisionamento, CPF, senha provisória, reset e gate aprovados.");
