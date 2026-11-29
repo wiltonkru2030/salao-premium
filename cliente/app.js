@@ -12,9 +12,9 @@ import { getCurrentPosition } from "./services/geoSalonService.js";
 import { getLocalSettings, saveLocalSettings, getRemoteSettings, saveRemoteSettings, setSettingsAccount } from "./services/settingsService.js";
 import { listFavorites, addFavorite, removeFavorite } from "./services/favoritesService.js";
 import {createCustomerPush,validNoticeId} from "./services/customer-push.js";
-import { listNotifications, markNotificationRead, markAllNotificationsRead,getMyNotification } from "./services/notificationService.js";
+import { listNotifications, markNotificationRead, markAllNotificationsRead,getMyNotification,countUnreadNotifications } from "./services/notificationService.js";
 import { validatePublicCoupon } from "./services/couponService.js";
-import {renderClientShell} from "./ui/clientShell.js";
+import {renderClientShell,updateCustomerBell} from "./ui/clientShell.js";
 import {bindClientEvents} from "./ui/clientEvents.js";
 import { renderBottomNavigation } from "./ui/bottomNavigation.js";
 import { renderLoginView,renderCustomerSessionRetryView } from "./ui/loginView.js";
@@ -65,6 +65,7 @@ let holdState = null;
 let favoritesState = { items: [], loading: false, error: "" };
 let favoriteOrgIds = new Set();
 let notificationsState = { items: [], loading: false, error: "" };
+let unreadCount=null,unreadRevision=0,unreadPending=false,notificationPreferences={};
 let loyaltyState={items:[],loading:false,error:""};
 let loyaltyRequest=0;
 let couponState = { serviceId: null, code: "", preview: null, loading: false, error: "" };
@@ -92,7 +93,7 @@ function resetAccountState(userId){
   salonDetailState={salon:null,catalog:[],loading:false,error:""};
   slotsState={serviceId:null,items:[],loading:false,error:"",date:"",professionalId:null};
   holdState=null; favoritesState={items:[],loading:false,error:""}; favoriteOrgIds=new Set();
-  notificationsState={items:[],loading:false,error:""};
+  notificationsState={items:[],loading:false,error:""};unreadCount=null;unreadRevision++;unreadPending=false;notificationPreferences=getLocalSettings();
   loyaltyState={items:[],loading:false,error:""};loyaltyRequest++;
   couponState={serviceId:null,code:"",preview:null,loading:false,error:""};
 }
@@ -145,12 +146,12 @@ function renderApp() {
     page = renderCustomerProfileView({profile: profileState, session: currentSession});
   } else if(activePage==="security")page=renderCustomerSecurityView();
   else if (activePage === "favorites") page = renderFavoritesView(favoritesState);
-  else if (activePage === "notifications") page = renderNotificationsView({...notificationsState,pushConfigured:customerPush.configured,pushEnabled:customerPush.enabled()});
+  else if (activePage === "notifications") page = renderNotificationsView({...notificationsState,pushConfigured:customerPush.configured,pushEnabled:customerPush.enabled(),unreadCount,preferences:notificationPreferences});
   else if (activePage === "loyalty") page = renderLoyaltyView(loyaltyState);
   else if (activePage === "salon-detail") page = renderSalonDetailView({ ...salonDetailState, slots: slotsState, hold: holdState, isFavorite: favoriteOrgIds.has(salonDetailState.salon?.org_id), couponState });
   else page = renderHomeView({ locationLabel, salons: directoryState.items, loading: directoryState.loading, error: directoryState.error, query: directoryState.query });
 
-  root.innerHTML=renderClientShell(page);
+  root.innerHTML=renderClientShell(page,unreadCount);
 
   const navigation = renderBottomNavigation(activePage, async pageId => {
     if(busy||!currentUserId)return;
@@ -176,7 +177,7 @@ async function loadProfile() {
     try {
       const remoteSettings = await getRemoteSettings({client:supabase});
       if (!isCurrent(epoch))return;
-      if (remoteSettings) saveLocalSettings(remoteSettings);
+      if (remoteSettings){notificationPreferences={...getLocalSettings(),...remoteSettings};saveLocalSettings(remoteSettings);}
       const settings=getLocalSettings();
       if(!locationCoordinates&&settings.defaultCity)locationLabel=[settings.defaultCity,settings.defaultNeighborhood].filter(Boolean).join(" · ");
     } catch (settingsError) {
@@ -286,23 +287,34 @@ async function loadLoyalty(){
 }
 
 /** Carrega notificações internas da cliente, mantendo a tela em estado seguro quando a migration não existe. */
-async function loadNotifications() {
+/** Atualiza somente o sino; não remonta formulários de agendamento ou cadastro. */
+async function refreshUnread({force=false}={}){
+ if(!currentUserId||!isCustomerRegistrationComplete(profileState)||(!force&&unreadPending))return;
+ const epoch=sessionEpoch,revision=++unreadRevision;unreadPending=true;
+ try{const count=await countUnreadNotifications({client:supabase});if(isCurrent(epoch)&&revision===unreadRevision){unreadCount=count;updateCustomerBell(root,count);}}
+ catch{/* Mantém última contagem conhecida; erro não significa zero. */}
+ finally{if(isCurrent(epoch)&&revision===unreadRevision)unreadPending=false;}
+}
+async function loadNotifications({silent=false}={}) {
   if(notificationsState.loading)return;
   const epoch=sessionEpoch;
+  const previous=JSON.stringify(notificationsState.items),previousError=notificationsState.error;
   notificationsState = { ...notificationsState, loading: true, error: "" };
-  if(activePage==="notifications")renderApp();
+  if(activePage==="notifications"&&!silent)renderApp();
   try {
     const items = await listNotifications({client:supabase,limit:50});
     if(!isCurrent(epoch))return;
     notificationsState.items=items;
   } catch (error) {
     if(!isCurrent(epoch))return;
+    if(silent){notificationsState.error=previousError;return;}
     notificationsState.items = [];
     notificationsState.error = error?.message || "Não foi possível carregar notificações.";
   } finally {
     if(!isCurrent(epoch))return;
     notificationsState.loading = false;
-    if (activePage === "notifications") renderApp();
+    await refreshUnread({force:true});
+    if (isCurrent(epoch)&&activePage === "notifications"&&(!silent||previous!==JSON.stringify(notificationsState.items)||previousError!==notificationsState.error)) renderApp();
   }
 }
 
@@ -334,7 +346,7 @@ async function openCustomerNotice(id){
  const epoch=sessionEpoch,notice=await getMyNotification({client:supabase,notificationId:id});requireCurrent(epoch);
  if(!notice?.appointment_id){activePage="notifications";await loadNotifications();requireCurrent(epoch);renderApp();setNotice("Aviso indisponível ou sem agendamento associado.");return;}
  focusedAppointment=notice.appointment_id;activePage="appointments";await loadAppointments();requireCurrent(epoch);renderApp();
- if(appointmentsState.items.some(row=>row.appointment_id===focusedAppointment)){await markNotificationRead({client:supabase,notificationId:id});}
+ if(appointmentsState.items.some(row=>row.appointment_id===focusedAppointment)){await markNotificationRead({client:supabase,notificationId:id});requireCurrent(epoch);await refreshUnread({force:true});}
 }
 async function runAction(action, button = null) {
   if (busy) return;
@@ -457,8 +469,17 @@ async function runAction(action, button = null) {
       requireCurrent(epoch);
       renderApp();
       setNotice("Salão removido dos favoritos.","success");
+    } else if(action==="toggle-notification-preference"){
+      const key=button?.dataset.preference;
+      if(!["reminders","appointmentChanges","coupons","promotions"].includes(key))throw new Error("Preferência inválida.");
+      const next=notificationPreferences[key]!==true;
+      const remote=await saveRemoteSettings({client:supabase,patch:{[key]:next}});requireCurrent(epoch);
+      if(remote[key]!==next)throw new Error("Não foi possível confirmar a preferência.");
+      notificationPreferences={...notificationPreferences,...remote};
+      try{saveLocalSettings(remote);}catch{/* servidor confirmou; preferências em memória permanecem */}
+      renderApp();setNotice("Preferência salva.","success");
     } else if (action === "notifications") {
-      activePage = "notifications";
+      activePage = "notifications";renderApp();
       await loadNotifications();
       requireCurrent(epoch);
       renderApp();
@@ -657,8 +678,14 @@ bindClientEvents(root,runAction);
 const clientSession=startClientSession({subscribeToAuthChanges,getCurrentUser,signOut,getUserId:()=>currentUserId,setSession:session=>{currentSession=session;},resetAccountState,getEpoch:()=>sessionEpoch,isCurrent,requireCurrent,renderLogin,renderRetry:message=>{root.innerHTML=renderCustomerSessionRetryView(message);},renderLoading:()=>{root.innerHTML='<main class="page-content"><div class="empty-state"><span class="spinner"></span><p>Verificando sua conta…</p></div></main>';},loadProfile,loadPublicSalons,loadFavorites,renderApp,afterReady:async()=>{
  const epoch=sessionEpoch;
  if(!isCustomerRegistrationComplete(profileState))return;
+ void refreshUnread({force:true});
  void customerPush.restore(currentUserId,()=>isCurrent(epoch)).catch(()=>{});
  const url=new URL(location.href),id=url.searchParams.get("notification");
  if(id){url.searchParams.delete("notification");history.replaceState(null,"",url.pathname+url.search);try{await openCustomerNotice(id);}catch{if(isCurrent(epoch)){activePage="notifications";renderApp();setNotice("Não foi possível abrir o aviso. Consulte suas notificações.");}}}
 }});
 
+
+/** Consulta periódica apenas com sessão completa e página visível; não interrompe ações. */
+function refreshVisibleNotifications(){if(document.hidden||busy||!currentUserId||!isCustomerRegistrationComplete(profileState))return;if(activePage==="notifications")void loadNotifications({silent:true});else void refreshUnread();}
+setInterval(refreshVisibleNotifications,30000);
+document.addEventListener("visibilitychange",refreshVisibleNotifications);

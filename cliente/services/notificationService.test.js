@@ -3,7 +3,7 @@
  * Responsabilidade: validar leitura e atualização restrita à conta autenticada.
  */
 import assert from "node:assert/strict";
-import { listNotifications, markNotificationRead, markAllNotificationsRead } from "./notificationService.js";
+import { listNotifications, markNotificationRead, markAllNotificationsRead,countUnreadNotifications } from "./notificationService.js";
 const user={id:"22222222-2222-4222-8222-222222222222"};
 const notificationId="33333333-3333-4333-8333-333333333333";
 function clientMock(){
@@ -40,3 +40,7 @@ async function run(){
   console.log("Testes do serviço de notificações: OK");
 }
 run().catch(error=>{process.stderr.write(error.message+"\n");process.exitCode=1;});
+
+const calls=[];const q={select(fields,options){calls.push([fields,options]);return q;},eq(k,v){calls.push([k,v]);return q;},is(k,v){calls.push([k,v]);return Promise.resolve({count:127,error:null});}};
+assert.equal(await countUnreadNotifications({client:{auth:{getUser:async()=>({data:{user}})},from:()=>q}}),127);
+assert.deepEqual(calls,[["id",{count:"exact",head:true}],["auth_user_id",user.id],["read_at",null]]);

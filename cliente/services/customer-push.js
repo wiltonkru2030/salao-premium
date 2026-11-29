@@ -10,7 +10,7 @@ export function readCustomerPushConfig(env=import.meta.env||{}){
  }catch{return null;}
 }
 export const validNoticeId=id=>typeof id==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
-const titles=new Set(["Novo agendamento","Seu horário foi confirmado","Seu agendamento foi cancelado","Seu horário foi alterado","Atendimento concluído","Agendamento atualizado"]);
+const titles=new Set(["Novo agendamento","Seu horário foi confirmado","Seu agendamento foi cancelado","Seu horário foi alterado","Atendimento concluído","Agendamento atualizado","Seu atendimento está próximo"]);
 export function customerPushNotice(payload){
  const id=payload?.data?.notification_id;
  if(payload?.data?.kind!=="customer_update"||!validNoticeId(id))return null;

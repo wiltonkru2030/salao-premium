@@ -70,3 +70,6 @@ Fila exclusiva em QA, vinculada à sessão Auth, sem acesso direto por usuários
 
 ## Segunda onda de push — 29/11/2026
 Dispatcher QA compartilha OAuth FCM já existente, mas reserva, revalida e confirma a fila da cliente separadamente. O cron existente de 30 segundos detecta ambas as filas. Produção permanece inalterada. A configuração pública de um novo app Web Firebase ainda é necessária; sem ela não há inscrição ou entrega física. Lembretes, cupons e contador global continuam pendentes.
+
+## Terceira onda de notificações — 29/11/2026
+QA: lembrete interno uma hora antes do atendimento (janela até 60 min, cron 30 s, apenas vínculo ativo e preferência habilitada), deduplicado por identidade/atendimento/início. O push revalida status, horário e preferência imediatamente antes do envio. Teste transacional: lembrete único, preferência desligada e cancelamento aprovados. O sino SVG usa contagem exata RLS, atualizada em página visível a cada 30 s sem remontar formulários. Preferências persistidas por RPC; cupons e promoções permitem configurar preferência, mas o disparo continua pendente. Novo app Web Firebase ainda não configurado; entrega física e produção não aprovadas. Nenhum cadastro real foi alterado.

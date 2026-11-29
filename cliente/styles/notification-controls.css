@@ -1,0 +1,13 @@
+/* Controles de notificações: tokens globais, áreas de toque separadas, sem layout fixo. */
+.client-header-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.client-notification-bell{position:relative;display:grid;place-items:center;flex-shrink:0}
+.client-unread-badge{position:absolute;top:-4px;right:-4px;min-width:18px;padding:2px 4px;border-radius:10px;background:var(--sp-action);color:var(--sp-on-action);font-size:10px;line-height:14px;font-weight:700;text-align:center;border:1px solid var(--color-surface)}
+.client-unread-badge[hidden]{display:none}
+.client-preference-row{display:flex;align-items:center;justify-content:space-between;gap:16px;text-align:left;min-height:52px;padding:12px 0;border:0;border-bottom:1px solid var(--color-border);background:transparent;color:var(--color-text)}
+.client-preference-row strong,.client-preference-row small{display:block}
+.client-preference-row small{color:var(--color-muted);font-size:12px;margin-top:4px}
+.client-switch{width:42px;height:24px;border:1px solid var(--color-border);border-radius:999px;background:var(--color-bg);padding:2px;flex-shrink:0}
+.client-switch:before{display:block;content:"";width:18px;height:18px;border-radius:50%;background:var(--color-muted)}
+.client-preference-row[aria-checked=true] .client-switch{background:var(--sp-action);border-color:var(--sp-action)}
+.client-preference-row[aria-checked=true] .client-switch:before{transform:translateX(18px);background:var(--sp-on-action)}
+@media(max-width:380px){.client-app-shell .app-header{padding-inline:10px;gap:6px}.client-header-actions{gap:6px}.compact-brand{gap:6px;min-width:0}.compact-brand strong{font-size:10px;letter-spacing:.6px}.compact-brand small{font-size:8px;letter-spacing:.5px}}

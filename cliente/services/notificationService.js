@@ -74,3 +74,11 @@ export async function getMyNotification({client,notificationId}){
  const {data,error}=await client.from("customer_notifications").select("id,appointment_id,kind").eq("auth_user_id",user.id).eq("id",notificationId).maybeSingle();
  if(error)throw mapNotificationError(error);return data||null;
 }
+
+/** Contagem exata independente da paginação, com RLS e filtro da conta ativa. */
+export async function countUnreadNotifications({client}={}){
+ const user=await currentUser(client);
+ const {count,error}=await client.from("customer_notifications").select("id",{count:"exact",head:true}).eq("auth_user_id",user.id).is("read_at",null);
+ if(error||!Number.isSafeInteger(count)||count<0)throw mapNotificationError(error);
+ return count;
+}
