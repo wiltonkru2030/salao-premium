@@ -98,3 +98,6 @@ QA: RPC de histórico ampliada reutiliza a titularidade anterior, acrescenta ori
 
 ### Ações individuais em homologação
 Aplicada migration de confirmação, cancelamento e reagendamento para agendamento próprio, futuro, individual, sem comanda vinculada, de cliente ativo. Teste transacional antes da aplicação aprovado: confirmação, reagendamento, valor preservado, cancelamento, isolamento, rejeição de versão antiga e aviso de cancelamento. Política provisória de alteração antes do início sem taxa; reagendamento preserva serviço/profissional/preço. Grupos e atendimentos com comanda devem ser tratados pelo salão; não há operação coletiva nesta etapa. Produção ainda não promovida.
+
+## Carteira de cupons e favoritos — 30/11/2026
+QA: carteira de até 100 avisos e 100 usos recentes da própria identidade; somente ofertas notificadas e revalidadas mostram condições e código. Histórico de descontos registrados em reservas confirmadas, não pagamentos liquidados. RPC testada em rollback: titularidade, revalidação, histórico e inativação. Atalho Home/Perfil, detalhe revalida novamente; favoritos agrupados por organização, pesquisa local e remoção por salão. Somente unidades publicadas na lista de favoritos. Em ambiente sem RPC, carteira informa indisponibilidade. Nenhum cupom real divulgado, nenhum cadastro alterado; produção pendente.

@@ -17,6 +17,8 @@ import { listFavorites, addFavorite, removeFavorite } from "./services/favorites
 import {createCustomerPush,validNoticeId} from "./services/customer-push.js";
 import { listNotifications, markNotificationRead, markAllNotificationsRead,getMyNotification,countUnreadNotifications,getMyNotifiedCoupon } from "./services/notificationService.js";
 import { validatePublicCoupon } from "./services/couponService.js";
+import {fetchCouponWallet} from "./services/couponWalletService.js";
+import {renderCouponWallet} from "./ui/couponWalletView.js";
 import {renderClientShell,updateCustomerBell} from "./ui/clientShell.js";
 import {bindClientEvents} from "./ui/clientEvents.js";
 import { renderBottomNavigation } from "./ui/bottomNavigation.js";
@@ -74,6 +76,7 @@ const emptyGroup=()=>({enabled:false,items:[],requestId:null,uncertain:false});
 let groupBooking=emptyGroup();
 let pendingGroupRequest=null;
 let favoritesState = { items: [], loading: false, error: "" };
+let walletState={offers:[],history:[],loading:false,error:"",tab:"offers"},walletRevision=0;
 let favoriteOrgIds = new Set();
 let notificationsState = { items: [], loading: false, error: "" };
 let unreadCount=null,unreadRevision=0,unreadPending=false,notificationPreferences={};
@@ -109,6 +112,7 @@ function resetAccountState(userId){
   holdState=null;groupBooking=emptyGroup();pendingGroupRequest=null;
   if(groupBookingAvailable&&userId){try{pendingGroupRequest=readGroupRequest(userId);}catch{/* armazenamento bloqueado: nova confirmação exige gravação segura */}}
   favoritesState={items:[],loading:false,error:""}; favoriteOrgIds=new Set();
+  walletRevision++;walletState={offers:[],history:[],loading:false,error:"",tab:"offers"};
   notificationsState={items:[],loading:false,error:""};unreadCount=null;unreadRevision++;unreadPending=false;notificationPreferences=getLocalSettings();
   loyaltyState={items:[],loading:false,error:""};loyaltyRequest++;
   couponState={serviceId:null,code:"",preview:null,loading:false,error:""};
@@ -162,6 +166,7 @@ function renderApp() {
     page = renderCustomerProfileView({profile: profileState, session: currentSession});
   } else if(activePage==="security")page=renderCustomerSecurityView();
   else if (activePage === "favorites") page = renderFavoritesView(favoritesState);
+  else if(activePage==="coupon-wallet")page=renderCouponWallet(walletState);
   else if (activePage === "notifications") page = renderNotificationsView({...notificationsState,pushConfigured:customerPush.configured,pushEnabled:customerPush.enabled(),unreadCount,preferences:notificationPreferences});
   else if(activePage==="notified-coupon")page=renderNotifiedCouponView(notifiedCoupon);
   else if (activePage === "loyalty") page = renderLoyaltyView(loyaltyState);
@@ -287,6 +292,13 @@ async function loadSalonCatalog(salon) {
 }
 
 /** Carrega favoritos da identidade global sem bloquear a navegação se o módulo estiver em ativação. */
+/** Consulta a carteira sem manter dados da identidade anterior. */
+async function loadCouponWallet(){
+ const epoch=sessionEpoch,rev=++walletRevision,current=()=>isCurrent(epoch)&&rev===walletRevision;
+ walletState={...walletState,offers:[],history:[],loading:true,error:""};if(activePage==="coupon-wallet")renderApp();
+ try{const result=await fetchCouponWallet({client:supabase});if(current())walletState={...walletState,...result};}catch(error){if(current())walletState.error=error.message;}
+ finally{if(current()){walletState.loading=false;if(activePage==="coupon-wallet")renderApp();}}
+}
 async function loadFavorites() {
   const epoch=sessionEpoch;
   favoritesState = { ...favoritesState, loading: true, error: "" };
@@ -493,6 +505,11 @@ async function runAction(action, button = null) {
       await loadProfile();
       requireCurrent(epoch);
       renderApp();
+    } else if(action==="coupon-wallet"){activePage="coupon-wallet";await loadCouponWallet();requireCurrent(epoch);
+    } else if(action==="coupon-wallet-tab"){if(!["offers","history"].includes(button?.dataset.tab))return;walletState.tab=button.dataset.tab;renderApp();
+    } else if(action==="open-wallet-coupon"){const id=button?.dataset.notificationId;if(!walletState.offers.some(x=>x.notification_id===id&&x.coupon))return;await openCustomerNotice(id);requireCurrent(epoch);
+    } else if(action==="wallet-appointment"){const id=button?.dataset.appointmentId;if(!walletState.history.some(x=>x.appointment_id===id))return;focusedAppointment=id;activePage="appointments";await loadAppointments();requireCurrent(epoch);renderApp();
+    } else if(action==="favorite-search"){const input=root.querySelector("[data-favorite-search]");favoritesState.query=String(input?.value||"").trim().slice(0,120);renderApp();
     } else if (action === "favorites") {
       activePage = "favorites";
       await loadFavorites();

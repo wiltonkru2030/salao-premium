@@ -10,3 +10,5 @@ const html=renderFavoritesView({items:[{org_id:"org",slug:"studio",branch_id:"br
 assert.ok(html.includes('data-action="open-favorite"'));
 assert.ok(html.includes('data-action="remove-favorite"'));
 console.log("Testes da tela de favoritos: OK");
+
+const two=renderFavoritesView({items:[{org_id:"o",branch_id:"b1",display_name:"Studio",branch_name:"Centro"},{org_id:"o",branch_id:"b2",display_name:"Studio",branch_name:"Sul"}]});assert.equal((two.match(/data-action="remove-favorite"/g)||[]).length,1);assert.equal((two.match(/data-action="open-favorite"/g)||[]).length,2);assert.match(renderFavoritesView({items:[{org_id:"o",display_name:"Studio"}],query:"outro"}),/Nenhum resultado/);
