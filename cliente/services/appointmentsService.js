@@ -63,3 +63,11 @@ export async function fetchMyCustomerAppointments({ client } = {}) {
   validateClient(client);
   return readAllAppointments(client);
 }
+
+/** Próximo horário da conta atual, sem carregar todo o histórico; RPC mantém titularidade. */
+export async function fetchNextCustomerAppointment({client,now=new Date()}={}){
+ validateClient(client);
+ const {data,error}=await client.rpc("get_my_customer_appointments").gte("starts_at",now.toISOString()).in("status",["scheduled","confirmed","arrived","in_progress"]).order("starts_at",{ascending:true}).order("appointment_id",{ascending:true}).limit(1);
+ if(error||!Array.isArray(data))throw new Error("Não foi possível consultar o próximo horário.");
+ return data[0]||null;
+}

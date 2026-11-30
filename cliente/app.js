@@ -21,12 +21,13 @@ import { renderLoginView,renderCustomerSessionRetryView } from "./ui/loginView.j
 import {customerOAuthFailure} from "./auth-utils.js";
 import {renderCustomerRegistrationView} from "./ui/customerRegistrationView.js";
 import {isCustomerRegistrationComplete} from "./customer-profile-utils.js";
-import { renderHomeView } from "./ui/homeView.js";
+import { renderHomeView,renderHomeDirectory,renderHomeHighlights } from "./ui/homeView.js";
+import {createHomeSearch} from "./ui/homeSearch.js";
 import { renderSalonDetailView } from "./ui/salonDetailView.js";
 import { searchPublicSalons, getPublicSalonCatalog } from "./services/salonDirectoryService.js";
 import { getCustomerAvailableSlots, createAppointmentHold, confirmAppointmentHold, cancelAppointmentHold } from "./services/appointmentHoldService.js";
 import { renderAppointmentsView } from "./ui/appointmentsView.js";
-import { fetchMyCustomerAppointments } from "./services/appointmentsService.js";
+import { fetchMyCustomerAppointments,fetchNextCustomerAppointment } from "./services/appointmentsService.js";
 import { fetchAppointmentChangeOptions, fetchRescheduleSlots, changeCustomerAppointment } from "./services/appointmentChangesService.js";
 import { renderCustomerProfileView } from "./ui/customerProfileView.js";
 import {renderCustomerSecurityView} from "./ui/customerSecurityView.js";
@@ -75,12 +76,15 @@ let currentUserId=null;
 let focusedAppointment=null,notifiedCoupon=null;
 const customerPush=createCustomerPush({client:supabase,onMessage:()=>{if(currentUserId)void loadNotifications();}});
 let directoryRequest=0;
+let homeRevision=0,homeOverview={};
+const homeSearch=createHomeSearch({onInput:query=>{directoryRequest++;directoryState={...directoryState,query,items:[],loading:true,error:""};updateHomeDirectory();},onSearch:()=>{if(currentUserId&&activePage==="home")void loadPublicSalons();}});
 let catalogRequest=0;
 
 /** Invalida respostas antigas e elimina dados de outra identidade antes de mostrar a nova sessão. */
 function resetAccountState(userId){
   if(currentUserId!==userId)customerPush.detach();
   focusedAppointment=null;notifiedCoupon=null;
+  homeSearch.cancel();homeRevision++;homeOverview={};
   sessionEpoch++; directoryRequest++; catalogRequest++;
   currentUserId=userId; setSettingsAccount(userId);
   applyTheme();
@@ -151,7 +155,7 @@ function renderApp() {
   else if(activePage==="notified-coupon")page=renderNotifiedCouponView(notifiedCoupon);
   else if (activePage === "loyalty") page = renderLoyaltyView(loyaltyState);
   else if (activePage === "salon-detail") page = renderSalonDetailView({ ...salonDetailState, slots: slotsState, hold: holdState, isFavorite: favoriteOrgIds.has(salonDetailState.salon?.org_id), couponState });
-  else page = renderHomeView({ locationLabel, salons: directoryState.items, loading: directoryState.loading, error: directoryState.error, query: directoryState.query });
+  else {const settings=getLocalSettings();page=renderHomeView({locationLabel,salons:directoryState.items,loading:directoryState.loading,error:directoryState.error,query:directoryState.query,fullName:profileState?.fullName,nearby:!!locationCoordinates,city:settings.defaultCity||"",neighborhood:settings.defaultNeighborhood||"",highlights:homeHighlights()});}
 
   root.innerHTML=renderClientShell(page,unreadCount);
 
@@ -159,10 +163,13 @@ function renderApp() {
     if(busy||!currentUserId)return;
     const epoch=sessionEpoch;
     appointmentChange=null;focusedAppointment=null;
+    homeSearch.cancel();
     activePage = pageId;
+    renderApp();
+    if (pageId === "favorites") await loadFavorites();
     if (pageId === "profile") await loadProfile();
     if (pageId === "appointments") await loadAppointments();
-    if (pageId === "home") await loadPublicSalons();
+    if (pageId === "home"){void loadHomeOverview();await loadPublicSalons();}
     if(isCurrent(epoch))renderApp();
   });
   root.querySelector("[data-bottom-nav]").append(navigation);
@@ -194,16 +201,27 @@ async function loadProfile() {
   }
 }
 
+/** Atualiza apenas as regiões dinâmicas da Home, preservando foco e formulário de localização. */
+function updateHomeDirectory(){if(activePage!=="home")return;const section=root.querySelector("[data-home-directory]");if(!section){renderApp();return;}section.innerHTML=renderHomeDirectory({salons:directoryState.items,loading:directoryState.loading,error:directoryState.error,nearby:!!locationCoordinates});section.setAttribute("aria-busy",String(directoryState.loading));}
+function homeHighlights(){return {...homeOverview,favorites:favoritesState.items,favoritesLoading:favoritesState.loading,favoritesError:!!favoritesState.error};}
+function updateHomeHighlights(){if(activePage==="home"){const section=root.querySelector("[data-home-highlights]");if(section)section.innerHTML=renderHomeHighlights(homeHighlights());}}
+/** Consultas independentes: falha em uma seção não impede a outra. */
+async function loadHomeOverview(){
+ if(!currentUserId||!isCustomerRegistrationComplete(profileState))return;
+ const epoch=sessionEpoch,revision=++homeRevision,current=()=>isCurrent(epoch)&&revision===homeRevision;
+ homeOverview={appointmentLoading:true,offersLoading:true};updateHomeHighlights();
+ await Promise.all([fetchNextCustomerAppointment({client:supabase}).then(next=>{if(current())homeOverview.next=next;}).catch(()=>{if(current())homeOverview.appointmentError=true;}).finally(()=>{if(current()){homeOverview.appointmentLoading=false;updateHomeHighlights();}}),listNotifications({client:supabase,limit:50}).then(items=>{if(current())homeOverview.offerNotices=items.filter(item=>item.kind==="coupon_available");}).catch(()=>{if(current())homeOverview.offersError=true;}).finally(()=>{if(current()){homeOverview.offersLoading=false;updateHomeHighlights();}})]);
+}
 /** Consulta somente salões e unidades que ativaram a publicação pública. */
 async function loadPublicSalons() {
   const epoch=sessionEpoch,request=++directoryRequest;
   const current=()=>isCurrent(epoch)&&request===directoryRequest;
   directoryState = { ...directoryState, loading: true, error: "" };
-  if (activePage === "home") renderApp();
+  updateHomeDirectory();
   try {
     const settings = getLocalSettings();
     const items = await searchPublicSalons({
-      client: supabase, query: directoryState.query,
+      client: supabase, query: directoryState.query || (!locationCoordinates?settings.defaultNeighborhood:null),
       city: locationCoordinates ? null : settings.defaultCity || null,
       latitude: locationCoordinates?.latitude ?? null,
       longitude: locationCoordinates?.longitude ?? null,
@@ -216,7 +234,7 @@ async function loadPublicSalons() {
     directoryState.error = error?.message || "Não foi possível buscar salões publicados.";
   } finally {
     if(current()){directoryState.loading = false;
-      if (activePage === "home") renderApp();}
+      updateHomeDirectory();}
   }
 }
 
@@ -265,7 +283,7 @@ async function loadFavorites() {
   } finally {
     if(!isCurrent(epoch))return;
     favoritesState.loading = false;
-    if (activePage === "favorites") renderApp();
+    if (activePage === "favorites") renderApp();else updateHomeHighlights();
   }
 }
 
@@ -394,7 +412,9 @@ async function runAction(action, button = null) {
       await signOut();
       if(isCurrent(epoch)){currentSession=null;resetAccountState(null);renderLogin();}
       return;
+    } else if(action==="home-appointments"){focusedAppointment=null;activePage="appointments";renderApp();await loadAppointments();requireCurrent(epoch);
     } else if (action === "locate") {
+      homeSearch.cancel();
       const position = await getCurrentPosition();
       requireCurrent(epoch);
       locationCoordinates = { latitude: position.latitude, longitude: position.longitude };
@@ -404,6 +424,7 @@ async function runAction(action, button = null) {
       renderApp();
       setNotice("Busca próxima atualizada. A localização foi usada somente nesta consulta.", "success");
     } else if (action === "save-location") {
+      homeSearch.cancel();
       const form = root.querySelector("[data-location-form]");
       const city = form?.elements.city.value.trim();
       const neighborhood = form?.elements.neighborhood.value.trim();
@@ -425,9 +446,10 @@ async function runAction(action, button = null) {
       const wasRegistration=activePage==="registration";
       const updatedProfile=await updateMyProfile({ fullName, phone, birthDate,requireRegistration:true,email: profileState?.email || currentSession?.user?.email || null, avatarUrl: profileState?.avatarUrl || null },userId);
       requireCurrent(epoch);profileState=updatedProfile;
-      renderApp();
+      renderApp();if(wasRegistration){void loadHomeOverview();void loadPublicSalons();}
       setNotice(wasRegistration?"Cadastro concluído com sucesso.":"Seus dados foram atualizados.", "success");
     } else if (action === "search-salons" || action === "retry-salon-search") {
+      homeSearch.cancel();
       if (action === "search-salons") directoryState.query = root.querySelector("[data-salon-search] input[name=query]")?.value.trim() || "";
       await loadPublicSalons();
       requireCurrent(epoch);
@@ -510,7 +532,7 @@ async function runAction(action, button = null) {
       renderApp();
     } else if (action === "back-home") {
       activePage = "home";
-      renderApp();
+      renderApp();void loadHomeOverview();void loadPublicSalons();
     } else if (action === "validate-coupon") {
       const serviceId=button?.dataset.serviceId;
       const card=serviceId?root.querySelector('[data-service-card="'+CSS.escape(serviceId)+'"]'):null;
@@ -681,11 +703,12 @@ async function runAction(action, button = null) {
 }
 
 bindClientEvents(root,runAction);
+root.addEventListener("input",event=>{if(activePage==="home"&&currentUserId&&event.target.matches("[data-salon-search] input[name=query]"))homeSearch.input(event.target.value);});
 
 const clientSession=startClientSession({subscribeToAuthChanges,getCurrentUser,signOut,getUserId:()=>currentUserId,setSession:session=>{currentSession=session;},resetAccountState,getEpoch:()=>sessionEpoch,isCurrent,requireCurrent,renderLogin,renderRetry:message=>{root.innerHTML=renderCustomerSessionRetryView(message);},renderLoading:()=>{root.innerHTML='<main class="page-content"><div class="empty-state"><span class="spinner"></span><p>Verificando sua conta…</p></div></main>';},loadProfile,loadPublicSalons,loadFavorites,renderApp,afterReady:async()=>{
  const epoch=sessionEpoch;
  if(!isCustomerRegistrationComplete(profileState))return;
- void refreshUnread({force:true});
+ void refreshUnread({force:true});void loadHomeOverview();
  void customerPush.restore(currentUserId,()=>isCurrent(epoch)).catch(()=>{});
  const url=new URL(location.href),id=url.searchParams.get("notification");
  if(id){url.searchParams.delete("notification");history.replaceState(null,"",url.pathname+url.search);try{await openCustomerNotice(id);}catch{if(isCurrent(epoch)){activePage="notifications";renderApp();setNotice("Não foi possível abrir o aviso. Consulte suas notificações.");}}}
