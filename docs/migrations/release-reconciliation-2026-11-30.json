@@ -1,0 +1,2399 @@
+{
+  "date": "2026-11-30",
+  "status": "blocked_pending_rehearsal",
+  "qa_count": 152,
+  "production_count": 105,
+  "matched_by_normalized_name": 103,
+  "qa_history": [
+    {
+      "version": "20261124045516",
+      "name": "initial_salao_premium_schema"
+    },
+    {
+      "version": "20261124045525",
+      "name": "replay_20261112161333_refine_role_based_access_and_indexes"
+    },
+    {
+      "version": "20261124045526",
+      "name": "replay_20261112162027_professional_app_and_service_orders"
+    },
+    {
+      "version": "20261124045527",
+      "name": "replay_20261112162105_secure_professional_cpf_auth"
+    },
+    {
+      "version": "20261124045528",
+      "name": "replay_20261112162115_professional_login_provisioning_rpc"
+    },
+    {
+      "version": "20261124045529",
+      "name": "replay_20261112162202_service_order_total_recalculation"
+    },
+    {
+      "version": "20261124045530",
+      "name": "replay_20261112162406_fix_service_order_totals_trigger"
+    },
+    {
+      "version": "20261124045531",
+      "name": "replay_20261112162610_tighten_professional_data_access"
+    },
+    {
+      "version": "20261124045532",
+      "name": "replay_20261112162757_restrict_professional_module_permissions"
+    },
+    {
+      "version": "20261124045533",
+      "name": "replay_20261112162841_enforce_professional_comanda_limits"
+    },
+    {
+      "version": "20261124045534",
+      "name": "replay_20261112163107_vault_professional_cpf_pepper_access"
+    },
+    {
+      "version": "20261124045535",
+      "name": "replay_20261112163653_allow_professional_read_own_order_items"
+    },
+    {
+      "version": "20261124045536",
+      "name": "replay_20261112165404_audit_history_and_recovery_bin"
+    },
+    {
+      "version": "20261124045538",
+      "name": "replay_20261112165526_professional_app_access_and_comanda_workflow"
+    },
+    {
+      "version": "20261124045539",
+      "name": "replay_20261112170155_appointment_checkin_payment_and_commission_workflow"
+    },
+    {
+      "version": "20261124045540",
+      "name": "replay_20261112170218_secure_professional_cpf_pepper_lookup"
+    },
+    {
+      "version": "20261124045541",
+      "name": "replay_20261112170347_recycle_bin_retention_and_documentation"
+    },
+    {
+      "version": "20261124045543",
+      "name": "replay_20261112170907_appointment_creator_snapshot"
+    },
+    {
+      "version": "20261124045545",
+      "name": "replay_20261112171759_app_scope_reception_and_audit_completion"
+    },
+    {
+      "version": "20261124045546",
+      "name": "replay_20261112171813_reception_calendar_all_rls"
+    },
+    {
+      "version": "20261124045547",
+      "name": "replay_20261112171935_reception_command_operational_access"
+    },
+    {
+      "version": "20261124045548",
+      "name": "replay_20261112172256_professional_access_revocation_and_comanda_strategy"
+    },
+    {
+      "version": "20261124045549",
+      "name": "replay_20261112172630_fix_comanda_sale_status_on_payment"
+    },
+    {
+      "version": "20261124045550",
+      "name": "replay_20261112173203_payment_safe_cancellation_and_security_cleanup"
+    },
+    {
+      "version": "20261124045551",
+      "name": "replay_20261112173311_commission_payout_schema_and_history"
+    },
+    {
+      "version": "20261124045552",
+      "name": "replay_20261112173328_commission_payout_rpc_and_sales_cash_link"
+    },
+    {
+      "version": "20261124045603",
+      "name": "replay_20261112173534_professional_auth_bootstrap_without_tenant_creation"
+    },
+    {
+      "version": "20261124045605",
+      "name": "replay_20261112182318_professional_app_scope_hardening"
+    },
+    {
+      "version": "20261124045607",
+      "name": "replay_20261112182427_professional_app_scope_role_guard"
+    },
+    {
+      "version": "20261124045609",
+      "name": "replay_20261112182626_professional_order_rls_no_recursion"
+    },
+    {
+      "version": "20261124045611",
+      "name": "replay_20261112182739_professional_app_owner_and_reception_access"
+    },
+    {
+      "version": "20261124045613",
+      "name": "replay_20261112182809_reception_app_scope_safe_until_separate_identity"
+    },
+    {
+      "version": "20261124045615",
+      "name": "replay_20261112202823_professional_fiscal_profile_and_service_assignments"
+    },
+    {
+      "version": "20261124045617",
+      "name": "replay_20261112202951_enforce_professional_service_assignments"
+    },
+    {
+      "version": "20261124045620",
+      "name": "replay_20261112203122_professional_services_policy_optimization"
+    },
+    {
+      "version": "20261124045622",
+      "name": "replay_20261112203202_preserve_legacy_appointments_service_links"
+    },
+    {
+      "version": "20261124045624",
+      "name": "replay_20261113002700_product_commission_rules_and_payment_flow"
+    },
+    {
+      "version": "20261124045625",
+      "name": "replay_20261113002910_index_product_commission_rule_foreign_key"
+    },
+    {
+      "version": "20261124045627",
+      "name": "replay_20261113003842_quotes_and_grouped_appointments"
+    },
+    {
+      "version": "20261124045630",
+      "name": "replay_20261113004028_enforce_quote_discount_rules_and_totals"
+    },
+    {
+      "version": "20261124045632",
+      "name": "replay_20261113004223_support_fixed_value_quote_discounts"
+    },
+    {
+      "version": "20261124045634",
+      "name": "replay_20261113004247_index_quote_group_foreign_keys_and_lock_discount_settings"
+    },
+    {
+      "version": "20261124045636",
+      "name": "replay_20261113004409_atomic_quote_appointment_group_booking"
+    },
+    {
+      "version": "20261124045638",
+      "name": "replay_20261113004419_atomic_grouped_quote_scheduling_and_quote_item_lifecycle"
+    },
+    {
+      "version": "20261124045640",
+      "name": "replay_20261113004537_split_quote_rls_read_and_write_policies"
+    },
+    {
+      "version": "20261124045642",
+      "name": "replay_20261113004807_quote_quantity_aware_appointment_duration"
+    },
+    {
+      "version": "20261124045644",
+      "name": "replay_20261113010050_integrate_partial_commissions_cash_and_grouped_comandas"
+    },
+    {
+      "version": "20261124045646",
+      "name": "replay_20261113010144_require_open_cash_for_payments_and_refunds"
+    },
+    {
+      "version": "20261124045648",
+      "name": "replay_20261113010244_serialize_cash_register_movements"
+    },
+    {
+      "version": "20261124045650",
+      "name": "replay_20261113010311_fix_grouped_order_existing_uuid_lookup"
+    },
+    {
+      "version": "20261124045653",
+      "name": "replay_20261113010319_index_financial_refund_foreign_keys"
+    },
+    {
+      "version": "20261124045654",
+      "name": "replay_20261113010559_document_financial_and_agenda_database_contracts"
+    },
+    {
+      "version": "20261124045656",
+      "name": "replay_20261113010702_use_default_cash_register_for_branch_transactions"
+    },
+    {
+      "version": "20261124045659",
+      "name": "replay_20261113010729_enforce_unique_professional_service_commission_rules"
+    },
+    {
+      "version": "20261124045701",
+      "name": "replay_20261113011533_create_quotes_atomically_with_tenant_validation"
+    },
+    {
+      "version": "20261124045703",
+      "name": "replay_20261113011612_save_quote_discount_settings_atomically"
+    },
+    {
+      "version": "20261124045705",
+      "name": "replay_20261113011915_scope_professional_app_access_to_explicit_tenant"
+    },
+    {
+      "version": "20261124045707",
+      "name": "replay_20261113012733_enforce_professional_service_on_quote_scheduling"
+    },
+    {
+      "version": "20261124045709",
+      "name": "replay_20261113034347_dbd6acb8_12c0_4a49_9e33_93a41fb61d2e"
+    },
+    {
+      "version": "20261124045711",
+      "name": "replay_20261113034736_f0d60118_12f4_43ef_9e1c_ee2d42dd82cf"
+    },
+    {
+      "version": "20261124045713",
+      "name": "replay_20261113121938_fix_expense_payment_branch_cash_register"
+    },
+    {
+      "version": "20261124045715",
+      "name": "replay_20261120041015_customer_global_identity"
+    },
+    {
+      "version": "20261124045717",
+      "name": "replay_20261120041034_customer_identity_link_hardening"
+    },
+    {
+      "version": "20261124045719",
+      "name": "replay_20261120041443_customer_appointment_holds"
+    },
+    {
+      "version": "20261124045721",
+      "name": "replay_20261120041450_customer_appointment_holds_rpc_security"
+    },
+    {
+      "version": "20261124045722",
+      "name": "replay_20261120041537_customer_appointment_hold_cancellation"
+    },
+    {
+      "version": "20261124045724",
+      "name": "replay_20261120041630_customer_appointment_holds_private_rpc"
+    },
+    {
+      "version": "20261124045726",
+      "name": "replay_20261120041928_customer_booking_business_and_professional_availability"
+    },
+    {
+      "version": "20261124045728",
+      "name": "replay_20261120063615_enforce_availability_on_admin_appointments"
+    },
+    {
+      "version": "20261124045730",
+      "name": "replay_20261120064407_20261120070000_public_salon_directory_and_availability"
+    },
+    {
+      "version": "20261124045733",
+      "name": "replay_20261120064553_20261120071000_align_public_profiles_with_settings"
+    },
+    {
+      "version": "20261124045735",
+      "name": "replay_20261120064639_20261120072000_restrict_private_schema_public_api"
+    },
+    {
+      "version": "20261124045737",
+      "name": "replay_20261120064758_20261120073000_allow_members_read_public_profile_settings"
+    },
+    {
+      "version": "20261124045739",
+      "name": "replay_20261120065524_20261120065000_customer_coupons_transactional"
+    },
+    {
+      "version": "20261124045741",
+      "name": "replay_20261120065604_20261120065600_restrict_legacy_hold_private_entrypoints"
+    },
+    {
+      "version": "20261124045743",
+      "name": "replay_20261120070111_20261120065700_coupon_fk_indexes_and_public_profile_policy_cleanup"
+    },
+    {
+      "version": "20261124045746",
+      "name": "replay_20261120070234_20261120070200_audit_public_salon_profiles"
+    },
+    {
+      "version": "20261124045748",
+      "name": "replay_20261120072329_consolidate_agenda_availability_rls_policies"
+    },
+    {
+      "version": "20261124045750",
+      "name": "replay_20261120072618_move_privileged_financial_and_workflow_rpcs_private"
+    },
+    {
+      "version": "20261124045752",
+      "name": "replay_20261120073222_complete_branch_cash_register_and_cash_summary"
+    },
+    {
+      "version": "20261124045753",
+      "name": "replay_20261120160212_enforce_enabled_professional_identity"
+    },
+    {
+      "version": "20261124045755",
+      "name": "replay_20261120160728_deny_null_appointment_start_authorization"
+    },
+    {
+      "version": "20261124045758",
+      "name": "replay_20261120160853_professional_scope_explicit_denial"
+    },
+    {
+      "version": "20261124045800",
+      "name": "replay_20261120163051_customer_appointment_history"
+    },
+    {
+      "version": "20261124045802",
+      "name": "replay_20261120163441_customer_coupon_confirmation_idempotent"
+    },
+    {
+      "version": "20261124045804",
+      "name": "replay_20261120163536_customer_favorites_and_preferences"
+    },
+    {
+      "version": "20261124045807",
+      "name": "replay_20261120164053_customer_private_appointment_notifications"
+    },
+    {
+      "version": "20261124045809",
+      "name": "replay_20261120165637_branch_catalog_rpc_alignment"
+    },
+    {
+      "version": "20261124045811",
+      "name": "replay_20261120165822_branch_main_integrity_and_professional_read"
+    },
+    {
+      "version": "20261124045813",
+      "name": "replay_20261120205923_prioritize_agenda_cash_query_indexes"
+    },
+    {
+      "version": "20261124045815",
+      "name": "replay_20261120211409_enforce_exact_centavo_service_order_payment"
+    },
+    {
+      "version": "20261124045817",
+      "name": "replay_20261120212042_service_packages_and_appointment_waitlist"
+    },
+    {
+      "version": "20261124045819",
+      "name": "replay_20261120212247_fix_customer_available_slots_date_arithmetic"
+    },
+    {
+      "version": "20261124045821",
+      "name": "replay_20261120212306_service_packages_waitlist_secure_rpcs"
+    },
+    {
+      "version": "20261124045823",
+      "name": "replay_20261120212554_atomic_waitlist_booking_and_cancel_release"
+    },
+    {
+      "version": "20261124045825",
+      "name": "replay_20261120213452_private_customer_loyalty_overview"
+    },
+    {
+      "version": "20261124045826",
+      "name": "replay_20261120213713_waitlist_avoid_cross_midnight_openings"
+    },
+    {
+      "version": "20261124121336",
+      "name": "scope_staff_to_assigned_branches"
+    },
+    {
+      "version": "20261124121740",
+      "name": "enforce_unit_scope_for_staff"
+    },
+    {
+      "version": "20261124121952",
+      "name": "constrain_linked_financial_staff_operations"
+    },
+    {
+      "version": "20261124122107",
+      "name": "scope_agenda_workflows_to_assigned_units"
+    },
+    {
+      "version": "20261124122310",
+      "name": "scope_service_package_management"
+    },
+    {
+      "version": "20261124125215",
+      "name": "support_alphanumeric_cnpj"
+    },
+    {
+      "version": "20261124214852",
+      "name": "scope_expense_cancellation_to_assigned_units"
+    },
+    {
+      "version": "20261126223517",
+      "name": "professional_own_appointment_status"
+    },
+    {
+      "version": "20261126224857",
+      "name": "professional_reschedule_own_appointment"
+    },
+    {
+      "version": "20261126225113",
+      "name": "professional_create_own_appointment"
+    },
+    {
+      "version": "20261126234649",
+      "name": "professional_booking_reference_unit_fallback"
+    },
+    {
+      "version": "20261127012615",
+      "name": "professional_workspace"
+    },
+    {
+      "version": "20261127013218",
+      "name": "professional_workspace_unit_and_finance"
+    },
+    {
+      "version": "20261127013332",
+      "name": "professional_workspace_group_booking"
+    },
+    {
+      "version": "20261127013334",
+      "name": "professional_visit_actions"
+    },
+    {
+      "version": "20261127013512",
+      "name": "professional_order_permissions"
+    },
+    {
+      "version": "20261127014207",
+      "name": "professional_unit_customer_registration"
+    },
+    {
+      "version": "20261127014343",
+      "name": "professional_unit_direct_booking"
+    },
+    {
+      "version": "20261127014921",
+      "name": "professional_unit_service_management"
+    },
+    {
+      "version": "20261127015204",
+      "name": "professional_individual_attendance"
+    },
+    {
+      "version": "20261127020319",
+      "name": "professional_order_item_management_guard"
+    },
+    {
+      "version": "20261127020921",
+      "name": "professional_app_private_preferences"
+    },
+    {
+      "version": "20261127021133",
+      "name": "professional_notifications_inbox"
+    },
+    {
+      "version": "20261127021953",
+      "name": "cumulative_partial_commission_rounding"
+    },
+    {
+      "version": "20261127022502",
+      "name": "professional_password_server_gate"
+    },
+    {
+      "version": "20261127024921",
+      "name": "protect_commission_payout_unit_and_refund_lock"
+    },
+    {
+      "version": "20261127025649",
+      "name": "service_order_payment_idempotency"
+    },
+    {
+      "version": "20261127030720",
+      "name": "professional_explicit_branch_operations"
+    },
+    {
+      "version": "20261127031208",
+      "name": "professional_fcm_device_delivery_queue"
+    },
+    {
+      "version": "20261127031423",
+      "name": "serialize_professional_auth_operations"
+    },
+    {
+      "version": "20261127034151",
+      "name": "enforce_professional_gate_in_legacy_membership_reads"
+    },
+    {
+      "version": "20261127035828",
+      "name": "professional_push_cron_dispatch_tickets"
+    },
+    {
+      "version": "20261127035856",
+      "name": "protect_professional_push_http_queue"
+    },
+    {
+      "version": "20261127035937",
+      "name": "revert_experimental_professional_push_cron"
+    },
+    {
+      "version": "20261127160724",
+      "name": "professional_own_working_hours"
+    },
+    {
+      "version": "20261127160754",
+      "name": "professional_own_booking_slots"
+    },
+    {
+      "version": "20261127213814",
+      "name": "professional_notification_actor_titles_and_destination"
+    },
+    {
+      "version": "20261128040858",
+      "name": "professional_qa_short_lived_dispatch_wake"
+    },
+    {
+      "version": "20261128221526",
+      "name": "customer_global_profile_birth_date"
+    },
+    {
+      "version": "20261129014333",
+      "name": "customer_consent_link_codes"
+    },
+    {
+      "version": "20261129130605",
+      "name": "customer_push_private_device_queue"
+    },
+    {
+      "version": "20261129131257",
+      "name": "customer_push_dispatch_wake_qa"
+    },
+    {
+      "version": "20261129181640",
+      "name": "customer_appointment_reminders_qa"
+    },
+    {
+      "version": "20261129214957",
+      "name": "customer_coupon_announcements_qa"
+    },
+    {
+      "version": "20261130173247",
+      "name": "public_salon_profile_details"
+    },
+    {
+      "version": "20261130175153",
+      "name": "customer_atomic_service_group_qa"
+    },
+    {
+      "version": "20261130210908",
+      "name": "customer_group_booking_recovery_qa"
+    },
+    {
+      "version": "20261130211212",
+      "name": "customer_appointment_history_details_qa"
+    },
+    {
+      "version": "20261130211514",
+      "name": "customer_individual_appointment_changes_qa"
+    },
+    {
+      "version": "20261130211752",
+      "name": "customer_coupon_wallet_qa"
+    },
+    {
+      "version": "20261130213425",
+      "name": "customer_privacy_requests_qa"
+    },
+    {
+      "version": "20261130214138",
+      "name": "customer_group_order_integrity_qa"
+    },
+    {
+      "version": "20261130214521",
+      "name": "professional_customer_group_attendance_qa"
+    },
+    {
+      "version": "20261130214957",
+      "name": "professional_customer_group_cancellation_qa"
+    },
+    {
+      "version": "20261130232550",
+      "name": "revoke_legacy_anonymous_table_grants_qa"
+    }
+  ],
+  "production_history": [
+    {
+      "version": "20261112161153",
+      "name": "initial_salao_premium_schema"
+    },
+    {
+      "version": "20261112161333",
+      "name": "refine_role_based_access_and_indexes"
+    },
+    {
+      "version": "20261112162027",
+      "name": "professional_app_and_service_orders"
+    },
+    {
+      "version": "20261112162105",
+      "name": "secure_professional_cpf_auth"
+    },
+    {
+      "version": "20261112162115",
+      "name": "professional_login_provisioning_rpc"
+    },
+    {
+      "version": "20261112162202",
+      "name": "service_order_total_recalculation"
+    },
+    {
+      "version": "20261112162406",
+      "name": "fix_service_order_totals_trigger"
+    },
+    {
+      "version": "20261112162610",
+      "name": "tighten_professional_data_access"
+    },
+    {
+      "version": "20261112162757",
+      "name": "restrict_professional_module_permissions"
+    },
+    {
+      "version": "20261112162841",
+      "name": "enforce_professional_comanda_limits"
+    },
+    {
+      "version": "20261112163107",
+      "name": "vault_professional_cpf_pepper_access"
+    },
+    {
+      "version": "20261112163653",
+      "name": "allow_professional_read_own_order_items"
+    },
+    {
+      "version": "20261112165404",
+      "name": "audit_history_and_recovery_bin"
+    },
+    {
+      "version": "20261112165526",
+      "name": "professional_app_access_and_comanda_workflow"
+    },
+    {
+      "version": "20261112170155",
+      "name": "appointment_checkin_payment_and_commission_workflow"
+    },
+    {
+      "version": "20261112170218",
+      "name": "secure_professional_cpf_pepper_lookup"
+    },
+    {
+      "version": "20261112170347",
+      "name": "recycle_bin_retention_and_documentation"
+    },
+    {
+      "version": "20261112170907",
+      "name": "appointment_creator_snapshot"
+    },
+    {
+      "version": "20261112171759",
+      "name": "app_scope_reception_and_audit_completion"
+    },
+    {
+      "version": "20261112171813",
+      "name": "reception_calendar_all_rls"
+    },
+    {
+      "version": "20261112171935",
+      "name": "reception_command_operational_access"
+    },
+    {
+      "version": "20261112172256",
+      "name": "professional_access_revocation_and_comanda_strategy"
+    },
+    {
+      "version": "20261112172630",
+      "name": "fix_comanda_sale_status_on_payment"
+    },
+    {
+      "version": "20261112173203",
+      "name": "payment_safe_cancellation_and_security_cleanup"
+    },
+    {
+      "version": "20261112173311",
+      "name": "commission_payout_schema_and_history"
+    },
+    {
+      "version": "20261112173328",
+      "name": "commission_payout_rpc_and_sales_cash_link"
+    },
+    {
+      "version": "20261112173534",
+      "name": "professional_auth_bootstrap_without_tenant_creation"
+    },
+    {
+      "version": "20261112182318",
+      "name": "professional_app_scope_hardening"
+    },
+    {
+      "version": "20261112182427",
+      "name": "professional_app_scope_role_guard"
+    },
+    {
+      "version": "20261112182626",
+      "name": "professional_order_rls_no_recursion"
+    },
+    {
+      "version": "20261112182739",
+      "name": "professional_app_owner_and_reception_access"
+    },
+    {
+      "version": "20261112182809",
+      "name": "reception_app_scope_safe_until_separate_identity"
+    },
+    {
+      "version": "20261112202823",
+      "name": "professional_fiscal_profile_and_service_assignments"
+    },
+    {
+      "version": "20261112202951",
+      "name": "enforce_professional_service_assignments"
+    },
+    {
+      "version": "20261112203122",
+      "name": "professional_services_policy_optimization"
+    },
+    {
+      "version": "20261112203202",
+      "name": "preserve_legacy_appointments_service_links"
+    },
+    {
+      "version": "20261113002700",
+      "name": "product_commission_rules_and_payment_flow"
+    },
+    {
+      "version": "20261113002910",
+      "name": "index_product_commission_rule_foreign_key"
+    },
+    {
+      "version": "20261113003842",
+      "name": "quotes_and_grouped_appointments"
+    },
+    {
+      "version": "20261113004028",
+      "name": "enforce_quote_discount_rules_and_totals"
+    },
+    {
+      "version": "20261113004223",
+      "name": "support_fixed_value_quote_discounts"
+    },
+    {
+      "version": "20261113004247",
+      "name": "index_quote_group_foreign_keys_and_lock_discount_settings"
+    },
+    {
+      "version": "20261113004409",
+      "name": "atomic_quote_appointment_group_booking"
+    },
+    {
+      "version": "20261113004419",
+      "name": "atomic_grouped_quote_scheduling_and_quote_item_lifecycle"
+    },
+    {
+      "version": "20261113004537",
+      "name": "split_quote_rls_read_and_write_policies"
+    },
+    {
+      "version": "20261113004807",
+      "name": "quote_quantity_aware_appointment_duration"
+    },
+    {
+      "version": "20261113010050",
+      "name": "integrate_partial_commissions_cash_and_grouped_comandas"
+    },
+    {
+      "version": "20261113010144",
+      "name": "require_open_cash_for_payments_and_refunds"
+    },
+    {
+      "version": "20261113010244",
+      "name": "serialize_cash_register_movements"
+    },
+    {
+      "version": "20261113010311",
+      "name": "fix_grouped_order_existing_uuid_lookup"
+    },
+    {
+      "version": "20261113010319",
+      "name": "index_financial_refund_foreign_keys"
+    },
+    {
+      "version": "20261113010559",
+      "name": "document_financial_and_agenda_database_contracts"
+    },
+    {
+      "version": "20261113010702",
+      "name": "use_default_cash_register_for_branch_transactions"
+    },
+    {
+      "version": "20261113010729",
+      "name": "enforce_unique_professional_service_commission_rules"
+    },
+    {
+      "version": "20261113011533",
+      "name": "create_quotes_atomically_with_tenant_validation"
+    },
+    {
+      "version": "20261113011612",
+      "name": "save_quote_discount_settings_atomically"
+    },
+    {
+      "version": "20261113011915",
+      "name": "scope_professional_app_access_to_explicit_tenant"
+    },
+    {
+      "version": "20261113012733",
+      "name": "enforce_professional_service_on_quote_scheduling"
+    },
+    {
+      "version": "20261113034347",
+      "name": "dbd6acb8-12c0-4a49-9e33-93a41fb61d2e"
+    },
+    {
+      "version": "20261113034736",
+      "name": "f0d60118-12f4-43ef-9e1c-ee2d42dd82cf"
+    },
+    {
+      "version": "20261113121938",
+      "name": "fix_expense_payment_branch_cash_register"
+    },
+    {
+      "version": "20261120041015",
+      "name": "customer_global_identity"
+    },
+    {
+      "version": "20261120041034",
+      "name": "customer_identity_link_hardening"
+    },
+    {
+      "version": "20261120041443",
+      "name": "customer_appointment_holds"
+    },
+    {
+      "version": "20261120041450",
+      "name": "customer_appointment_holds_rpc_security"
+    },
+    {
+      "version": "20261120041537",
+      "name": "customer_appointment_hold_cancellation"
+    },
+    {
+      "version": "20261120041630",
+      "name": "customer_appointment_holds_private_rpc"
+    },
+    {
+      "version": "20261120041928",
+      "name": "customer_booking_business_and_professional_availability"
+    },
+    {
+      "version": "20261120063615",
+      "name": "enforce_availability_on_admin_appointments"
+    },
+    {
+      "version": "20261120064407",
+      "name": "20261120070000_public_salon_directory_and_availability"
+    },
+    {
+      "version": "20261120064553",
+      "name": "20261120071000_align_public_profiles_with_settings"
+    },
+    {
+      "version": "20261120064639",
+      "name": "20261120072000_restrict_private_schema_public_api"
+    },
+    {
+      "version": "20261120064758",
+      "name": "20261120073000_allow_members_read_public_profile_settings"
+    },
+    {
+      "version": "20261120065524",
+      "name": "20261120065000_customer_coupons_transactional"
+    },
+    {
+      "version": "20261120065604",
+      "name": "20261120065600_restrict_legacy_hold_private_entrypoints"
+    },
+    {
+      "version": "20261120070111",
+      "name": "20261120065700_coupon_fk_indexes_and_public_profile_policy_cleanup"
+    },
+    {
+      "version": "20261120070234",
+      "name": "20261120070200_audit_public_salon_profiles"
+    },
+    {
+      "version": "20261120072329",
+      "name": "consolidate_agenda_availability_rls_policies"
+    },
+    {
+      "version": "20261120072618",
+      "name": "move_privileged_financial_and_workflow_rpcs_private"
+    },
+    {
+      "version": "20261120073222",
+      "name": "complete_branch_cash_register_and_cash_summary"
+    },
+    {
+      "version": "20261120160212",
+      "name": "enforce_enabled_professional_identity"
+    },
+    {
+      "version": "20261120160728",
+      "name": "deny_null_appointment_start_authorization"
+    },
+    {
+      "version": "20261120160853",
+      "name": "professional_scope_explicit_denial"
+    },
+    {
+      "version": "20261120163051",
+      "name": "customer_appointment_history"
+    },
+    {
+      "version": "20261120163441",
+      "name": "customer_coupon_confirmation_idempotent"
+    },
+    {
+      "version": "20261120163536",
+      "name": "customer_favorites_and_preferences"
+    },
+    {
+      "version": "20261120164053",
+      "name": "customer_private_appointment_notifications"
+    },
+    {
+      "version": "20261120165637",
+      "name": "branch_catalog_rpc_alignment"
+    },
+    {
+      "version": "20261120165822",
+      "name": "branch_main_integrity_and_professional_read"
+    },
+    {
+      "version": "20261120205923",
+      "name": "prioritize_agenda_cash_query_indexes"
+    },
+    {
+      "version": "20261120211409",
+      "name": "enforce_exact_centavo_service_order_payment"
+    },
+    {
+      "version": "20261120212042",
+      "name": "service_packages_and_appointment_waitlist"
+    },
+    {
+      "version": "20261120212247",
+      "name": "fix_customer_available_slots_date_arithmetic"
+    },
+    {
+      "version": "20261120212306",
+      "name": "service_packages_waitlist_secure_rpcs"
+    },
+    {
+      "version": "20261120212554",
+      "name": "atomic_waitlist_booking_and_cancel_release"
+    },
+    {
+      "version": "20261120213452",
+      "name": "private_customer_loyalty_overview"
+    },
+    {
+      "version": "20261120213713",
+      "name": "waitlist_avoid_cross_midnight_openings"
+    },
+    {
+      "version": "20261126234009",
+      "name": "release_professional_appointment_actions"
+    },
+    {
+      "version": "20261126234713",
+      "name": "professional_booking_reference_unit_fallback"
+    },
+    {
+      "version": "20261127013639",
+      "name": "professional_workspace"
+    },
+    {
+      "version": "20261127013640",
+      "name": "professional_visit_actions"
+    },
+    {
+      "version": "20261127013645",
+      "name": "professional_order_permissions"
+    },
+    {
+      "version": "20261127214214",
+      "name": "professional_notification_release_wave"
+    },
+    {
+      "version": "20261128221745",
+      "name": "customer_global_profile_birth_date"
+    },
+    {
+      "version": "20261129014453",
+      "name": "customer_consent_link_codes"
+    }
+  ],
+  "qa_only": [
+    {
+      "version": "20261124121336",
+      "name": "scope_staff_to_assigned_branches",
+      "wave": "A",
+      "disposition": "candidate_requires_rehearsal",
+      "source": "supabase/migrations/20261124121304_scope_staff_to_assigned_branches.sql"
+    },
+    {
+      "version": "20261124121740",
+      "name": "enforce_unit_scope_for_staff",
+      "wave": "A",
+      "disposition": "candidate_requires_rehearsal",
+      "source": "supabase/migrations/20261124121700_enforce_unit_scope_for_staff.sql"
+    },
+    {
+      "version": "20261124121952",
+      "name": "constrain_linked_financial_staff_operations",
+      "wave": "A",
+      "disposition": "candidate_requires_rehearsal",
+      "source": "supabase/migrations/20261124121910_constrain_linked_financial_staff_operations.sql"
+    },
+    {
+      "version": "20261124122107",
+      "name": "scope_agenda_workflows_to_assigned_units",
+      "wave": "A",
+      "disposition": "candidate_requires_rehearsal",
+      "source": "supabase/migrations/20261124122045_scope_agenda_workflows_to_assigned_units.sql"
+    },
+    {
+      "version": "20261124122310",
+      "name": "scope_service_package_management",
+      "wave": "A",
+      "disposition": "candidate_requires_rehearsal",
+      "source": "supabase/migrations/20261124122253_scope_service_package_management.sql"
+    },
+    {
+      "version": "20261124125215",
+      "name": "support_alphanumeric_cnpj",
+      "wave": "A",
+      "disposition": "candidate_requires_rehearsal",
+      "source": "supabase/migrations/20261124125028_support_alphanumeric_cnpj.sql"
+    },
+    {
+      "version": "20261124214852",
+      "name": "scope_expense_cancellation_to_assigned_units",
+      "wave": "A",
+      "disposition": "candidate_requires_rehearsal",
+      "source": "supabase/migrations/20261124214835_scope_expense_cancellation_to_assigned_units.sql"
+    },
+    {
+      "version": "20261126223517",
+      "name": "professional_own_appointment_status",
+      "wave": "C",
+      "disposition": "reconcile_existing_production_wave",
+      "source": "supabase/migrations/20261126223517_professional_own_appointment_status.sql"
+    },
+    {
+      "version": "20261126224857",
+      "name": "professional_reschedule_own_appointment",
+      "wave": "C",
+      "disposition": "candidate_requires_rehearsal",
+      "source": "supabase/migrations/20261126224857_professional_reschedule_own_appointment.sql"
+    },
+    {
+      "version": "20261126225113",
+      "name": "professional_create_own_appointment",
+      "wave": "C",
+      "disposition": "candidate_requires_rehearsal",
+      "source": "supabase/migrations/20261126225113_professional_create_own_appointment.sql"
+    },
+    {
+      "version": "20261127013218",
+      "name": "professional_workspace_unit_and_finance",
+      "wave": "C",
+      "disposition": "historical_snapshot_only",
+      "source": null
+    },
+    {
+      "version": "20261127013332",
+      "name": "professional_workspace_group_booking",
+      "wave": "C",
+      "disposition": "historical_snapshot_only",
+      "source": null
+    },
+    {
+      "version": "20261127014207",
+      "name": "professional_unit_customer_registration",
+      "wave": "C",
+      "disposition": "candidate_requires_rehearsal",
+      "source": "supabase/migrations/20261127014207_professional_unit_customer_registration.sql"
+    },
+    {
+      "version": "20261127014343",
+      "name": "professional_unit_direct_booking",
+      "wave": "C",
+      "disposition": "candidate_requires_rehearsal",
+      "source": "supabase/migrations/20261127014343_professional_unit_direct_booking.sql"
+    },
+    {
+      "version": "20261127014921",
+      "name": "professional_unit_service_management",
+      "wave": "C",
+      "disposition": "candidate_requires_rehearsal",
+      "source": "supabase/migrations/20261127014921_professional_unit_service_management.sql"
+    },
+    {
+      "version": "20261127015204",
+      "name": "professional_individual_attendance",
+      "wave": "C",
+      "disposition": "candidate_requires_rehearsal",
+      "source": "supabase/migrations/20261127015204_professional_individual_attendance.sql"
+    },
+    {
+      "version": "20261127020319",
+      "name": "professional_order_item_management_guard",
+      "wave": "C",
+      "disposition": "candidate_requires_rehearsal",
+      "source": "supabase/migrations/20261127020319_professional_order_item_management_guard.sql"
+    },
+    {
+      "version": "20261127020921",
+      "name": "professional_app_private_preferences",
+      "wave": "C",
+      "disposition": "candidate_requires_rehearsal",
+      "source": "supabase/migrations/20261127020921_professional_app_private_preferences.sql"
+    },
+    {
+      "version": "20261127021133",
+      "name": "professional_notifications_inbox",
+      "wave": "F",
+      "disposition": "reconcile_existing_production_wave",
+      "source": "supabase/migrations/20261127021133_professional_notifications_inbox.sql"
+    },
+    {
+      "version": "20261127021953",
+      "name": "cumulative_partial_commission_rounding",
+      "wave": "D",
+      "disposition": "candidate_requires_rehearsal",
+      "source": "supabase/migrations/20261127021953_cumulative_partial_commission_rounding.sql"
+    },
+    {
+      "version": "20261127022502",
+      "name": "professional_password_server_gate",
+      "wave": "B",
+      "disposition": "candidate_requires_rehearsal",
+      "source": "supabase/migrations/20261127022502_professional_password_server_gate.sql"
+    },
+    {
+      "version": "20261127024921",
+      "name": "protect_commission_payout_unit_and_refund_lock",
+      "wave": "D",
+      "disposition": "candidate_requires_rehearsal",
+      "source": "supabase/migrations/20261127024921_protect_commission_payout_unit_and_refund_lock.sql"
+    },
+    {
+      "version": "20261127025649",
+      "name": "service_order_payment_idempotency",
+      "wave": "D",
+      "disposition": "candidate_requires_rehearsal",
+      "source": "supabase/migrations/20261127025649_service_order_payment_idempotency.sql"
+    },
+    {
+      "version": "20261127030720",
+      "name": "professional_explicit_branch_operations",
+      "wave": "C",
+      "disposition": "candidate_requires_rehearsal",
+      "source": "supabase/migrations/20261127030720_professional_explicit_branch_operations.sql"
+    },
+    {
+      "version": "20261127031208",
+      "name": "professional_fcm_device_delivery_queue",
+      "wave": "F",
+      "disposition": "reconcile_existing_production_wave",
+      "source": "supabase/migrations/20261127031208_professional_fcm_device_delivery_queue.sql"
+    },
+    {
+      "version": "20261127031423",
+      "name": "serialize_professional_auth_operations",
+      "wave": "B",
+      "disposition": "candidate_requires_rehearsal",
+      "source": "supabase/migrations/20261127031423_serialize_professional_auth_operations.sql"
+    },
+    {
+      "version": "20261127034151",
+      "name": "enforce_professional_gate_in_legacy_membership_reads",
+      "wave": "B",
+      "disposition": "candidate_requires_rehearsal",
+      "source": "supabase/migrations/20261127034151_enforce_professional_gate_in_legacy_membership_reads.sql"
+    },
+    {
+      "version": "20261127035828",
+      "name": "professional_push_cron_dispatch_tickets",
+      "wave": "X",
+      "disposition": "excluded_reverted",
+      "source": null
+    },
+    {
+      "version": "20261127035856",
+      "name": "protect_professional_push_http_queue",
+      "wave": "X",
+      "disposition": "excluded_reverted",
+      "source": null
+    },
+    {
+      "version": "20261127035937",
+      "name": "revert_experimental_professional_push_cron",
+      "wave": "X",
+      "disposition": "excluded_reverted",
+      "source": null
+    },
+    {
+      "version": "20261127160724",
+      "name": "professional_own_working_hours",
+      "wave": "C",
+      "disposition": "candidate_requires_rehearsal",
+      "source": "supabase/migrations/20261127160724_professional_own_working_hours.sql"
+    },
+    {
+      "version": "20261127160754",
+      "name": "professional_own_booking_slots",
+      "wave": "C",
+      "disposition": "candidate_requires_rehearsal",
+      "source": "supabase/migrations/20261127160754_professional_own_booking_slots.sql"
+    },
+    {
+      "version": "20261127213814",
+      "name": "professional_notification_actor_titles_and_destination",
+      "wave": "F",
+      "disposition": "reconcile_existing_production_wave",
+      "source": "supabase/migrations/20261127213814_professional_notification_actor_titles_and_destination.sql"
+    },
+    {
+      "version": "20261128040858",
+      "name": "professional_qa_short_lived_dispatch_wake",
+      "wave": "F",
+      "disposition": "environment_specific",
+      "source": "supabase/migrations/20261128040858_professional_qa_short_lived_dispatch_wake.sql"
+    },
+    {
+      "version": "20261129130605",
+      "name": "customer_push_private_device_queue",
+      "wave": "F",
+      "disposition": "candidate_requires_rehearsal",
+      "source": "supabase/migrations/20261129130605_customer_push_private_device_queue.sql"
+    },
+    {
+      "version": "20261129131257",
+      "name": "customer_push_dispatch_wake_qa",
+      "wave": "F",
+      "disposition": "environment_specific",
+      "source": "supabase/migrations/20261129131257_customer_push_dispatch_wake_qa.sql"
+    },
+    {
+      "version": "20261129181640",
+      "name": "customer_appointment_reminders_qa",
+      "wave": "F",
+      "disposition": "candidate_requires_rehearsal",
+      "source": "supabase/migrations/20261129181640_customer_appointment_reminders_qa.sql"
+    },
+    {
+      "version": "20261129214957",
+      "name": "customer_coupon_announcements_qa",
+      "wave": "F",
+      "disposition": "candidate_requires_rehearsal",
+      "source": "supabase/migrations/20261129214957_customer_coupon_announcements_qa.sql"
+    },
+    {
+      "version": "20261130173247",
+      "name": "public_salon_profile_details",
+      "wave": "E",
+      "disposition": "candidate_requires_rehearsal",
+      "source": "supabase/migrations/20261130173247_public_salon_profile_details.sql"
+    },
+    {
+      "version": "20261130175153",
+      "name": "customer_atomic_service_group_qa",
+      "wave": "E",
+      "disposition": "candidate_requires_rehearsal",
+      "source": "supabase/migrations/20261130175153_customer_atomic_service_group_qa.sql"
+    },
+    {
+      "version": "20261130210908",
+      "name": "customer_group_booking_recovery_qa",
+      "wave": "E",
+      "disposition": "candidate_requires_rehearsal",
+      "source": "supabase/migrations/20261130210908_customer_group_booking_recovery_qa.sql"
+    },
+    {
+      "version": "20261130211212",
+      "name": "customer_appointment_history_details_qa",
+      "wave": "E",
+      "disposition": "candidate_requires_rehearsal",
+      "source": "supabase/migrations/20261130211212_customer_appointment_history_details_qa.sql"
+    },
+    {
+      "version": "20261130211514",
+      "name": "customer_individual_appointment_changes_qa",
+      "wave": "E",
+      "disposition": "candidate_requires_rehearsal",
+      "source": "supabase/migrations/20261130211514_customer_individual_appointment_changes_qa.sql"
+    },
+    {
+      "version": "20261130211752",
+      "name": "customer_coupon_wallet_qa",
+      "wave": "F",
+      "disposition": "candidate_requires_rehearsal",
+      "source": "supabase/migrations/20261130211752_customer_coupon_wallet_qa.sql"
+    },
+    {
+      "version": "20261130213425",
+      "name": "customer_privacy_requests_qa",
+      "wave": "G",
+      "disposition": "candidate_requires_rehearsal",
+      "source": "supabase/migrations/20261130213425_customer_privacy_requests_qa.sql"
+    },
+    {
+      "version": "20261130214138",
+      "name": "customer_group_order_integrity_qa",
+      "wave": "E",
+      "disposition": "candidate_requires_rehearsal",
+      "source": "supabase/migrations/20261130214138_customer_group_order_integrity_qa.sql"
+    },
+    {
+      "version": "20261130214521",
+      "name": "professional_customer_group_attendance_qa",
+      "wave": "E",
+      "disposition": "candidate_requires_rehearsal",
+      "source": "supabase/migrations/20261130214521_professional_customer_group_attendance_qa.sql"
+    },
+    {
+      "version": "20261130214957",
+      "name": "professional_customer_group_cancellation_qa",
+      "wave": "E",
+      "disposition": "candidate_requires_rehearsal",
+      "source": "supabase/migrations/20261130214957_professional_customer_group_cancellation_qa.sql"
+    },
+    {
+      "version": "20261130232550",
+      "name": "revoke_legacy_anonymous_table_grants_qa",
+      "wave": "A",
+      "disposition": "candidate_requires_rehearsal",
+      "source": "supabase/migrations/20261130232550_revoke_legacy_anonymous_table_grants_qa.sql"
+    }
+  ],
+  "production_only": [
+    {
+      "version": "20261126234009",
+      "name": "release_professional_appointment_actions"
+    },
+    {
+      "version": "20261127214214",
+      "name": "professional_notification_release_wave"
+    }
+  ],
+  "waves": [
+    {
+      "id": "A",
+      "title": "Escopo da equipe por filial e segurança",
+      "depends": [],
+      "gate": "Ensaiar atribuição de filiais, políticas e RPCs financeiras; preservar proprietário e catálogo.",
+      "versions": [
+        "20261124121336",
+        "20261124121740",
+        "20261124121952",
+        "20261124122107",
+        "20261124122310",
+        "20261124214852",
+        "20261124125215",
+        "20261130232550"
+      ]
+    },
+    {
+      "id": "B",
+      "title": "Autenticação profissional coordenada",
+      "depends": [
+        "A"
+      ],
+      "gate": "Liberar junto de CPF login, manage e complete password Edge; testar senha provisória, troca, revogação. Nunca instalar gate isolado.",
+      "versions": [
+        "20261127022502",
+        "20261127031423",
+        "20261127034151"
+      ]
+    },
+    {
+      "id": "C",
+      "title": "Agenda e operação profissional",
+      "depends": [
+        "A",
+        "B"
+      ],
+      "gate": "Reconciliar ondas consolidadas já existentes. Restaurar contratos finais e filial explícita; não reexecutar workspace sobre código final.",
+      "versions": [
+        "20261126223517",
+        "20261126224857",
+        "20261126225113",
+        "20261127013218",
+        "20261127013332",
+        "20261127014207",
+        "20261127014343",
+        "20261127014921",
+        "20261127015204",
+        "20261127020319",
+        "20261127020921",
+        "20261127030720",
+        "20261127160724",
+        "20261127160754"
+      ]
+    },
+    {
+      "id": "D",
+      "title": "Financeiro e idempotência",
+      "depends": [
+        "A",
+        "C"
+      ],
+      "gate": "Teste de concorrência real, recebimentos parciais, repasse, estorno e recuperação de resposta perdida; flag coordenada.",
+      "versions": [
+        "20261127021953",
+        "20261127024921",
+        "20261127025649"
+      ]
+    },
+    {
+      "id": "E",
+      "title": "Cliente: vitrine, reserva e histórico",
+      "depends": [
+        "A",
+        "C",
+        "D"
+      ],
+      "gate": "Preservar preços, bloqueios, atendimento individual e grupo, cancelar e pagar corretamente. Reconciliar definições finais de comanda, cancelamento, trigger e permissões.",
+      "versions": [
+        "20261130173247",
+        "20261130175153",
+        "20261130210908",
+        "20261130211212",
+        "20261130211514",
+        "20261130214138",
+        "20261130214521",
+        "20261130214957"
+      ]
+    },
+    {
+      "id": "F",
+      "title": "Notificações e carteira",
+      "depends": [
+        "B",
+        "C",
+        "E"
+      ],
+      "gate": "Preservar release profissional atual; transporte de QA não copiar diretamente, usar configuração/segredos de produção; teste físico; wallet após anúncio.",
+      "versions": [
+        "20261127021133",
+        "20261127031208",
+        "20261127213814",
+        "20261128040858",
+        "20261129130605",
+        "20261129131257",
+        "20261129181640",
+        "20261129214957",
+        "20261130211752"
+      ]
+    },
+    {
+      "id": "G",
+      "title": "Privacidade",
+      "depends": [
+        "E"
+      ],
+      "gate": "Operador, canal de resposta, retenção e documentos legais aprovados antes de habilitar.",
+      "versions": [
+        "20261130213425"
+      ]
+    },
+    {
+      "id": "X",
+      "title": "Experimentos revertidos — não publicar",
+      "depends": [],
+      "gate": "Excluir do plano. Histórico apenas.",
+      "versions": [
+        "20261127035828",
+        "20261127035856",
+        "20261127035937"
+      ]
+    }
+  ],
+  "functions": {
+    "qa": 263,
+    "production": 175,
+    "qa_only": [
+      {
+        "schema": "private",
+        "name": "acquire_professional_auth_lock",
+        "args": "operation_key text, operation_holder uuid",
+        "hash": "7302dd793c3cd65f80e0b96c23f04cf3"
+      },
+      {
+        "schema": "private",
+        "name": "announce_salon_coupon",
+        "args": "target_org uuid, target_coupon uuid",
+        "hash": "e94c8cbc2d7f8049a19886653f8774ce"
+      },
+      {
+        "schema": "private",
+        "name": "attend_customer_booking",
+        "args": "target_org uuid, unit uuid, target_appointment uuid, operation text",
+        "hash": "ea2ad368cde76d785c3ab73f0cb3cdd7"
+      },
+      {
+        "schema": "private",
+        "name": "book_customer_service_group",
+        "args": "p_org_id uuid, p_branch_id uuid, p_request_id uuid, p_items jsonb",
+        "hash": "436ed82d66d97f7e47f18c2fabe4f4c1"
+      },
+      {
+        "schema": "private",
+        "name": "change_my_customer_appointment",
+        "args": "p_appointment_id uuid, p_action text, p_expected_start timestamp with time zone, p_new_start timestamp with time zone",
+        "hash": "31f10352e712e750e9d83f9912710add"
+      },
+      {
+        "schema": "private",
+        "name": "claim_customer_push_deliveries",
+        "args": "",
+        "hash": "484dab159352302ceec1c788a4ceb5fb"
+      },
+      {
+        "schema": "private",
+        "name": "consume_professional_dispatch_wake",
+        "args": "target_ticket uuid",
+        "hash": "007a8f0123697be09bee5348b8535756"
+      },
+      {
+        "schema": "private",
+        "name": "create_professional_unit_appointment",
+        "args": "target_org uuid, target_customer uuid, target_service uuid, local_start timestamp without time zone",
+        "hash": "4ad06b041070b37a3eab4ba07bc03cc1"
+      },
+      {
+        "schema": "private",
+        "name": "create_professional_unit_appointment_at_branch",
+        "args": "target_org uuid, target_unit uuid, target_customer uuid, target_service uuid, local_start timestamp without time zone",
+        "hash": "103d60d285172c007e4ee6eba6cd9b7c"
+      },
+      {
+        "schema": "private",
+        "name": "create_professional_with_services",
+        "args": "p_org_id uuid, p_branch_id uuid, p_name text, p_phone text, p_email text, p_commission_rate numeric, p_tax_regime text, p_cnpj text, p_legal_name text, p_trade_name text, p_specialty text, p_service_ids uuid[]",
+        "hash": "c9e18aef4830fda2caa199f3b3fbb05c"
+      },
+      {
+        "schema": "private",
+        "name": "customer_coupon_notice_eligible",
+        "args": "target_org uuid, target_coupon uuid, target_user uuid, require_consent boolean",
+        "hash": "81954d3f78ff95c8f95c1d9af394cbb2"
+      },
+      {
+        "schema": "private",
+        "name": "customer_push_eligible",
+        "args": "n customer_notifications, d private.customer_push_devices",
+        "hash": "f2c47fd9f0891fab7f0109dfa4f305ca"
+      },
+      {
+        "schema": "private",
+        "name": "finish_customer_push_delivery",
+        "args": "target_notification uuid, target_device uuid, target_lease uuid, outcome text",
+        "hash": "1b4ec8568d71aab7e11125d0a82c6942"
+      },
+      {
+        "schema": "private",
+        "name": "generate_customer_appointment_reminders",
+        "args": "",
+        "hash": "01775d007655e396fa80ff1882258847"
+      },
+      {
+        "schema": "private",
+        "name": "get_customer_push_title",
+        "args": "target_notification uuid, target_device uuid, target_lease uuid",
+        "hash": "5f4cc1cfccdbcc28466d86970c8e8922"
+      },
+      {
+        "schema": "private",
+        "name": "get_my_customer_appointment_change_options",
+        "args": "",
+        "hash": "2b39377b320bad4db43661d772d5f803"
+      },
+      {
+        "schema": "private",
+        "name": "get_my_customer_appointments_detail",
+        "args": "",
+        "hash": "5dc29cef7aced49417a549c8ebaef2f0"
+      },
+      {
+        "schema": "private",
+        "name": "get_my_customer_coupon_wallet",
+        "args": "",
+        "hash": "b79665e71a46e4904c306fb2e4138578"
+      },
+      {
+        "schema": "private",
+        "name": "get_my_customer_reschedule_slots",
+        "args": "p_appointment_id uuid, p_date date",
+        "hash": "3c5387f96b79481facb63a2ea753b920"
+      },
+      {
+        "schema": "private",
+        "name": "get_my_notified_coupon",
+        "args": "target_notification uuid",
+        "hash": "53bb684c917feb9966415a06b77ee962"
+      },
+      {
+        "schema": "private",
+        "name": "get_professional_cpf_login_pepper",
+        "args": "",
+        "hash": "374017af36384861d96a348bb41d42d3"
+      },
+      {
+        "schema": "private",
+        "name": "get_public_salon_profile",
+        "args": "p_slug text, p_branch_id uuid",
+        "hash": "5f070e46535519d49c325fb0188f9bc1"
+      },
+      {
+        "schema": "private",
+        "name": "guard_professional_customer_group_payment",
+        "args": "",
+        "hash": "30567bb3c09ca8f948308593c4838024"
+      },
+      {
+        "schema": "private",
+        "name": "has_staff_branch_scope",
+        "args": "target_org uuid, target_branch uuid",
+        "hash": "e398348347ee0538e88c6853977d2f8a"
+      },
+      {
+        "schema": "private",
+        "name": "incremental_commission_amount",
+        "args": "target_org uuid, target_item uuid, applied_rate numeric, new_base numeric",
+        "hash": "2005f6e87b87f7ace8e3df22944546b3"
+      },
+      {
+        "schema": "private",
+        "name": "list_my_customer_privacy_requests",
+        "args": "",
+        "hash": "3a32e42c72e02de1767efb3ecf60e62a"
+      },
+      {
+        "schema": "private",
+        "name": "list_own_professional_booking_slots",
+        "args": "target_org uuid, target_unit uuid, target_service uuid, target_day date",
+        "hash": "2b2458799dd421a40171920efa9525bb"
+      },
+      {
+        "schema": "private",
+        "name": "list_professional_unit_customers",
+        "args": "target_org uuid, page_offset integer",
+        "hash": "3229bfc92e1c4eb95b82eb9e1d037872"
+      },
+      {
+        "schema": "private",
+        "name": "list_professional_unit_customers_at_branch",
+        "args": "target_org uuid, target_unit uuid, page_offset integer",
+        "hash": "64c301e9138666b5eecdffec26546624"
+      },
+      {
+        "schema": "private",
+        "name": "list_professional_unit_services",
+        "args": "target_org uuid, page_offset integer",
+        "hash": "f166346adbc5f975590ef8731fb89570"
+      },
+      {
+        "schema": "private",
+        "name": "list_professional_unit_services_at_branch",
+        "args": "target_org uuid, target_unit uuid, page_offset integer",
+        "hash": "d97e472d2cbbbeb2b7b5e04c6ee347fc"
+      },
+      {
+        "schema": "private",
+        "name": "normalize_professional_cnpj",
+        "args": "value text",
+        "hash": "fdb995501692b0bba49d1882cb79104c"
+      },
+      {
+        "schema": "private",
+        "name": "professional_attendance_action",
+        "args": "target_org uuid, target_appointment uuid, operation text",
+        "hash": "d1e73d3c7758915fc33ca43ea6feb4d4"
+      },
+      {
+        "schema": "private",
+        "name": "professional_attendance_action_at_branch",
+        "args": "target_org uuid, target_unit uuid, target_appointment uuid, operation text",
+        "hash": "fa752bbc0b63353be3ba032f8f9d113f"
+      },
+      {
+        "schema": "private",
+        "name": "professional_customer_branch",
+        "args": "target_org uuid",
+        "hash": "2e8457fe20c98259ad6ef0b89374dda1"
+      },
+      {
+        "schema": "private",
+        "name": "professional_password_ready",
+        "args": "",
+        "hash": "e1dad53793b85324ec3a966328cf5720"
+      },
+      {
+        "schema": "private",
+        "name": "professional_selected_branch",
+        "args": "target_org uuid, target_unit uuid",
+        "hash": "edc790fdf30ad401a4aeb3f1347afd45"
+      },
+      {
+        "schema": "private",
+        "name": "register_service_order_payment_once",
+        "args": "p_order_id uuid, p_amount numeric, p_payment_method text, p_request_id uuid",
+        "hash": "b466f3009284d75fcdd7f38a31a55955"
+      },
+      {
+        "schema": "private",
+        "name": "release_professional_auth_lock",
+        "args": "operation_key text, operation_holder uuid",
+        "hash": "cf7f915fa2961a47e8fad0d1c660d297"
+      },
+      {
+        "schema": "private",
+        "name": "request_customer_privacy",
+        "args": "p_kind text",
+        "hash": "3e83809ab256ff80ed3aa6f140fabd69"
+      },
+      {
+        "schema": "private",
+        "name": "resolve_customer_group_booking",
+        "args": "p_request_id uuid, p_abandon boolean",
+        "hash": "64b070e1cee5efc729c5e24b4a80e97d"
+      },
+      {
+        "schema": "private",
+        "name": "save_own_professional_working_hours",
+        "args": "target_org uuid, target_entry uuid, target_weekday integer, target_start time without time zone, target_end time without time zone, remove_entry boolean",
+        "hash": "e41cacd1f2119a5d378a70b5e8709eeb"
+      },
+      {
+        "schema": "private",
+        "name": "save_professional_unit_customer",
+        "args": "target_org uuid, target_customer uuid, customer_name text, customer_phone text",
+        "hash": "97b4686541d1bb52da81ba4d2b5275ea"
+      },
+      {
+        "schema": "private",
+        "name": "save_professional_unit_customer_at_branch",
+        "args": "target_org uuid, target_unit uuid, target_customer uuid, customer_name text, customer_phone text",
+        "hash": "f9de06c117d538136aaffb7a923ef3cb"
+      },
+      {
+        "schema": "private",
+        "name": "save_professional_unit_service",
+        "args": "target_org uuid, target_service uuid, service_name text, service_category text, service_minutes integer, service_price numeric",
+        "hash": "e4fd89c8b2016e573f158aa654a7f6fe"
+      },
+      {
+        "schema": "private",
+        "name": "save_professional_unit_service_at_branch",
+        "args": "target_org uuid, target_unit uuid, target_service uuid, service_name text, service_category text, service_minutes integer, service_price numeric",
+        "hash": "5ab309ad43b2a0a23dfe5ac0ba5fdf3a"
+      },
+      {
+        "schema": "private",
+        "name": "set_customer_push_device",
+        "args": "device_token text, enabled boolean",
+        "hash": "d3476076ec8d099c4434bc27b923b40c"
+      },
+      {
+        "schema": "private",
+        "name": "set_professional_unit_service_link",
+        "args": "target_org uuid, target_service uuid, link_enabled boolean",
+        "hash": "9b5da2d9a7e59974278de755d04282c0"
+      },
+      {
+        "schema": "private",
+        "name": "set_professional_unit_service_link_at_branch",
+        "args": "target_org uuid, target_unit uuid, target_service uuid, link_enabled boolean",
+        "hash": "5a919a2ddd75b948f407c4cc6b4d6123"
+      },
+      {
+        "schema": "private",
+        "name": "sync_professional_customer_group_cancel",
+        "args": "",
+        "hash": "ef16e000e9493c3cbd99f1d6c0cc4a63"
+      },
+      {
+        "schema": "private",
+        "name": "valid_professional_cnpj",
+        "args": "value text",
+        "hash": "c92e40eb86ab2571923a077ee00b04fa"
+      },
+      {
+        "schema": "private",
+        "name": "wake_professional_dispatch_qa",
+        "args": "",
+        "hash": "caba9c4f315b6759dacbc98ad87f32eb"
+      },
+      {
+        "schema": "public",
+        "name": "acquire_professional_auth_lock",
+        "args": "operation_key text, operation_holder uuid",
+        "hash": "54444cc04ee2a4ae8ef5bf70aac6e5f3"
+      },
+      {
+        "schema": "public",
+        "name": "announce_salon_coupon",
+        "args": "target_org uuid, target_coupon uuid",
+        "hash": "6e86f9933063d329e6f19fe2bc27e28a"
+      },
+      {
+        "schema": "public",
+        "name": "book_customer_service_group",
+        "args": "p_org_id uuid, p_branch_id uuid, p_request_id uuid, p_items jsonb",
+        "hash": "a43f678ed2a8b8e919911196a24e207b"
+      },
+      {
+        "schema": "public",
+        "name": "change_my_customer_appointment",
+        "args": "p_appointment_id uuid, p_action text, p_expected_start timestamp with time zone, p_new_start timestamp with time zone",
+        "hash": "9e4bf75cd94c074958a99e39c51e1875"
+      },
+      {
+        "schema": "public",
+        "name": "claim_customer_push_deliveries",
+        "args": "",
+        "hash": "bde6e84391b4ed07770b12438842f8e7"
+      },
+      {
+        "schema": "public",
+        "name": "consume_professional_dispatch_wake",
+        "args": "target_ticket uuid",
+        "hash": "c7cd3ed4e560528e6b6a7774d2cbbf2e"
+      },
+      {
+        "schema": "public",
+        "name": "create_professional_unit_appointment",
+        "args": "target_org uuid, target_customer uuid, target_service uuid, local_start timestamp without time zone",
+        "hash": "e153e3bcc584b5427489840a9ae42307"
+      },
+      {
+        "schema": "public",
+        "name": "create_professional_unit_appointment_at_branch",
+        "args": "target_org uuid, target_unit uuid, target_customer uuid, target_service uuid, local_start timestamp without time zone",
+        "hash": "735ee8331110b54c2f32d7974560b539"
+      },
+      {
+        "schema": "public",
+        "name": "create_professional_with_services",
+        "args": "p_org_id uuid, p_branch_id uuid, p_name text, p_phone text, p_email text, p_commission_rate numeric, p_tax_regime text, p_cnpj text, p_legal_name text, p_trade_name text, p_specialty text, p_service_ids uuid[]",
+        "hash": "97de9955f185b8cb047dd5a224701e9b"
+      },
+      {
+        "schema": "public",
+        "name": "finish_customer_push_delivery",
+        "args": "target_notification uuid, target_device uuid, target_lease uuid, outcome text",
+        "hash": "a07da626645f6345cde6d1a3f56b00f7"
+      },
+      {
+        "schema": "public",
+        "name": "get_customer_push_title",
+        "args": "target_notification uuid, target_device uuid, target_lease uuid",
+        "hash": "f9c50a686938bb3864fa03be3a0eccab"
+      },
+      {
+        "schema": "public",
+        "name": "get_my_customer_appointment_change_options",
+        "args": "",
+        "hash": "0ea71454447df6d4de61e6ecf12b66a1"
+      },
+      {
+        "schema": "public",
+        "name": "get_my_customer_appointments_detail",
+        "args": "",
+        "hash": "f193e9fa794bb1bc0402dc4ee787d752"
+      },
+      {
+        "schema": "public",
+        "name": "get_my_customer_coupon_wallet",
+        "args": "",
+        "hash": "6599779b09774ff9e55c69b1a9a60343"
+      },
+      {
+        "schema": "public",
+        "name": "get_my_customer_reschedule_slots",
+        "args": "p_appointment_id uuid, p_date date",
+        "hash": "7e006e59fcec001a85a58e99b78c7437"
+      },
+      {
+        "schema": "public",
+        "name": "get_my_notified_coupon",
+        "args": "target_notification uuid",
+        "hash": "b0d14da48f82be30bfd93478d41a4bd1"
+      },
+      {
+        "schema": "public",
+        "name": "get_public_salon_profile",
+        "args": "p_slug text, p_branch_id uuid",
+        "hash": "d8abba78ee09ce7866b0ecca21e26f57"
+      },
+      {
+        "schema": "public",
+        "name": "list_my_customer_privacy_requests",
+        "args": "",
+        "hash": "3a58e1cc1868d5da18d19c3920de0574"
+      },
+      {
+        "schema": "public",
+        "name": "list_own_professional_booking_slots",
+        "args": "target_org uuid, target_unit uuid, target_service uuid, target_day date",
+        "hash": "b10baef7fb4a8593404a02bace2f403e"
+      },
+      {
+        "schema": "public",
+        "name": "list_professional_unit_customers",
+        "args": "target_org uuid, page_offset integer",
+        "hash": "88de41e551e910f2bf6c8c975a3cbf2b"
+      },
+      {
+        "schema": "public",
+        "name": "list_professional_unit_customers_at_branch",
+        "args": "target_org uuid, target_unit uuid, page_offset integer",
+        "hash": "c446843459b1ad00e49c35c16530e9d0"
+      },
+      {
+        "schema": "public",
+        "name": "list_professional_unit_services",
+        "args": "target_org uuid, page_offset integer",
+        "hash": "0ada32983229a54de269e7ee237a8dac"
+      },
+      {
+        "schema": "public",
+        "name": "list_professional_unit_services_at_branch",
+        "args": "target_org uuid, target_unit uuid, page_offset integer",
+        "hash": "eb591eca2d9d2f49b2ee12f3d18d953d"
+      },
+      {
+        "schema": "public",
+        "name": "professional_attendance_action",
+        "args": "target_org uuid, target_appointment uuid, operation text",
+        "hash": "9dba702d14fb2168e2e74bb7fd12fc24"
+      },
+      {
+        "schema": "public",
+        "name": "professional_attendance_action_at_branch",
+        "args": "target_org uuid, target_unit uuid, target_appointment uuid, operation text",
+        "hash": "47400cf97a301aaa716f778e74742bc6"
+      },
+      {
+        "schema": "public",
+        "name": "register_service_order_payment_once",
+        "args": "p_order_id uuid, p_amount numeric, p_payment_method text, p_request_id uuid",
+        "hash": "4c1f6a815b68f7319203d04e0624347d"
+      },
+      {
+        "schema": "public",
+        "name": "release_professional_auth_lock",
+        "args": "operation_key text, operation_holder uuid",
+        "hash": "f30b3736ede0a51fc63ef12736c9c03d"
+      },
+      {
+        "schema": "public",
+        "name": "request_customer_privacy",
+        "args": "p_kind text",
+        "hash": "34d8ba85890cf0e4269e55734aea4795"
+      },
+      {
+        "schema": "public",
+        "name": "resolve_customer_group_booking",
+        "args": "p_request_id uuid, p_abandon boolean",
+        "hash": "2beb6da1bcddb2d6f6682531fa560eb1"
+      },
+      {
+        "schema": "public",
+        "name": "save_own_professional_working_hours",
+        "args": "target_org uuid, target_entry uuid, target_weekday integer, target_start time without time zone, target_end time without time zone, remove_entry boolean",
+        "hash": "81f04401a1f9ff6d6fa5236e13ea4e37"
+      },
+      {
+        "schema": "public",
+        "name": "save_professional_unit_customer",
+        "args": "target_org uuid, target_customer uuid, customer_name text, customer_phone text",
+        "hash": "42be86f108186f9979ff245a0b64e3f2"
+      },
+      {
+        "schema": "public",
+        "name": "save_professional_unit_customer_at_branch",
+        "args": "target_org uuid, target_unit uuid, target_customer uuid, customer_name text, customer_phone text",
+        "hash": "5e89c2de5a8cc1073f78e71000013a77"
+      },
+      {
+        "schema": "public",
+        "name": "save_professional_unit_service",
+        "args": "target_org uuid, target_service uuid, service_name text, service_category text, service_minutes integer, service_price numeric",
+        "hash": "62270de289a468b076d238f321b3c335"
+      },
+      {
+        "schema": "public",
+        "name": "save_professional_unit_service_at_branch",
+        "args": "target_org uuid, target_unit uuid, target_service uuid, service_name text, service_category text, service_minutes integer, service_price numeric",
+        "hash": "23fedac25a083bb45fb8f193cd9b44e8"
+      },
+      {
+        "schema": "public",
+        "name": "set_customer_push_device",
+        "args": "device_token text, enabled boolean",
+        "hash": "9beaa5174c3c8690a863ee4245b4c86a"
+      },
+      {
+        "schema": "public",
+        "name": "set_professional_unit_service_link",
+        "args": "target_org uuid, target_service uuid, link_enabled boolean",
+        "hash": "a99e0d4e0f20f8c2adc2d4663778c61a"
+      },
+      {
+        "schema": "public",
+        "name": "set_professional_unit_service_link_at_branch",
+        "args": "target_org uuid, target_unit uuid, target_service uuid, link_enabled boolean",
+        "hash": "33d700f53478246e40fe61ce2ca6bfb5"
+      }
+    ],
+    "different": [
+      {
+        "schema": "private",
+        "name": "accrue_partial_service_order_commissions",
+        "args": "p_order_id uuid, p_payment_id uuid, p_amount numeric",
+        "hash": "80139a6aec6372a368d6ce3cc68a95b7",
+        "production_hash": "93979f230a906b3dacf5b59d130e8813"
+      },
+      {
+        "schema": "private",
+        "name": "add_appointment_waitlist",
+        "args": "p_org_id uuid, p_branch_id uuid, p_customer_id uuid, p_service_id uuid, p_professional_id uuid, p_preferred_from date, p_preferred_until date, p_time_from time without time zone, p_time_until time without time zone, p_notes text",
+        "hash": "97bf1c8b814d32a0d9a6b25434f92403",
+        "production_hash": "1203ab6158f5cf3c6dd13525141253f2"
+      },
+      {
+        "schema": "private",
+        "name": "book_appointment_from_waitlist",
+        "args": "p_org_id uuid, p_waitlist_id uuid, p_professional_id uuid, p_starts_at timestamp with time zone",
+        "hash": "b13c37bb61179013f6607bbb0fb76a52",
+        "production_hash": "6b856c0fc04ecf9265035052a6c63d95"
+      },
+      {
+        "schema": "private",
+        "name": "cancel_expense",
+        "args": "p_expense_id uuid",
+        "hash": "6ee202d517f64e1d1039a255644b0856",
+        "production_hash": "47d96f56e1b02c96daf73418af4aff69"
+      },
+      {
+        "schema": "private",
+        "name": "cancel_service_order",
+        "args": "p_order_id uuid, p_refund_payments boolean",
+        "hash": "40511a1bceddb387a7e00b2a0ffe42c9",
+        "production_hash": "be63900d12eb6979ed692702a51bf229"
+      },
+      {
+        "schema": "private",
+        "name": "close_cash_register",
+        "args": "p_cash_register_id uuid, p_closing_amount numeric",
+        "hash": "f499293742ca155ec1b4942fa7014371",
+        "production_hash": "d5b1b9648587aea35ba00f653a0cb9b2"
+      },
+      {
+        "schema": "private",
+        "name": "current_professional_id",
+        "args": "target_org uuid",
+        "hash": "463563eef2da9d774a3741afadc48bf3",
+        "production_hash": "0ae55e2c34f97d96aef491edfffb6c60"
+      },
+      {
+        "schema": "private",
+        "name": "enforce_professional_service_order_item",
+        "args": "",
+        "hash": "0f852c74d9976faa418c88281f3573b5",
+        "production_hash": "7df916bbe04dc0cb785efc1561ccd785"
+      },
+      {
+        "schema": "private",
+        "name": "find_appointment_waitlist_openings",
+        "args": "p_org_id uuid, p_branch_id uuid, p_date date, p_limit integer",
+        "hash": "53c3cc44e003c02dfe7811f28f645d14",
+        "production_hash": "f7e282dfbd3a9310c12cb66c8d6afdd2"
+      },
+      {
+        "schema": "private",
+        "name": "get_cash_register_summary",
+        "args": "p_cash_register_id uuid",
+        "hash": "b2430f3a497d9481a6208ac9c62be4b0",
+        "production_hash": "163195b43aca3138015f0c8728a189bf"
+      },
+      {
+        "schema": "private",
+        "name": "has_org_role",
+        "args": "target_org uuid, allowed_roles text[]",
+        "hash": "c6cee8f45cfb6780357680623ab57508",
+        "production_hash": "370d7b265faacecdf1f80c5b69309b63"
+      },
+      {
+        "schema": "private",
+        "name": "is_org_member",
+        "args": "target_org uuid",
+        "hash": "7236cef04a945c916a141d0f071db136",
+        "production_hash": "a1a9f3731d8f15b2e9477e48726c7e0a"
+      },
+      {
+        "schema": "private",
+        "name": "list_appointment_waitlist",
+        "args": "p_org_id uuid, p_branch_id uuid, p_offset integer, p_limit integer",
+        "hash": "59daa0a04e3d551fac51b1b142dff76a",
+        "production_hash": "1e996352638054240bc5029bac9a1cdf"
+      },
+      {
+        "schema": "private",
+        "name": "open_cash_register",
+        "args": "p_org_id uuid, p_opening_amount numeric",
+        "hash": "3c438cf26f4989be182d75af65b3b776",
+        "production_hash": "6c1eab102b0343fc4f80f4347c51c80f"
+      },
+      {
+        "schema": "private",
+        "name": "open_cash_register_for_branch",
+        "args": "p_org_id uuid, p_branch_id uuid, p_opening_amount numeric",
+        "hash": "13144b8c1372d29bb9784b7ecd5752d5",
+        "production_hash": "e1372009d5bebaff2d25116a8b5d0c55"
+      },
+      {
+        "schema": "private",
+        "name": "pay_expense",
+        "args": "p_expense_id uuid, p_payment_method text, p_use_cash boolean",
+        "hash": "1118a338ced65b3a81dcf7634f4dc80d",
+        "production_hash": "de8efea359a440deda2aaccf204af66d"
+      },
+      {
+        "schema": "private",
+        "name": "pay_professional_commissions",
+        "args": "p_org_id uuid, p_professional_id uuid, p_commission_ids uuid[], p_payment_method text, p_notes text",
+        "hash": "a530ce609c68fb416dbe8a88ecb94f71",
+        "production_hash": "d20a3fa4a20d7ab33c482ce1661f57c2"
+      },
+      {
+        "schema": "private",
+        "name": "professional_app_profile_id",
+        "args": "target_org uuid",
+        "hash": "f9b2dfb5d94d695971459a50f4e9a3f3",
+        "production_hash": "2f646859ed42e9893beb729e7a9ba734"
+      },
+      {
+        "schema": "private",
+        "name": "professional_app_scope",
+        "args": "target_org uuid",
+        "hash": "136e8a504e372ad5a997db3adc978757",
+        "production_hash": "db29d7e74f44c529aeb8d47f626880c9"
+      },
+      {
+        "schema": "private",
+        "name": "professional_order_action",
+        "args": "target_org uuid, unit uuid, order_key uuid, operation text, payload jsonb",
+        "hash": "c7292e289b5eaf1951e12cbeeb3b2500",
+        "production_hash": "c5169296dffe24a49947f01e65516178"
+      },
+      {
+        "schema": "private",
+        "name": "refund_service_order",
+        "args": "p_order_id uuid, p_return_stock boolean, p_reason text",
+        "hash": "c5793b2ebcc0ad3a1c061cdac74e3727",
+        "production_hash": "0705f2da1585d503d65e79f66cefba38"
+      },
+      {
+        "schema": "private",
+        "name": "register_cash_movement",
+        "args": "p_org_id uuid, p_movement_type text, p_amount numeric, p_payment_method text, p_category text, p_description text",
+        "hash": "bcce1d95ee3ea0bfe33481cfa5e4951f",
+        "production_hash": "98ab567ed2b4fe83fe9fd8bbcdf1b424"
+      },
+      {
+        "schema": "private",
+        "name": "register_service_order_payment",
+        "args": "p_order_id uuid, p_amount numeric, p_payment_method text",
+        "hash": "c351491d08afc0ee60584425403a3cd0",
+        "production_hash": "fa93a0246d816d65ec67a4af48384019"
+      },
+      {
+        "schema": "private",
+        "name": "save_service_package",
+        "args": "p_org_id uuid, p_branch_id uuid, p_name text, p_description text, p_reference_price numeric, p_items jsonb, p_package_id uuid",
+        "hash": "d45aadea02d75ea549ff85692e82e63d",
+        "production_hash": "3f5aecd4b6b58c9cc54f7871d79ed888"
+      },
+      {
+        "schema": "private",
+        "name": "set_appointment_waitlist_status",
+        "args": "p_org_id uuid, p_waitlist_id uuid, p_status text, p_appointment_id uuid",
+        "hash": "bfcef49b83a4ca5be8f1b219b0ba7cef",
+        "production_hash": "89fce6831e4e5306863edaad5496303f"
+      },
+      {
+        "schema": "private",
+        "name": "set_service_package_active",
+        "args": "p_org_id uuid, p_package_id uuid, p_active boolean",
+        "hash": "af1b8fc24ebe51283a7fd1ee4c0fec84",
+        "production_hash": "d7ea21178dc20559e2ef5d0cbb18f7d6"
+      },
+      {
+        "schema": "private",
+        "name": "start_appointment_group_service_order",
+        "args": "p_appointment_id uuid, p_existing_order_id uuid, p_force_new boolean",
+        "hash": "6edf10624f036a503a31f13c7d03b62e",
+        "production_hash": "e5f7338105aca8a57a1909ac995c45c3"
+      },
+      {
+        "schema": "private",
+        "name": "start_appointment_service_order",
+        "args": "p_appointment_id uuid, p_existing_order_id uuid, p_force_new boolean",
+        "hash": "73ecd1a8ed1977dea182fd2ff9769e21",
+        "production_hash": "8b30e872c21f3cd0ab9ebceacc1134e9"
+      },
+      {
+        "schema": "public",
+        "name": "start_appointment_service_order",
+        "args": "p_appointment_id uuid, p_existing_order_id uuid, p_force_new boolean",
+        "hash": "3391e3a933f2f5be563d1760b8574ff9",
+        "production_hash": "3b5e0a655448681125bde695cbcfa9bb"
+      }
+    ],
+    "production_only": [
+      {
+        "schema": "public",
+        "name": "rls_auto_enable",
+        "args": "",
+        "hash": "846ec2fbff751d24b890656d63c3a9bf"
+      }
+    ]
+  },
+  "policies": {
+    "qa": 149,
+    "production": 129,
+    "qa_only": [
+      {
+        "tablename": "appointment_blocks",
+        "policyname": "appointment_blocks_staff_branch_scope",
+        "permissive": "RESTRICTIVE"
+      },
+      {
+        "tablename": "appointment_groups",
+        "policyname": "appointment_groups_staff_branch_scope",
+        "permissive": "RESTRICTIVE"
+      },
+      {
+        "tablename": "appointment_waitlist",
+        "policyname": "appointment_waitlist_staff_branch_scope",
+        "permissive": "RESTRICTIVE"
+      },
+      {
+        "tablename": "appointments",
+        "policyname": "appointments_staff_branch_scope",
+        "permissive": "RESTRICTIVE"
+      },
+      {
+        "tablename": "branch_memberships",
+        "policyname": "branch_memberships_delete",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "tablename": "branch_memberships",
+        "policyname": "branch_memberships_insert",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "tablename": "branch_memberships",
+        "policyname": "branch_memberships_select",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "tablename": "branches",
+        "policyname": "branches_staff_branch_scope",
+        "permissive": "RESTRICTIVE"
+      },
+      {
+        "tablename": "cash_movements",
+        "policyname": "cash_movements_staff_branch_scope",
+        "permissive": "RESTRICTIVE"
+      },
+      {
+        "tablename": "cash_registers",
+        "policyname": "cash_registers_staff_branch_scope",
+        "permissive": "RESTRICTIVE"
+      },
+      {
+        "tablename": "customers",
+        "policyname": "customers_staff_branch_scope",
+        "permissive": "RESTRICTIVE"
+      },
+      {
+        "tablename": "expenses",
+        "policyname": "expenses_staff_branch_scope",
+        "permissive": "RESTRICTIVE"
+      },
+      {
+        "tablename": "inventory_movements",
+        "policyname": "inventory_movements_staff_branch_scope",
+        "permissive": "RESTRICTIVE"
+      },
+      {
+        "tablename": "sale_items",
+        "policyname": "sale_items_staff_branch_scope",
+        "permissive": "RESTRICTIVE"
+      },
+      {
+        "tablename": "sales",
+        "policyname": "sales_staff_branch_scope",
+        "permissive": "RESTRICTIVE"
+      },
+      {
+        "tablename": "service_order_items",
+        "policyname": "service_order_items_staff_branch_scope",
+        "permissive": "RESTRICTIVE"
+      },
+      {
+        "tablename": "service_order_payments",
+        "policyname": "service_order_payments_staff_branch_scope",
+        "permissive": "RESTRICTIVE"
+      },
+      {
+        "tablename": "service_orders",
+        "policyname": "service_orders_staff_branch_scope",
+        "permissive": "RESTRICTIVE"
+      },
+      {
+        "tablename": "service_package_items",
+        "policyname": "service_package_items_staff_branch_scope",
+        "permissive": "RESTRICTIVE"
+      },
+      {
+        "tablename": "service_packages",
+        "policyname": "service_packages_staff_branch_scope",
+        "permissive": "RESTRICTIVE"
+      }
+    ],
+    "different": []
+  },
+  "production_active_staff": [
+    {
+      "role": "owner",
+      "active": 3
+    }
+  ],
+  "notes": [
+    "Normalização de nomes não comprova equivalência de SQL. Hash de definição não comprova equivalência semântica; diferenças de argumentos também entram como ausência.",
+    "Ondas são ordem de revisão, não scripts executáveis nem autorização de deploy.",
+    "Dependências cruzadas exigem consolidação final e ensaio; não executar migrations antigas por ordem cega.",
+    "Inventário exclui dados pessoais, credenciais e SQL de segredos."
+  ]
+}
