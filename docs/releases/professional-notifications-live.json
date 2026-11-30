@@ -1,13 +1,14 @@
 {
-  "date": "2026-11-29",
-  "scope": "customer-device-security",
+  "date": "2026-11-30",
+  "scope": "production-compatible-platform-update",
   "databaseMigration": "20261127214214",
   "features": {
     "notifications": true,
     "profilePreferences": true,
     "push": true
   },
-  "sourceCommit": "299c3fe3e18470c9d551aeb0dc097e8317c9d2d4",
-  "notes": "Segurança da conta e bloqueio web com logout local; PIN próprio permanece pendente de armazenamento seguro nativo.",
-  "customerProfileMigration": "20261128221745"
+  "sourceCommit": "3554c36225460c0ae44146753d93c15ae3f5f2cb",
+  "notes": "Publicação expressamente solicitada. UI e correções compatíveis com produção, vitrine e histórico ampliado. Flags operacionais QA permanecem desativadas até migrações coordenadas. Não declara homologação integral.",
+  "customerProfileMigration": "20261128221745",
+  "customerReadMigration": "20261130235327"
 }

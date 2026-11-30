@@ -2,9 +2,10 @@
 import assert from "node:assert/strict";
 import {chromium} from "playwright";
 import {appendFileSync} from "node:fs";
-const origin=new URL(process.env.QA_PREVIEW_URL||"");
+const live=Boolean(process.env.LIVE_URL);
+const origin=new URL(live?process.env.LIVE_URL:process.env.QA_PREVIEW_URL||"");
 assert.equal(origin.protocol,"https:");
-assert.match(origin.hostname,/^salao-premium--professional-qa-[a-z0-9-]+\.web\.app$/);
+if(live)assert.equal(origin.origin,"https://salao-premium.web.app");else assert.match(origin.hostname,/^salao-premium--professional-qa-[a-z0-9-]+\.web\.app$/);
 const url=new URL("/cliente/",origin).href;
 const browser=await chromium.launch({headless:true});
 try{
@@ -18,5 +19,5 @@ try{
  assert.equal(await page.getByRole("button",{name:"Criar cadastro",exact:true}).count(),1);
  assert.deepEqual(errors,[]);
  console.log("CUSTOMER_LOGIN_VERIFIED="+url);
- if(process.env.GITHUB_STEP_SUMMARY)appendFileSync(process.env.GITHUB_STEP_SUMMARY,"App Cliente QA: login aberto no Chromium, sem autenticação: "+url+"\n");
+ if(process.env.GITHUB_STEP_SUMMARY)appendFileSync(process.env.GITHUB_STEP_SUMMARY,"App Cliente: login aberto no Chromium, sem autenticação: "+url+"\n");
 }finally{await browser.close();}
