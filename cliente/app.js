@@ -162,11 +162,12 @@ function renderApp() {
   else if (activePage === "salon-detail") page = renderSalonDetailView({ ...salonDetailState, slots: slotsState, hold: holdState, isFavorite: favoriteOrgIds.has(salonDetailState.salon?.org_id), couponState,groupBooking:{...groupBooking,available:groupBookingAvailable} });
   else {const settings=getLocalSettings();page=renderHomeView({locationLabel,salons:directoryState.items,loading:directoryState.loading,error:directoryState.error,query:directoryState.query,fullName:profileState?.fullName,nearby:!!locationCoordinates,city:settings.defaultCity||"",neighborhood:settings.defaultNeighborhood||"",highlights:homeHighlights()});}
 
+  if(groupBooking.uncertain&&activePage==="appointments")page='<section class="page-content"><div class="detail-card profile-form"><strong>Confirmação de serviços pendente</strong><p>Confira seus agendamentos. Você pode voltar à seleção para repetir a mesma solicitação sem duplicar os atendimentos.</p><button type="button" class="client-button" data-action="resume-group-booking">Voltar à seleção pendente</button></div></section>'+page;
   root.innerHTML=renderClientShell(page,unreadCount);
 
   const navigation = renderBottomNavigation(activePage, async pageId => {
     if(busy||!currentUserId)return;
-    if(groupBooking.uncertain){setNotice("Confirme novamente a seleção pendente antes de sair da vitrine.","error");return;}
+    if(groupBooking.uncertain&&pageId!=="appointments"){setNotice("Confira a seleção pendente antes de iniciar outro agendamento.","error");return;}
     const epoch=sessionEpoch;
     appointmentChange=null;focusedAppointment=null;
     homeSearch.cancel();
@@ -387,7 +388,7 @@ async function openCustomerNotice(id){
 }
 async function runAction(action, button = null) {
   if (busy) return;
-  if(groupBooking.uncertain&&!["confirm-group-booking","toggle-platform-theme"].includes(action)){setNotice("Confirme novamente a seleção pendente antes de sair da vitrine.","error");return;}
+  if(groupBooking.uncertain&&!["confirm-group-booking","toggle-platform-theme","home-appointments","resume-group-booking","reload-appointments","sign-out","lock-customer-access"].includes(action)){setNotice("Confirme novamente a seleção pendente antes de sair da vitrine.","error");return;}
   if(action==="retry-customer-session"){await clientSession.retry();return;}
   if(!currentUserId&&!["google","passkey","create-customer-account"].includes(action))return;
   const epoch=sessionEpoch,userId=currentUserId;
@@ -591,6 +592,8 @@ async function runAction(action, button = null) {
       } finally {
         if(isCurrent(epoch)){slotsState.loading=false;renderApp();}
       }
+    } else if(action==="resume-group-booking"){
+      if(groupBooking.uncertain&&salonDetailState.salon){activePage="salon-detail";renderApp();root.querySelector("[data-group-summary]")?.scrollIntoView({block:"start"});}
     } else if(action==="toggle-group-booking"){
       if(!groupBookingAvailable||holdState||groupBooking.uncertain)return;
       if(groupBooking.enabled&&groupBooking.items.length&&!window.confirm("Limpar a seleção de serviços? Nenhum horário foi reservado."))return;
