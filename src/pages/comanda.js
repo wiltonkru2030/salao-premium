@@ -91,7 +91,9 @@ export async function loadComandaPage(orderId=null,{silent=false,canCommit=()=>t
   const {orgId}=await tenant();
   if(!isCurrent())return;
   if(orderId||selectedOrder){
-   const {data:order,error}=await supabase.from("service_orders").select("id,order_number,status,total,subtotal,discount,notes,customer_id,assigned_professional_id,appointment_id,created_at,branch_id").eq("org_id",orgId).eq("id",orderId||selectedOrder).maybeSingle();
+   let orderQuery=supabase.from("service_orders").select("id,order_number,status,total,subtotal,discount,notes,customer_id,assigned_professional_id,appointment_id,created_at,branch_id").eq("org_id",orgId).eq("id",orderId||selectedOrder);
+   if(expectedBranch)orderQuery=orderQuery.eq("branch_id",expectedBranch);
+   const {data:order,error}=await orderQuery.maybeSingle();
    if(error)throw error;if(!order)throw new Error("Comanda não encontrada.");
    const details=await queryComandaDetails({supabase,order,orgId,canPay:canPay(),canManage:canManage()});if(!isCurrent())return;selectedOrder=order.id;renderOrderDetails(host,order,details,orgId);return;
   }

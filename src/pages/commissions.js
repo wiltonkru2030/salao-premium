@@ -58,9 +58,9 @@ export async function loadCommissionsPage({silent=false,canCommit=()=>true}={}){
   // Os handlers são registrados uma vez; mantenha os dados atuais da renderização no host.
   const html=renderCommissionsView({visible,professionalMap,commissionOrderMap,commissionItemMap,commissionPaymentMap,payouts,professionals,services,serviceRules,serviceMap,productCommissionEnabled,productCommissionRate,canPay:canPay(),canManageCommissionSettings:canManageCommissionSettings()});
 
+  host._commissionConfig={context,orgId,productSetting,serviceRules,professionalMap,visible};
   if(silent&&host._panelMarkup===html)return;
   cleanupSearch?.();cleanupSearch=null;
-  host._commissionConfig={context,orgId,productSetting,serviceRules,professionalMap,visible};
   commitPanelMarkup(host,html,{silent});
   const searchInput=host.querySelector("#commission-professional-search");
   if(searchInput){

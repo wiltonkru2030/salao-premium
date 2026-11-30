@@ -11,6 +11,7 @@ host.innerHTML+=" filtro";
 assert.equal(commitPanelMarkup(host,"<b>R$ 100</b>",{silent:true}),false);assert.match(host.innerHTML,/filtro/);
 allowed=false;assert.equal(silent.current(),false);allowed=true;
 const newer=beginPanelRead(host);assert.equal(silent.current(),false);silent.finish();assert.equal(panelOperationPending(host),true);newer.finish();
+assert.equal(commitPanelMarkup(host,"<b>R$ 100</b>",{silent:true}),true,"Recupera a página após falha de carregamento explícito.");
 const second=beginPanelRead(host,{silent:true});host.isConnected=false;assert.equal(second.current(),false);
 host.isConnected=true;host.querySelector=()=>({disabled:true});assert.equal(panelOperationPending(host),true);
 console.log("Leituras financeiras: edição, versões, conteúdo e operações protegidos.");

@@ -4,7 +4,7 @@
 export function beginPanelRead(host,{silent=false,canCommit=()=>true}={}){
  if(!host||silent&&host.dataset.panelLoading==="true")return null;
  const request=String(Number(host.dataset.panelRequest||0)+(silent?0:1));
- if(!silent){host.dataset.panelRequest=request;host.dataset.panelLoading="true";}
+ if(!silent){host.dataset.panelRequest=request;host.dataset.panelLoading="true";delete host._panelMarkup;}
  const current=()=>host.isConnected&&(host.dataset.panelRequest||"0")===request&&(!silent||canCommit());
  return {current,finish(){if(!silent&&host.dataset.panelRequest===request)host.dataset.panelLoading="false";}};
 }
