@@ -77,3 +77,5 @@ const nextQuery={gte(...args){nextCalls.push(["gte",...args]);return this;},in(.
 const nextClient={rpc(...args){nextCalls.push(["rpc",...args]);return nextQuery;}};
 assert.deepEqual(await fetchNextCustomerAppointment({client:nextClient,now:new Date("2026-11-30T12:00:00Z")}),nextRow);
 assert.deepEqual(nextCalls,[["rpc","get_my_customer_appointments"],["gte","starts_at","2026-11-30T12:00:00.000Z"],["in","status",["scheduled","confirmed","arrived","in_progress"]],["order","starts_at",{ascending:true}],["order","appointment_id",{ascending:true}],["limit",1]]);
+
+const detailCalls=[];const detailClient={rpc(name){detailCalls.push(name);return {order(){return this;},range(){return Promise.resolve(name==="get_my_customer_appointments_detail"?{error:{code:"PGRST202"}}:{data:[{appointment_id:"legacy"}]});}};}};assert.deepEqual(await fetchMyCustomerAppointments({client:detailClient,details:true}),[{appointment_id:"legacy"}]);assert.deepEqual(detailCalls,["get_my_customer_appointments_detail","get_my_customer_appointments"]);

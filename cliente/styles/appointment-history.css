@@ -1,0 +1,9 @@
+/* Histórico: componentes globais e filtros responsivos sem cores fixas. */
+.appointment-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0}
+.appointment-filters{display:grid;gap:10px;margin-bottom:18px}.appointment-filters select,.appointment-filters input{width:100%;min-width:0}
+.appointment-filters .appointment-actions{display:flex;flex-wrap:wrap;gap:10px}.appointment-filters .appointment-actions button{flex:1 1 110px}
+.appointment-group{display:grid;gap:10px;border:1px solid var(--color-border);border-radius:16px;padding:12px;background:var(--color-gold-soft)}
+.appointment-group-heading{display:grid;gap:4px;padding:4px;color:var(--color-text)}.appointment-group-heading small{color:var(--color-muted)}
+.appointment-details{margin-top:14px;border-top:1px solid var(--color-border);padding-top:10px}.appointment-details summary{cursor:pointer;font-size:13px;font-weight:600;min-height:32px}
+.appointment-details dl{display:grid;grid-template-columns:minmax(80px,1fr) minmax(0,1.5fr);gap:8px;font-size:12px}.appointment-details dt{color:var(--color-muted)}.appointment-details dd{margin:0;overflow-wrap:anywhere}
+@media(min-width:550px){.appointment-filters{grid-template-columns:repeat(3,minmax(0,1fr))}.appointment-filters .appointment-actions{grid-column:1/-1}}

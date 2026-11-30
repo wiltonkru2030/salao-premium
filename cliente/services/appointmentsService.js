@@ -23,11 +23,11 @@ function validateClient(client) {
  * @returns {Promise<Array<object>>} Histórico integral permitido pela RPC.
  * @throws {Error} Quando uma página falha; não devolve resultado parcial.
  */
-async function readAllAppointments(client) {
+async function readAllAppointments(client,rpcName="get_my_customer_appointments") {
   const rows = [];
   try {
     for (let offset = 0; ; offset += PAGE_SIZE) {
-      const { data, error } = await client.rpc("get_my_customer_appointments")
+      const { data, error } = await client.rpc(rpcName)
         .order("starts_at", { ascending: false })
         .order("appointment_id", { ascending: false })
         .range(offset, offset + PAGE_SIZE - 1);
@@ -59,8 +59,9 @@ async function readAllAppointments(client) {
  * @returns {Promise<Array<object>>} Agendamentos da própria identidade.
  * @throws {TypeError|Error} Em dependência inválida ou falha de leitura.
  */
-export async function fetchMyCustomerAppointments({ client } = {}) {
+export async function fetchMyCustomerAppointments({ client,details=false } = {}) {
   validateClient(client);
+  if(details){try{return await readAllAppointments(client,"get_my_customer_appointments_detail");}catch(error){if(error.code!=="CUSTOMER_APPOINTMENTS_NOT_READY")throw error;}}
   return readAllAppointments(client);
 }
 

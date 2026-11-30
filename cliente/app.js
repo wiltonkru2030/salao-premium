@@ -30,6 +30,7 @@ import { renderSalonDetailView } from "./ui/salonDetailView.js";
 import { searchPublicSalons, getPublicSalonCatalog,getPublicSalonProfile } from "./services/salonDirectoryService.js";
 import { getCustomerAvailableSlots, createAppointmentHold, confirmAppointmentHold, cancelAppointmentHold } from "./services/appointmentHoldService.js";
 import { renderAppointmentsView } from "./ui/appointmentsView.js";
+import {emptyAppointmentFilters,STATUS_LABELS} from "./utils/appointment-history.js";
 import { fetchMyCustomerAppointments,fetchNextCustomerAppointment } from "./services/appointmentsService.js";
 import { fetchAppointmentChangeOptions, fetchRescheduleSlots, changeCustomerAppointment } from "./services/appointmentChangesService.js";
 import { renderCustomerProfileView } from "./ui/customerProfileView.js";
@@ -59,6 +60,7 @@ let profileState = null;
 let identityLinkRequests = [];
 let identityLinkCode=null;
 let appointmentsState = { items: [], loading: false, error: "" };
+let appointmentFilters=emptyAppointmentFilters();
 let changeOptions=[];
 let appointmentChange=null;
 let appointmentsRequest=0;
@@ -99,7 +101,7 @@ function resetAccountState(userId){
   locationCoordinates=null;
   const settings=getLocalSettings();
   locationLabel=settings.defaultCity||"Ative a localização ou escolha sua cidade";
-  appointmentsState={items:[],loading:false,error:""};
+  appointmentsState={items:[],loading:false,error:""};appointmentFilters=emptyAppointmentFilters();
   changeOptions=[];appointmentChange=null;appointmentsRequest++;
   directoryState={items:[],loading:false,error:"",query:""};
   salonDetailState={salon:null,catalog:[],loading:false,error:""};
@@ -154,7 +156,7 @@ function renderApp() {
   }
   if(activePage==="registration")activePage="home";
   let page;
-  if (activePage === "appointments") page = renderAppointmentsView({ appointments: appointmentsState.items, loading: appointmentsState.loading, error: appointmentsState.error, changeOptions, change: appointmentChange,focusedAppointment });
+  if (activePage === "appointments") page = renderAppointmentsView({ appointments: appointmentsState.items, loading: appointmentsState.loading, error: appointmentsState.error, changeOptions, change: appointmentChange,focusedAppointment,filters:appointmentFilters });
   else if (activePage === "identity-links") page = renderIdentityLinkRequestsView({requests: identityLinkRequests,linkCode:identityLinkCode});
   else if (activePage === "profile") {
     page = renderCustomerProfileView({profile: profileState, session: currentSession});
@@ -365,7 +367,7 @@ async function loadAppointments() {
   appointmentsState={...appointmentsState,loading:true,error:""};
   if(activePage==="appointments")renderApp();
   try{
-    const items=await fetchMyCustomerAppointments({client:supabase});
+    const items=await fetchMyCustomerAppointments({client:supabase,details:true});
     if(!current())return;
     appointmentsState.items=items;
     // Falha nas opções de alteração não impede a leitura do histórico.
@@ -394,7 +396,7 @@ async function openCustomerNotice(id){
 }
 async function runAction(action, button = null) {
   if (busy) return;
-  if(groupBooking.uncertain&&!["check-group-request","abandon-group-request","confirm-group-booking","toggle-platform-theme","home-appointments","resume-group-booking","reload-appointments","sign-out","lock-customer-access"].includes(action)){setNotice("Confirme novamente a seleção pendente antes de sair da vitrine.","error");return;}
+  if(groupBooking.uncertain&&!["appointment-history-tab","apply-appointment-filters","clear-appointment-filters","show-all-appointments","check-group-request","abandon-group-request","confirm-group-booking","toggle-platform-theme","home-appointments","resume-group-booking","reload-appointments","sign-out","lock-customer-access"].includes(action)){setNotice("Confirme novamente a seleção pendente antes de sair da vitrine.","error");return;}
   if(action==="retry-customer-session"){await clientSession.retry();return;}
   if(!currentUserId&&!["google","passkey","create-customer-account"].includes(action))return;
   const epoch=sessionEpoch,userId=currentUserId;
@@ -416,7 +418,10 @@ async function runAction(action, button = null) {
       await customerPush.disable();requireCurrent(epoch);renderApp();setNotice("Notificações desativadas.","success");
     } else if(action==="open-customer-notification"){
       await openCustomerNotice(button?.dataset.notificationId);
-    } else if(action==="show-all-appointments"){focusedAppointment=null;renderApp();
+    } else if(action==="show-all-appointments"){focusedAppointment=null;appointmentFilters={...emptyAppointmentFilters(),tab:"all"};renderApp();
+    } else if(action==="appointment-history-tab"){const tab=button?.dataset.tab;if(!["upcoming","history","all"].includes(tab))return;appointmentFilters={...appointmentFilters,tab};appointmentChange=null;renderApp();
+    } else if(action==="apply-appointment-filters"){const form=root.querySelector("[data-appointment-filters]");if(!form)return;const status=form.querySelector("[name=status]")?.value||"",salon=form.querySelector("[name=salon]")?.value||"",date=form.querySelector("[name=date]")?.value||"";appointmentFilters={...appointmentFilters,status:Object.hasOwn(STATUS_LABELS,status)?status:"",salon,date:/^\d{4}-\d{2}-\d{2}$/.test(date)?date:""};appointmentChange=null;renderApp();
+    } else if(action==="clear-appointment-filters"){appointmentFilters={...emptyAppointmentFilters(),tab:appointmentFilters.tab};appointmentChange=null;renderApp();
     } else if(action==="lock-customer-access"){
       // O bloqueio é encerramento real da sessão web, não um PIN que apenas esconde o DOM.
       lockNotice="Acesso bloqueado. Entre novamente com Google ou sua chave de acesso.";
