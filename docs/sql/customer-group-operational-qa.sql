@@ -26,9 +26,13 @@ begin
  ap:=(result->'appointment_ids'->>0)::uuid;group_id:=(result->>'group_id')::uuid;
  if (result->>'total')::numeric is distinct from 100 then raise exception 'Reserva com valor incorreto';end if;
  perform set_config('request.jwt.claim.sub',staff::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',staff,'role','authenticated')::text,true);
+ perform set_config('request.jwt.claim.sub',pu::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',pu,'role','authenticated')::text,true);
+ begin perform public.start_appointment_service_order(ap,null,false);raise exception 'Profissional contornou grupo';exception when insufficient_privilege then null;end;
+ perform set_config('request.jwt.claim.sub',staff::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',staff,'role','authenticated')::text,true);
  result:=public.start_appointment_group_service_order(ap,null,false);ord:=(result->>'order_id')::uuid;
  if ord is null then raise exception 'Comanda ausente';end if;
  if (public.start_appointment_group_service_order(ap,null,false)->>'order_id')::uuid is distinct from ord then raise exception 'Comanda duplicada';end if;
+ begin perform public.start_appointment_group_service_order(ap,null,true);raise exception 'Forçar comanda duplicada';exception when check_violation then null;end;
  if (select count(*) from public.service_order_items where order_id=ord)<>2 or (select total from public.service_orders where id=ord) is distinct from 100 then raise exception 'Itens ou preço comanda divergentes';end if;
  if (select count(*) from public.appointments where org_id=o and appointment_group_id=group_id and service_order_id=ord)<>2 then raise exception 'Vínculo comanda divergente';end if;
  perform public.open_cash_register_for_branch(o,b,0);
