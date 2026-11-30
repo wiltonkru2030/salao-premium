@@ -5,6 +5,7 @@
  */
 import { escapeClientHtml } from "./view-utils.js";
 import {renderSalonProfileHeader} from "./salonProfileView.js";
+import {renderGroupBooking} from "./groupBookingView.js";
 
 /** Formata preço em reais. */
 function money(value) {
@@ -34,7 +35,7 @@ function localDateValue() {
  * @returns {string} HTML do detalhe do salão.
  */
 export function renderSalonDetailView({
-  salon = null, profile=null,profileUnavailable=false,catalog = [], loading = false, error = "",
+  salon = null, profile=null,profileUnavailable=false,catalog = [], loading = false, error = "",groupBooking={},
   slots = {items:[],loading:false,error:""}, hold = null, isFavorite = false, couponState = {serviceId:null,code:"",preview:null,loading:false,error:""}
 } = {}) {
   if (loading) return '<section class="page-content"><div class="empty-state"><span class="spinner"></span><p>Carregando catálogo do salão…</p></div></section>';
@@ -62,8 +63,8 @@ export function renderSalonDetailView({
       slotContent = '<p class="client-error-text">' + escapeClientHtml(slots.error) + '</p>';
     } else if (matchingSlots && slots.items?.length) {
       slotContent = '<div class="available-slot-list">' + slots.items.map((slot,index) =>
-        '<button type="button" class="slot-option" data-action="create-hold" data-slot-index="' + index + '">' +
-        escapeClientHtml(timeLabel(slot.starts_at)) + ' · ' + escapeClientHtml(slot.professional_name) + '</button>'
+        '<button type="button" class="slot-option" data-action="'+(groupBooking.enabled?"add-group-service":"create-hold")+'" data-slot-index="' + index + '" '+(groupBooking.uncertain?"disabled":"")+'>' +
+        escapeClientHtml(timeLabel(slot.starts_at)) + ' · ' + escapeClientHtml(slot.professional_name) + (groupBooking.enabled?' · Adicionar':'') + '</button>'
       ).join("") + '</div>';
     } else if (matchingSlots) {
       slotContent = '<p class="client-note">Não há horários disponíveis nesta data.</p>';
@@ -109,7 +110,7 @@ export function renderSalonDetailView({
   }
   return '<section class="page-content"><button class="text-button" data-action="back-home">‹ Voltar aos salões</button>' +
     renderSalonProfileHeader({salon:first,catalog,isFavorite,profileUnavailable}) +
-    '<div data-salon-services id="salon-services">' +
+    '<div data-salon-services id="salon-services">' + renderGroupBooking({...groupBooking,hasHold:!!hold}) +
     (catalog.length ? '<div class="section-heading"><h2>Serviços e profissionais</h2></div><div class="service-result-list">' + cards + '</div>' :
       '<div class="empty-state">Nenhum serviço está publicado nesta unidade.</div>') +
     '</div>'+holdContent + '</section>';

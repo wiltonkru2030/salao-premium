@@ -1,0 +1,11 @@
+/** Resumo da seleção múltipla com valores do catálogo e cupons já validados. */
+import {escapeClientHtml as esc} from "./view-utils.js";
+import {summarizeGroup} from "../utils/group-booking.js";
+const money=n=>n.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+export function renderGroupBooking({enabled=false,items=[],uncertain=false,available=false,hasHold=false}={}){
+ const summary=summarizeGroup(items);
+ if(!available)return "";
+ if(!enabled)return '<section class="detail-card profile-form"><strong>Mais de um serviço?</strong><p>Selecione horários para vários serviços da mesma unidade e confirme de uma vez.</p><button type="button" class="client-button" data-action="toggle-group-booking" '+(hasHold?"disabled":"")+'>Selecionar vários serviços</button></section>';
+ const rows=items.map((item,i)=>'<article class="group-booking-item"><div><strong>'+esc(item.serviceName)+'</strong><small>'+esc(item.professionalName||"Profissional selecionado")+' · '+esc(new Date(item.starts_at).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}))+'</small><small>'+item.expected_duration+' min · '+esc(money(item.expected_price))+(item.coupon_code?' · '+esc(item.coupon_code):'')+'</small></div><button class="client-button compact" type="button" data-action="remove-group-service" data-index="'+i+'" '+(uncertain?"disabled":"")+'>Remover</button></article>').join("");
+ return '<section class="detail-card profile-form group-booking-summary" data-group-summary><h2>Seleção de serviços</h2><p>Escolha de 2 a 5 serviços no mesmo dia. Os horários só serão garantidos após a confirmação conjunta.</p>'+rows+'<div class="group-booking-total"><span>'+summary.count+' serviço(s) · '+summary.minutes+' min de atendimento</span><strong>'+esc(money(summary.total))+'</strong></div>'+(uncertain?'<p role="alert">A resposta da confirmação não foi recebida. Tente novamente com a mesma seleção.</p>':'')+'<button class="client-button primary" type="button" data-action="confirm-group-booking" '+(summary.count<2?"disabled":"")+'>'+(uncertain?"Tentar confirmar novamente":"Confirmar todos os serviços")+'</button><button class="text-button" type="button" data-action="toggle-group-booking" '+(uncertain?"disabled":"")+'>Voltar ao agendamento individual</button></section>';
+}

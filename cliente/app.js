@@ -4,6 +4,8 @@
  * Cada tela, serviço, componente e estilo fica em arquivo próprio.
  */
 import {nextPlatformTheme,syncPlatformThemeToggle} from "../src/components/platform-appearance.js";
+import {addGroupSelection} from "./utils/group-booking.js";
+import {bookCustomerServiceGroup} from "./services/groupBookingService.js";
 import {validateBookingSelection,isHoldExpired,prepareAppointmentChange,selectRescheduleStart} from "./utils/booking-rules.js";
 import {startClientSession} from "./services/client-session.js";
 import { getCurrentUser, subscribeToAuthChanges, signInWithGoogle, signInWithPasskey, registerPasskey, signOut } from "./services/authService.js";
@@ -64,6 +66,9 @@ let locationCoordinates = null;
 let salonDetailState = { salon: null, catalog: [], loading: false, error: "" };
 let slotsState = { serviceId: null, items: [], loading: false, error: "", date: "" };
 let holdState = null;
+const groupBookingAvailable=import.meta.env?.VITE_QA_BUILD==='true';
+const emptyGroup=()=>({enabled:false,items:[],requestId:null,uncertain:false});
+let groupBooking=emptyGroup();
 let favoritesState = { items: [], loading: false, error: "" };
 let favoriteOrgIds = new Set();
 let notificationsState = { items: [], loading: false, error: "" };
@@ -97,7 +102,7 @@ function resetAccountState(userId){
   directoryState={items:[],loading:false,error:"",query:""};
   salonDetailState={salon:null,catalog:[],loading:false,error:""};
   slotsState={serviceId:null,items:[],loading:false,error:"",date:"",professionalId:null};
-  holdState=null; favoritesState={items:[],loading:false,error:""}; favoriteOrgIds=new Set();
+  holdState=null;groupBooking=emptyGroup(); favoritesState={items:[],loading:false,error:""}; favoriteOrgIds=new Set();
   notificationsState={items:[],loading:false,error:""};unreadCount=null;unreadRevision++;unreadPending=false;notificationPreferences=getLocalSettings();
   loyaltyState={items:[],loading:false,error:""};loyaltyRequest++;
   couponState={serviceId:null,code:"",preview:null,loading:false,error:""};
@@ -154,13 +159,14 @@ function renderApp() {
   else if (activePage === "notifications") page = renderNotificationsView({...notificationsState,pushConfigured:customerPush.configured,pushEnabled:customerPush.enabled(),unreadCount,preferences:notificationPreferences});
   else if(activePage==="notified-coupon")page=renderNotifiedCouponView(notifiedCoupon);
   else if (activePage === "loyalty") page = renderLoyaltyView(loyaltyState);
-  else if (activePage === "salon-detail") page = renderSalonDetailView({ ...salonDetailState, slots: slotsState, hold: holdState, isFavorite: favoriteOrgIds.has(salonDetailState.salon?.org_id), couponState });
+  else if (activePage === "salon-detail") page = renderSalonDetailView({ ...salonDetailState, slots: slotsState, hold: holdState, isFavorite: favoriteOrgIds.has(salonDetailState.salon?.org_id), couponState,groupBooking:{...groupBooking,available:groupBookingAvailable} });
   else {const settings=getLocalSettings();page=renderHomeView({locationLabel,salons:directoryState.items,loading:directoryState.loading,error:directoryState.error,query:directoryState.query,fullName:profileState?.fullName,nearby:!!locationCoordinates,city:settings.defaultCity||"",neighborhood:settings.defaultNeighborhood||"",highlights:homeHighlights()});}
 
   root.innerHTML=renderClientShell(page,unreadCount);
 
   const navigation = renderBottomNavigation(activePage, async pageId => {
     if(busy||!currentUserId)return;
+    if(groupBooking.uncertain){setNotice("Confirme novamente a seleção pendente antes de sair da vitrine.","error");return;}
     const epoch=sessionEpoch;
     appointmentChange=null;focusedAppointment=null;
     homeSearch.cancel();
@@ -249,6 +255,8 @@ async function loadSalonCatalog(salon) {
     catch { console.warn("Não foi possível cancelar a reserva anterior automaticamente."); }
   }
   if(!current())return;
+  if(groupBooking.uncertain)throw new Error("Confira a confirmação pendente antes de trocar de salão.");
+  groupBooking=emptyGroup();
   salonDetailState = { salon, profile:null,profileUnavailable:false,catalog: [], loading: true, error: "" };
   slotsState = { serviceId: null, items: [], loading: false, error: "", date: "" };
   couponState = {serviceId:null,code:"",preview:null,loading:false,error:""};
@@ -379,6 +387,7 @@ async function openCustomerNotice(id){
 }
 async function runAction(action, button = null) {
   if (busy) return;
+  if(groupBooking.uncertain&&!["confirm-group-booking","toggle-platform-theme"].includes(action)){setNotice("Confirme novamente a seleção pendente antes de sair da vitrine.","error");return;}
   if(action==="retry-customer-session"){await clientSession.retry();return;}
   if(!currentUserId&&!["google","passkey","create-customer-account"].includes(action))return;
   const epoch=sessionEpoch,userId=currentUserId;
@@ -582,7 +591,34 @@ async function runAction(action, button = null) {
       } finally {
         if(isCurrent(epoch)){slotsState.loading=false;renderApp();}
       }
+    } else if(action==="toggle-group-booking"){
+      if(!groupBookingAvailable||holdState||groupBooking.uncertain)return;
+      if(groupBooking.enabled&&groupBooking.items.length&&!window.confirm("Limpar a seleção de serviços? Nenhum horário foi reservado."))return;
+      groupBooking={...emptyGroup(),enabled:!groupBooking.enabled};renderApp();
+    } else if(action==="remove-group-service"){
+      if(!groupBooking.enabled||groupBooking.uncertain)return;
+      const index=Number(button?.dataset.index);
+      if(!Number.isInteger(index)||index<0||index>=groupBooking.items.length)return;
+      groupBooking.items=groupBooking.items.filter((_,i)=>i!==index);groupBooking.requestId=null;renderApp();
+    } else if(action==="add-group-service"){
+      if(!groupBookingAvailable||!groupBooking.enabled||groupBooking.uncertain||holdState)return;
+      const rawIndex=button?.dataset.slotIndex,index=rawIndex==null||rawIndex.trim()===""?NaN:Number(rawIndex);
+      const card=slotsState.serviceId?root.querySelector('[data-service-card="'+CSS.escape(slotsState.serviceId)+'"]'):null;
+      const {slot,couponCode}=validateBookingSelection({index,slotsState,date:card?.querySelector('input[name="date"]')?.value,professionalId:card?.querySelector('select[name="professionalId"]')?.value,enteredCode:card?.querySelector('input[name="couponCode"]')?.value.trim().toUpperCase()||"",couponState});
+      const service=salonDetailState.catalog.find(row=>row.service_id===slotsState.serviceId);
+      groupBooking.items=addGroupSelection(groupBooking.items,{service,slot,date:slotsState.date,couponCode,couponPreview:couponState.preview});groupBooking.requestId=null;
+      slotsState={serviceId:null,items:[],loading:false,error:"",date:""};couponState={serviceId:null,code:"",preview:null,loading:false,error:""};
+      renderApp();setNotice("Serviço adicionado à seleção. Escolha os demais horários.","success");
+      root.querySelector("[data-group-summary]")?.scrollIntoView({block:"start"});
+    } else if(action==="confirm-group-booking"){
+      if(!groupBookingAvailable||!groupBooking.enabled||groupBooking.items.length<2||holdState||!salonDetailState.salon)return;
+      if(!groupBooking.requestId)groupBooking.requestId=crypto.randomUUID();
+      try{
+        await bookCustomerServiceGroup({client:supabase,orgId:salonDetailState.salon.org_id,branchId:salonDetailState.salon.branch_id,requestId:groupBooking.requestId,items:groupBooking.items});
+        requireCurrent(epoch);groupBooking=emptyGroup();activePage="appointments";await loadAppointments();requireCurrent(epoch);renderApp();setNotice("Todos os serviços foram agendados com sucesso.","success");
+      }catch(error){if(isCurrent(epoch))groupBooking.uncertain=!!error.uncertain;throw error;}
     } else if (action === "create-hold") {
+      if(groupBooking.enabled)throw new Error("Conclua ou limpe a seleção de múltiplos serviços.");
       const rawIndex=button?.dataset.slotIndex;
       const index=rawIndex==null||rawIndex.trim()===""?NaN:Number(rawIndex);
       const serviceCard=slotsState.serviceId?root.querySelector('[data-service-card="'+CSS.escape(slotsState.serviceId)+'"]'):null;
