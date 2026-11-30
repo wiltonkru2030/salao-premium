@@ -116,3 +116,6 @@ Migration QA serializa a abertura por grupo e impede nova comanda para grupo já
 
 ### Atendimento de serviços agrupados pelo profissional — QA
 Novo fluxo individualizado de grupos originados na cliente, com comanda única e valor confirmado pelo HOLD, inclusive cupom. A última conclusão encaminha ao Caixa; pagamentos antecipados bloqueados no novo fluxo. Grupos legados abertos pela recepção continuam sob responsabilidade administrativa. A UI do grupo usa VITE_QA_BUILD e não abre a comanda compartilhada pelo cartão. Teste SQL transacional com dois serviços do mesmo profissional, desconto, bloqueio de pagamento antecipado e quitação aprovado. Testes específicos com profissionais distintos, cupom individual, concorrência HTTP, cancelamento de membro após início e publicação permanecem pendentes.
+
+### Validação individual com cupom e devolução
+Teste QA transacional: serviço de R$50 com cupom de R$20, atendimento individual iniciado e concluído pelo profissional, recebimentos R$10/R$20, comissão R$15 e devolução integral administrativa, saídas de R$30, comissão cancelada, histórico líquido zero e repetição rejeitada. Todos os dados fictícios revertidos. Devolução é registro financeiro interno; não executa transferência bancária.

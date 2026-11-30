@@ -1,0 +1,50 @@
+-- QA SOMENTE: reserva individual com cupom, recebimentos e devolução integral.
+-- Toda a fixture é fictícia e revertida; não executar em produção.
+begin;
+do $qa$
+declare u uuid:=gen_random_uuid(); outsider uuid:=gen_random_uuid(); staff uuid:=gen_random_uuid(); pu uuid:=gen_random_uuid(); pu2 uuid:=gen_random_uuid(); pro2 uuid:=gen_random_uuid(); o uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); pro uuid:=gen_random_uuid(); s1 uuid:=gen_random_uuid(); s2 uuid:=gen_random_uuid(); cp uuid:=gen_random_uuid(); req uuid:=gen_random_uuid(); k1 uuid:=gen_random_uuid(); k2 uuid:=gen_random_uuid(); t timestamptz:=((current_date+2)+time '10:00') at time zone 'America/Campo_Grande'; items jsonb; result jsonb; ap uuid; ap2 uuid; hold_key uuid; ord uuid; payment uuid; group_id uuid;
+begin
+ insert into auth.users(id,email) select x,'qa-'||x||'@example.invalid' from unnest(array[u,outsider,staff,pu,pu2]) x;
+ insert into public.profiles(id,full_name) values(staff,'QA proprietário'),(pu,'QA profissional'),(pu2,'QA segundo profissional') on conflict(id) do nothing;
+ insert into public.customer_profiles(auth_user_id,full_name,phone_e164,birth_date) values(u,'QA Cliente Grupo','+5567999990001','2000-01-01'),(outsider,'QA Outra','+5567999990002','2000-01-01');
+ insert into public.organizations(id,name,timezone) values(o,'QA Integração','America/Campo_Grande');
+ insert into public.branches(id,org_id,name,is_main) values(b,o,'QA matriz',true);
+ insert into public.org_memberships(org_id,user_id,role,status) values(o,staff,'owner','active'),(o,pu,'professional','active'),(o,pu2,'professional','active');
+ insert into public.professionals(id,org_id,branch_id,profile_id,name,active,access_enabled,commission_rate) values(pro,o,b,pu,'QA profissional',true,true,50),(pro2,o,b,pu2,'QA segundo profissional',true,true,50);
+ insert into public.services(id,org_id,name,duration_minutes,price) values(s1,o,'QA Corte',30,50),(s2,o,'QA Escova',30,70);
+ insert into public.professional_services(org_id,professional_id,service_id) values(o,pro,s1),(o,pro2,s2) on conflict do nothing;
+ insert into public.branch_business_hours(org_id,branch_id,weekday,opens_at,closes_at) values(o,b,extract(dow from t at time zone 'America/Campo_Grande')::int,'08:00','18:00') on conflict do nothing;
+ insert into public.professional_working_hours(org_id,professional_id,weekday,starts_at,ends_at) values(o,pro,extract(dow from t at time zone 'America/Campo_Grande')::int,'08:00','18:00') on conflict do nothing;
+ insert into public.professional_working_hours(org_id,professional_id,weekday,starts_at,ends_at) values(o,pro2,extract(dow from t at time zone 'America/Campo_Grande')::int,'08:00','18:00');
+ insert into public.salon_public_profiles(org_id,slug,display_name,is_published) values(o,'qa-'||o,'QA salão',true);
+ insert into public.branch_public_profiles(org_id,branch_id,city,state,is_published) values(o,b,'Três Lagoas','MS',true);
+ insert into public.salon_coupons(id,org_id,branch_id,code,title,discount_type,discount_value,minimum_amount,starts_at,ends_at,active) values(cp,o,b,'QAINTEGRACAO','QA desconto','fixed',20,0,now()-interval '1 hour',now()+interval '7 days',true);
+ insert into public.salon_coupon_services(org_id,coupon_id,service_id) values(o,cp,s1);
+ items:=jsonb_build_array(jsonb_build_object('service_id',s1,'professional_id',pro,'starts_at',t,'expected_duration',30,'expected_price',30,'coupon_code','QAINTEGRACAO'),jsonb_build_object('service_id',s2,'professional_id',pro2,'starts_at',t+interval '30 minutes','expected_duration',30,'expected_price',70));
+ perform set_config('request.jwt.claim.sub',u::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated')::text,true);
+ execute 'set local role authenticated';
+ select hold_id into hold_key from public.create_customer_appointment_hold_with_coupon(o,b,pro,s1,t,'QAINTEGRACAO');
+ ap:=public.confirm_customer_appointment_hold_with_coupon(hold_key);
+ perform set_config('request.jwt.claim.sub',pu::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',pu,'role','authenticated')::text,true);
+ result:=public.professional_attendance_action(o,ap,'start');ord:=(result->>'order_id')::uuid;
+ if (public.professional_attendance_action(o,ap,'start')->>'order_id')::uuid is distinct from ord then raise exception 'Comanda duplicada';end if;
+ if (public.professional_attendance_action(o,ap,'finish')->>'order_status') is distinct from 'awaiting_payment' then raise exception 'Não encaminhou ao Caixa';end if;
+ perform set_config('request.jwt.claim.sub',staff::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',staff,'role','authenticated')::text,true);
+ if (select total from public.service_orders where id=ord) is distinct from 30 or (select count(*) from public.service_order_items where order_id=ord and source_appointment_id=ap and total=30)<>1 then raise exception 'Cupom perdido';end if;
+ perform public.open_cash_register_for_branch(o,b,0);
+ result:=public.register_service_order_payment_once(ord,10,'pix',k1);
+ if (result->>'balance')::numeric is distinct from 20 then raise exception 'Saldo incorreto';end if;
+ result:=public.register_service_order_payment_once(ord,20,'cash',k2);
+ if (result->>'closed')::boolean is distinct from true then raise exception 'Quitação falhou';end if;
+ if (select sum(amount) from public.commissions where org_id=o and status='pending') is distinct from 15 then raise exception 'Comissão incorreta';end if;
+ result:=public.refund_service_order(ord,false,'QA devolução integral');
+ if (result->>'refunded_amount')::numeric is distinct from 30 or (result->>'refunded_payments')::integer is distinct from 2 then raise exception 'Devolução incorreta';end if;
+ if (select sum(amount) from public.cash_movements where service_order_id=ord and movement_type='expense') is distinct from 30 then raise exception 'Saída incorreta';end if;
+ if exists(select 1 from public.commissions where org_id=o and status<>'cancelled') then raise exception 'Comissão não estornada';end if;
+ begin perform public.refund_service_order(ord,false,'QA repetição');raise exception 'Devolução duplicada';exception when raise_exception then if sqlerrm<>'A devolução se aplica somente a comandas quitadas. Para as demais, use o cancelamento.' then raise;end if;end;
+ perform set_config('request.jwt.claim.sub',u::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated')::text,true);
+ if not exists(select 1 from public.get_my_customer_loyalty_overview() x where x.org_id=o and x.completed_appointments=1 and x.paid_orders=0 and x.total_paid=0) then raise exception 'Histórico líquido incorreto';end if;
+ execute 'reset role';
+end $qa$;
+select 'Cupom individual, quitação, devolução, comissão e histórico aprovados' resultado;
+rollback;
