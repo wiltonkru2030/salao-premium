@@ -25,3 +25,6 @@
 @import url("./styles/coupon-wallet.css");
 
 @import url("./styles/customer-settings.css");
+
+/* Contrato final de superfícies, controles, toque e estados da Área da Cliente. */
+@import url("./styles/client-ui-contract.css");

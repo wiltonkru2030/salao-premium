@@ -86,7 +86,7 @@ export function renderSalonDetailView({
       '<label>Data<input type="date" name="date" min="' + localDateValue() + '" value="' +
       escapeClientHtml(matchingSlots ? slots.date : '') + '"></label>' +
       '<div class="coupon-input-row"><label>Cupom de desconto<input name="couponCode" maxlength="32" autocomplete="off" value="' +
-      escapeClientHtml(matchingCoupon ? couponState.code : '') + '" placeholder="Digite seu cupom"></label><button type="button" class="text-button" data-action="validate-coupon" data-service-id="' +
+      escapeClientHtml(matchingCoupon ? couponState.code : '') + '" placeholder="Digite seu cupom"></label><button type="button" class="client-button compact" data-action="validate-coupon" data-service-id="' +
       escapeClientHtml(serviceId) + '">Aplicar cupom</button></div>' + couponContent +
       '<button type="button" class="client-button" data-action="view-slots" data-service-id="' + escapeClientHtml(serviceId) +
       '" ' + (professionals.length ? '' : 'disabled') + '>Ver horários</button>' +
@@ -105,7 +105,7 @@ export function renderSalonDetailView({
       (heldService?'<p>'+escapeClientHtml(heldService.service_name)+' · '+escapeClientHtml(hold.professionalName||"Profissional selecionado")+' · '+escapeClientHtml(appointmentLabel)+'</p>':"") + '<p>Confirme antes de ' +
       escapeClientHtml(timeLabel(hold.expiresAt)) + ' para concluir o agendamento.</p>' +
       (hold.discountAmount > 0 ? '<p class="coupon-preview">Desconto: ' + escapeClientHtml(money(hold.discountAmount)) + ' · Total: ' + escapeClientHtml(totalLabel) + '</p>' : '<p>Total: ' + escapeClientHtml(totalLabel) + '</p>') +
-      '<button class="client-button" data-action="confirm-booking"' + (expired?" disabled":"") + '>Confirmar agendamento</button>' +
+      '<button type="button" class="client-button primary" data-action="confirm-booking"' + (expired?" disabled":"") + '>Confirmar agendamento</button>' +
       '<button class="text-button" data-action="cancel-hold">Cancelar reserva temporária</button></section>';
   }
   return '<section class="page-content"><button class="text-button" data-action="back-home">‹ Voltar aos salões</button>' +

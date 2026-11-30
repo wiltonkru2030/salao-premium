@@ -1,0 +1,71 @@
+/* Contrato visual final da Área da Cliente. Escopo local: não altera painel ou profissional.
+ * Controles usam tokens da marca, tamanhos de toque, superfícies semânticas e foco acessível.
+ * Importado por último para eliminar diferenças entre módulos antigos e novos.
+ */
+#cliente-app{--client-radius:14px;--client-gap:12px;--client-field-radius:var(--sp-control-radius);--client-touch:var(--sp-control-height)}
+#cliente-app :is(.client-app-shell,.client-panel){min-width:0;line-height:1.55}
+#cliente-app .client-app-shell{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))}
+#cliente-app .client-app-shell .page-content{padding-bottom:32px;min-width:0}
+#cliente-app .app-header{gap:10px;min-height:76px;height:auto;padding-block:12px}
+#cliente-app .compact-brand{margin:0;min-width:0}
+#cliente-app .compact-brand>div{min-width:0}
+#cliente-app .compact-brand strong{overflow-wrap:anywhere}
+#cliente-app :is(.client-button,.slot-option,.text-button,.settings-row,.client-preference-row,.nav-item,.icon-button,.sp-theme-toggle){min-height:var(--client-touch);touch-action:manipulation}
+#cliente-app :is(.client-button,.slot-option){border-radius:var(--client-field-radius);font-weight:600;line-height:1.4;white-space:normal;text-align:center;overflow-wrap:anywhere}
+#cliente-app .client-button{background:var(--color-surface);color:var(--color-text);border-color:var(--sp-line-strong);gap:8px}
+#cliente-app .client-button.primary{background:var(--sp-action);color:var(--sp-on-action);border-color:var(--sp-action)}
+#cliente-app .client-button.primary:not(:disabled):hover{background:var(--sp-action-hover)}
+#cliente-app .client-button:not(.primary):not(:disabled):hover{border-color:var(--color-gold)}
+#cliente-app .text-button{display:inline-flex;align-items:center;gap:6px;color:var(--color-text);text-decoration:underline;text-underline-offset:3px;padding:8px 4px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#cliente-app :is(input,select,textarea):not([type=checkbox],[type=radio],[type=hidden],[type=range],[type=color],[type=file]){width:100%;min-width:0;min-height:46px;padding:11px 12px;border:1px solid var(--sp-line-strong);border-radius:var(--client-field-radius);background:var(--color-surface);color:var(--color-text);font-size:16px;line-height:1.4}
+#cliente-app input::placeholder,#cliente-app textarea::placeholder{color:var(--color-muted);opacity:1}
+#cliente-app .home-search input{padding-left:44px}
+#cliente-app input[readonly]{background:var(--sp-soft);font-variant-numeric:tabular-nums}
+#cliente-app :is(input,select,textarea)[aria-invalid=true]{border-color:var(--color-danger)}
+#cliente-app :is(button,a,summary,input,select,textarea):focus-visible{outline:2px solid var(--color-gold);outline-offset:3px}
+#cliente-app :is(.detail-card,.appointment-card,.service-result-card,.salon-result-card,.profile-card,.location-card,.notification-card,.wallet-card,.booking-confirm-card){min-width:0;max-width:100%;border-radius:var(--client-radius);overflow-wrap:anywhere}
+#cliente-app .detail-card{padding:16px;border:1px solid var(--color-border);background:var(--color-surface)}
+#cliente-app .profile-form{gap:var(--client-gap)}
+#cliente-app .profile-form label{display:grid;gap:6px;font-size:12px;font-weight:600;color:var(--color-muted);min-width:0}
+#cliente-app .profile-form .client-note{margin:0;text-align:left}
+#cliente-app .profile-card>div{min-width:0;overflow-wrap:anywhere}
+#cliente-app .avatar-mark{flex:none}
+#cliente-app .settings-row{gap:var(--client-gap);padding:14px 4px}
+#cliente-app .settings-row>span:first-child{min-width:0;overflow-wrap:anywhere}
+#cliente-app .settings-row>svg{width:18px;height:18px;flex:none;color:var(--color-gold)}
+#cliente-app .appointment-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:stretch}
+#cliente-app .appointment-actions>button{flex:1 1 104px;justify-content:center;text-align:center}
+#cliente-app .appointment-card-heading{flex-wrap:wrap;align-items:center}
+#cliente-app .appointment-card .tag{max-width:100%;white-space:normal;font-weight:600}
+#cliente-app .tag[data-status=confirmed]{color:var(--sp-calendar-confirmed);background:var(--sp-green-soft)}
+#cliente-app .tag[data-status=completed]{color:var(--sp-calendar-completed);background:var(--sp-soft)}
+#cliente-app .tag[data-status=cancelled],#cliente-app .tag[data-status=no_show]{color:var(--sp-calendar-cancelled);background:var(--sp-error-soft)}
+#cliente-app .coupon-input-row{align-items:end;gap:10px;flex-wrap:wrap}
+#cliente-app .coupon-input-row label{flex:1 1 150px}
+#cliente-app .coupon-input-row button{flex:0 1 auto}
+#cliente-app .service-result-heading{flex-wrap:wrap}
+#cliente-app .service-result-heading>div{min-width:0}
+#cliente-app .booking-confirm-card{scroll-margin:18px 0}
+#cliente-app .notification-card.unread{background:var(--color-gold-soft)}
+#cliente-app .registration-exit{width:100%;margin-top:14px}
+#cliente-app .client-panel .client-note summary{cursor:pointer;min-height:44px;display:grid;align-items:center;text-decoration:underline}
+#cliente-app .client-panel .client-note .client-button{margin-top:12px;width:100%}
+#cliente-app .client-alert:not([hidden]){margin:12px 16px;padding:12px 14px}
+#cliente-app .client-alert[hidden]{display:none}
+#cliente-app .client-bottom-nav{box-shadow:var(--shadow-card);grid-template-columns:repeat(4,minmax(0,1fr))}
+#cliente-app .favorite-units>div{flex-wrap:wrap}
+#cliente-app .favorite-units>div>span{min-width:0;flex:1 1 120px}
+#cliente-app .wallet-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+#cliente-app .client-preference-row>span:first-child{min-width:0;overflow-wrap:anywhere}
+#cliente-app .appointment-details summary{display:flex;align-items:center;min-height:44px;cursor:pointer}
+#cliente-app .appointment-details summary::after{content:"";width:8px;height:8px;margin-left:auto;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg)}
+#cliente-app .appointment-details[open] summary::after{transform:rotate(225deg)}
+@media(max-width:420px){
+ #cliente-app .app-header{padding-inline:10px;gap:6px}
+ #cliente-app .compact-brand strong{font-size:10px;letter-spacing:.5px}
+ #cliente-app .compact-brand small{font-size:9px;letter-spacing:.4px}
+ #cliente-app .coupon-input-row button{flex:1 1 100%}
+ #cliente-app .appointment-actions>button{flex:1 1 100%}
+ #cliente-app .favorite-search{flex-wrap:wrap}
+ #cliente-app .favorite-search button{flex:1 1 100%}
+}
