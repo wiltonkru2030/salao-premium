@@ -2,10 +2,16 @@ import {unitRpc,canUseSelectedUnit} from "./unit-context.js";
 /** Regras de apresentação e contrato do atendimento individual. O servidor repete toda autorização. */
 
 /** Determina ações exibidas somente para o profissional e a unidade principal atribuídos. */
-export function attendanceActions(state,appointment){
+export function attendanceActions(state,appointment,groupEnabled=import.meta.env?.VITE_QA_BUILD==='true'){
  if(!appointment||!canUseSelectedUnit(state)||
  appointment.professional_id!==state.professional.id||appointment.branch_id!==(state.explicitBranchEnabled?state.branchId:state.professional.branch_id)||
- appointment.appointment_group_id)return [];
+ (appointment.appointment_group_id&&(!groupEnabled||appointment.booking_source!=='customer')))return [];
+ // O grupo compartilha a comanda com a recepção; o profissional altera somente seu serviço.
+ if(appointment.appointment_group_id){
+  if(!appointment.service_order_id&&['scheduled','confirmed','arrived'].includes(appointment.status))return ['start'];
+  if(appointment.service_order_id&&appointment.status==='in_progress')return ['finish'];
+  return [];
+ }
  if(!appointment.service_order_id&&["scheduled","confirmed","arrived"].includes(appointment.status))return ["start"];
  if(appointment.service_order_id&&appointment.status==="in_progress")return ["order","finish"];
  if(appointment.service_order_id&&appointment.status==="completed")return ["order"];
@@ -17,7 +23,7 @@ export function renderAttendanceActions(state,appointment,enabled){
  if(!enabled)return "";
  const actions=attendanceActions(state,appointment);
  if(!actions.length)return "";
- const labels={start:"Iniciar atendimento",order:"Abrir comanda",finish:"Finalizar atendimento"};
+ const labels={start:appointment.appointment_group_id?"Iniciar meu serviço":"Iniciar atendimento",order:"Abrir comanda",finish:appointment.appointment_group_id?"Finalizar meu serviço":"Finalizar atendimento"};
  return '<div class="professional-card-actions">'+actions.map(action=>'<button type="button" class="btn '+(action==="order"?"secondary":"primary")+'" data-attendance-action="'+action+'" data-appointment-id="'+String(appointment.id).replace(/[^a-zA-Z0-9_-]/g,"")+'">'+labels[action]+'</button>').join("")+'</div>';
 }
 

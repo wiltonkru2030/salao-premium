@@ -38,7 +38,7 @@ export function createAttendanceController({state,supabase,getEpoch,showNotice,l
  async function applyAttendance(control){
   const appointment=findAppointment(control.dataset.appointmentId),operation=control.dataset.attendanceAction;
   if(!attendanceEnabled||state.page!=="Agenda"||pendingEpoch===getEpoch()||!attendanceActions(state,appointment).includes(operation))return;
-  if(operation==="finish"&&!window.confirm("Finalizar o atendimento e encaminhar a comanda ao Caixa?"))return;
+  if(operation==="finish"&&!window.confirm(appointment.appointment_group_id?"Finalizar somente o seu serviço? A comanda segue para o Caixa após a conclusão dos demais.":"Finalizar o atendimento e encaminhar a comanda ao Caixa?"))return;
   const epoch=getEpoch();
   pendingEpoch=epoch;control.disabled=true;
   try{
@@ -47,7 +47,8 @@ export function createAttendanceController({state,supabase,getEpoch,showNotice,l
    const patch={status:saved.status,service_order_id:saved.order_id};
    state.appointments=state.appointments.map(item=>item.id===appointment.id?{...item,...patch}:item);
    if(state.selectedAppointment?.id===appointment.id)state.selectedAppointment={...state.selectedAppointment,...patch};
-   const message=operation==="start"?"Atendimento iniciado. Abra a comanda para registrar outros serviços.":"Atendimento concluído. Comanda encaminhada ao Caixa.";
+   const message=appointment.appointment_group_id?(operation==="start"?"Seu serviço foi iniciado. A comanda do grupo é compartilhada com a recepção.":saved.order_status==="awaiting_payment"?"Seu serviço foi concluído. Grupo encaminhado ao Caixa.":"Seu serviço foi concluído. Aguardando os demais atendimentos."):(operation==="start"?"Atendimento iniciado. Abra a comanda para registrar outros serviços.":"Atendimento concluído. Comanda encaminhada ao Caixa.");
+   onAppointmentChanged();
    try{await loadOrders();if(epoch===getEpoch())showNotice(message);}
    catch(error){if(epoch===getEpoch())showNotice(message+" Atualize Comandas para consultar os itens.");}
   }catch(error){if(epoch===getEpoch())showNotice(error.message);}
