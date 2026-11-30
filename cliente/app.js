@@ -12,7 +12,9 @@ import {startClientSession} from "./services/client-session.js";
 import { getCurrentUser, subscribeToAuthChanges, signInWithGoogle, signInWithPasskey, registerPasskey, signOut } from "./services/authService.js";
 import { supabase } from "./supabase.client.js";
 import { getCurrentPosition } from "./services/geoSalonService.js";
-import { getLocalSettings, saveLocalSettings, getRemoteSettings, saveRemoteSettings, setSettingsAccount } from "./services/settingsService.js";
+import {renderCustomerSettings,renderCustomerPrivacy,PRIVACY_KINDS} from "./ui/customerSettingsView.js";
+import {listPrivacyRequests,requestPrivacy} from "./services/customerPrivacyService.js";
+import { getLocalSettings, saveLocalSettings, getRemoteSettings, saveRemoteSettings, setSettingsAccount,clearTemporaryCache } from "./services/settingsService.js";
 import { listFavorites, addFavorite, removeFavorite } from "./services/favoritesService.js";
 import {createCustomerPush,validNoticeId} from "./services/customer-push.js";
 import { listNotifications, markNotificationRead, markAllNotificationsRead,getMyNotification,countUnreadNotifications,getMyNotifiedCoupon } from "./services/notificationService.js";
@@ -77,6 +79,8 @@ let groupBooking=emptyGroup();
 let pendingGroupRequest=null;
 let favoritesState = { items: [], loading: false, error: "" };
 let walletState={offers:[],history:[],loading:false,error:"",tab:"offers"},walletRevision=0;
+const privacyAvailable=import.meta.env?.VITE_QA_BUILD==="true";
+let privacyState={requests:[],loading:false,error:""},privacyRevision=0;
 let favoriteOrgIds = new Set();
 let notificationsState = { items: [], loading: false, error: "" };
 let unreadCount=null,unreadRevision=0,unreadPending=false,notificationPreferences={};
@@ -113,6 +117,7 @@ function resetAccountState(userId){
   if(groupBookingAvailable&&userId){try{pendingGroupRequest=readGroupRequest(userId);}catch{/* armazenamento bloqueado: nova confirmação exige gravação segura */}}
   favoritesState={items:[],loading:false,error:""}; favoriteOrgIds=new Set();
   walletRevision++;walletState={offers:[],history:[],loading:false,error:"",tab:"offers"};
+  privacyRevision++;privacyState={requests:[],loading:false,error:""};
   notificationsState={items:[],loading:false,error:""};unreadCount=null;unreadRevision++;unreadPending=false;notificationPreferences=getLocalSettings();
   loyaltyState={items:[],loading:false,error:""};loyaltyRequest++;
   couponState={serviceId:null,code:"",preview:null,loading:false,error:""};
@@ -165,6 +170,8 @@ function renderApp() {
   else if (activePage === "profile") {
     page = renderCustomerProfileView({profile: profileState, session: currentSession});
   } else if(activePage==="security")page=renderCustomerSecurityView();
+  else if(activePage==="customer-settings")page=renderCustomerSettings({settings:getLocalSettings(),hasLocation:!!locationCoordinates});
+  else if(activePage==="privacy")page=renderCustomerPrivacy({...privacyState,available:privacyAvailable});
   else if (activePage === "favorites") page = renderFavoritesView(favoritesState);
   else if(activePage==="coupon-wallet")page=renderCouponWallet(walletState);
   else if (activePage === "notifications") page = renderNotificationsView({...notificationsState,pushConfigured:customerPush.configured,pushEnabled:customerPush.enabled(),unreadCount,preferences:notificationPreferences});
@@ -293,6 +300,12 @@ async function loadSalonCatalog(salon) {
 
 /** Carrega favoritos da identidade global sem bloquear a navegação se o módulo estiver em ativação. */
 /** Consulta a carteira sem manter dados da identidade anterior. */
+async function loadPrivacyRequests(){
+ const epoch=sessionEpoch,rev=++privacyRevision,current=()=>isCurrent(epoch)&&rev===privacyRevision;
+ privacyState={requests:[],loading:privacyAvailable,error:""};if(activePage==="privacy")renderApp();if(!privacyAvailable)return;
+ try{const requests=await listPrivacyRequests({client:supabase});if(current())privacyState.requests=requests;}catch(error){if(current())privacyState.error=error.message;}
+ finally{if(current()){privacyState.loading=false;if(activePage==="privacy")renderApp();}}
+}
 async function loadCouponWallet(){
  const epoch=sessionEpoch,rev=++walletRevision,current=()=>isCurrent(epoch)&&rev===walletRevision;
  walletState={...walletState,offers:[],history:[],loading:true,error:""};if(activePage==="coupon-wallet")renderApp();
@@ -419,6 +432,20 @@ async function runAction(action, button = null) {
     else if(action==="retry-customer-registration"){await loadProfile();requireCurrent(epoch);root.innerHTML="";renderApp();}
     else if (action === "passkey") await signInWithPasskey();
     else if(action==="security"){activePage="security";renderApp();}
+    else if(action==="customer-settings"){activePage="customer-settings";renderApp();}
+    else if(action==="privacy"){activePage="privacy";await loadPrivacyRequests();requireCurrent(epoch);}
+    else if(action==="request-customer-privacy"){
+      if(!privacyAvailable||activePage!=="privacy")return;
+      const kind=button?.dataset.kind;if(!Object.hasOwn(PRIVACY_KINDS,kind))return;
+      if(!window.confirm(kind==="deletion"?"Registrar uma solicitação de exclusão em homologação? A conta e os agendamentos não serão excluídos automaticamente.":"Registrar esta solicitação de privacidade?"))return;
+      await requestPrivacy({client:supabase,kind});requireCurrent(epoch);await loadPrivacyRequests();requireCurrent(epoch);setNotice("Solicitação registrada. Consulte o protocolo na lista.","success");
+    }else if(action==="clear-customer-location"){
+      homeSearch.cancel();directoryRequest++;locationCoordinates=null;locationLabel="Ative a localização ou escolha sua cidade";directoryState={items:[],loading:false,error:"",query:""};
+      saveLocalSettings({defaultCity:null,defaultNeighborhood:null});
+      try{const remote=await saveRemoteSettings({client:supabase,patch:{defaultCity:null,defaultNeighborhood:null}});requireCurrent(epoch);if(remote.defaultCity!==null||remote.defaultNeighborhood!==null)throw Error("remote");}
+      catch(error){requireCurrent(epoch);renderApp();throw new Error("Localização limpa neste aparelho. Não foi possível confirmar a remoção da região sincronizada.");}
+      renderApp();setNotice("Localização e região padrão removidas.","success");
+    }else if(action==="clear-customer-cache"){clearTemporaryCache();setNotice("Dados temporários limpos.","success");}
     else if (action === "register-passkey") {
       await registerPasskey();
       requireCurrent(epoch);
@@ -459,7 +486,7 @@ async function runAction(action, button = null) {
       await loadPublicSalons();
       requireCurrent(epoch);
       renderApp();
-      setNotice("Busca próxima atualizada. A localização foi usada somente nesta consulta.", "success");
+      setNotice("Busca próxima atualizada. A localização permanece apenas na memória desta sessão até ser limpa ou você sair.", "success");
     } else if (action === "save-location") {
       homeSearch.cancel();
       const form = root.querySelector("[data-location-form]");

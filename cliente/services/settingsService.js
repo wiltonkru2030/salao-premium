@@ -66,7 +66,7 @@ export function clearTemporaryCache() {
   try {
     for (let index = localStorage.length - 1; index >= 0; index -= 1) {
       const key = localStorage.key(index);
-      if (key?.startsWith("salao-premium:cache:")) localStorage.removeItem(key);
+      if (key?.startsWith("salao-premium:cache:customer:")) localStorage.removeItem(key);
     }
   } catch {
     throw new Error("Não foi possível limpar os dados temporários.");

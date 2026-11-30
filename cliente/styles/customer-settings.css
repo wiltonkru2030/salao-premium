@@ -1,0 +1,2 @@
+/* Configurações e privacidade compartilham tokens, cartões e botões globais. */
+.customer-settings .detail-card{margin-top:16px}.customer-settings h2{font-size:16px;margin:0}.customer-settings p{margin:0;overflow-wrap:anywhere}.customer-settings .settings-row svg{flex:none;width:18px;height:18px}.privacy-request{display:grid;gap:5px;border-top:1px solid var(--color-border);padding:12px 0;overflow-wrap:anywhere}.privacy-request small{color:var(--color-muted)}.customer-settings .settings-row span{min-width:0;text-align:left}
