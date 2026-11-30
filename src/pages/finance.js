@@ -4,6 +4,7 @@
  * mantendo os dois conceitos separados para evitar duplicidade ou falsa leitura de saldo.
  * Todas as consultas são limitadas à organização ativa e continuam protegidas por RLS.
  */
+import {beginPanelRead,commitPanelMarkup} from "../utils/panel-read.js";
 import { supabase } from "../supabase/client.js";
 import { state } from "../state.js";
 import { head, esc } from "../utils.js";
@@ -22,15 +23,16 @@ export function financePage() {
  * O período mensal usa o mês corrente no fuso local do navegador.
  * @returns {Promise<void>} Atualiza a interface com os dados financeiros consultados.
  */
-export async function loadFinancePage() {
+export async function loadFinancePage({silent=false,canCommit=()=>true}={}) {
   const host = document.querySelector("#finance-manager");
   const orgId = state.organization?.id;
   if (!host || !orgId) return;
 
   const branchId=state.branch?.id||null,userId=state.user?.id;
-  const request=String(Number(host.dataset.request||0)+1);host.dataset.request=request;
-  const current=()=>host.isConnected&&state.page==='Financeiro'&&state.organization?.id===orgId&&(state.branch?.id||null)===branchId&&state.user?.id===userId&&host.dataset.request===request;
-  host.textContent="Carregando informações financeiras…";
+  const read=beginPanelRead(host,{silent,canCommit});if(!read)return;
+  const request=String(Number(host.dataset.request||0)+(silent?0:1));if(!silent)host.dataset.request=request;
+  const current=()=>read.current()&&state.page==='Financeiro'&&state.organization?.id===orgId&&(state.branch?.id||null)===branchId&&state.user?.id===userId&&host.dataset.request===request;
+  if(!silent)host.textContent="Carregando informações financeiras…";
   try {
     const now = new Date();
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -43,11 +45,12 @@ export async function loadFinancePage() {
     });
 
     if(!current())return;
-    host.innerHTML=renderFinanceWorkspace({movements,expenses,monthStart,nextMonth});
+    commitPanelMarkup(host,renderFinanceWorkspace({movements,expenses,monthStart,nextMonth}),{silent});
 
   } catch (error) {
     if(!current())return;
+    if(silent)throw error;
     const diagnostic = reportError(error, { context: "Financeiro > carregar indicadores", notify: false });
     host.innerHTML = '<div class="empty-state"><b>Não foi possível carregar o Financeiro.</b><small>Verifique sua conexão e suas permissões. Código ' + esc(diagnostic.id) + '</small></div>';
-  }
+  }finally{read.finish();}
 }

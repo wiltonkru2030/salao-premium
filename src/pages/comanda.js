@@ -1,5 +1,6 @@
 /** Módulo Comanda. Responsabilidade: apresentar comandas, itens, pagamentos e cancelamentos; regras financeiras finais são executadas por RPCs transacionais no Supabase. */
 import { queryComandaDetails } from '../modules/comanda/services/comanda-query.service.js';
+import {beginPanelRead,commitPanelMarkup} from "../utils/panel-read.js";
 import { supabase } from "../supabase/client.js";
 import { state } from "../state.js";
 import { head, esc, toast } from "../utils.js";
@@ -75,14 +76,17 @@ function renderOrderDetails(host,order,data,orgId){
  * @returns {Promise<void>} Renderiza dados; gravações financeiras são executadas por RPC.
  */
 /** Carrega ou atualiza os detalhes da comanda selecionada, respeitando o tenant ativo. */
-export async function loadComandaPage(orderId=null){
+export function isComandaListVisible(){return selectedOrder===null;}
+export async function loadComandaPage(orderId=null,{silent=false,canCommit=()=>true}={}){
  const host=document.querySelector("#comanda-manager");if(!host)return;
- clearAutocomplete();
- const version=++loadVersion,expectedOrg=state.organization?.id,expectedUser=state.user?.id,expectedBranch=state.branch?.id||null;
+ if(silent&&(orderId||selectedOrder))return;
+ const read=beginPanelRead(host,{silent,canCommit});if(!read)return;
+ if(!silent)clearAutocomplete();
+ const version=silent?loadVersion:++loadVersion,expectedOrg=state.organization?.id,expectedUser=state.user?.id,expectedBranch=state.branch?.id||null;
  const key=JSON.stringify([expectedOrg,expectedUser,expectedBranch]);
- if(orderContext!==key){selectedOrder=null;orderContext=key;}
- const isCurrent=()=>host.isConnected&&version===loadVersion&&state.organization?.id===expectedOrg&&state.user?.id===expectedUser&&(state.branch?.id||null)===expectedBranch;
- host.textContent="Carregando comandas…";
+ if(!silent&&orderContext!==key){selectedOrder=null;orderContext=key;}
+ const isCurrent=()=>read.current()&&state.page==="Comanda"&&(!silent||selectedOrder===null)&&version===loadVersion&&state.organization?.id===expectedOrg&&state.user?.id===expectedUser&&(state.branch?.id||null)===expectedBranch;
+ if(!silent)host.textContent="Carregando comandas…";
  try{
   const {orgId}=await tenant();
   if(!isCurrent())return;
@@ -91,7 +95,9 @@ export async function loadComandaPage(orderId=null){
    if(error)throw error;if(!order)throw new Error("Comanda não encontrada.");
    const details=await queryComandaDetails({supabase,order,orgId,canPay:canPay(),canManage:canManage()});if(!isCurrent())return;selectedOrder=order.id;renderOrderDetails(host,order,details,orgId);return;
   }
-  const {data:orders,error}=await supabase.from("service_orders").select("id,order_number,status,total,created_at,customer_id,assigned_professional_id").eq("org_id",orgId).order("created_at",{ascending:false}).limit(200);
+  let listQuery=supabase.from("service_orders").select("id,order_number,status,total,created_at,customer_id,assigned_professional_id").eq("org_id",orgId);
+  if(expectedBranch)listQuery=listQuery.eq("branch_id",expectedBranch);
+  const {data:orders,error}=await listQuery.order("created_at",{ascending:false}).order("id",{ascending:false}).limit(200);
   if(error)throw error;
   const customersIds=[...new Set((orders||[]).map(o=>o.customer_id).filter(Boolean))],professionalIds=[...new Set((orders||[]).map(o=>o.assigned_professional_id).filter(Boolean))];
   const [customers,professionals]=await Promise.all([
@@ -102,7 +108,7 @@ export async function loadComandaPage(orderId=null){
   if(professionals.error)throw new Error("Falha ao carregar profissionais das comandas: "+userErrorMessage(professionals.error));
   if(!isCurrent())return;
   const customerMap=new Map((customers.data||[]).map(c=>[c.id,c.name])),professionalMap=new Map((professionals.data||[]).map(p=>[p.id,p.name]));
-  host.innerHTML='<div class="list-toolbar"><label class="search-box"><span>⌕</span><input id="comanda-search" placeholder="Buscar cliente, profissional ou número"></label><span class="result-count">'+(orders?.length||0)+
+  const html='<div class="list-toolbar"><label class="search-box"><span>⌕</span><input id="comanda-search" placeholder="Buscar cliente, profissional ou número"></label><span class="result-count">'+(orders?.length||0)+
 ' comandas</span></div>'+
 
    '<div class="record-list">'+(orders||[]).map(o=>'<button class="record-card" data-open-comanda="'+esc(o.id)+
@@ -113,6 +119,7 @@ export async function loadComandaPage(orderId=null){
 '</b><small>'+esc(statusLabel(o.status))+
 '</small></span><span class="record-chevron">›</span></button>').join("")+(orders?.length?"":'<div class="empty-state">Nenhuma comanda aberta. A comanda é criada quando o cliente chega e o atendimento começa na Agenda.</div>')+
 '</div>';
+  commitPanelMarkup(host,html,{silent});
   if(host.dataset.bound!=="true"){
    host.dataset.bound="true";
    host.addEventListener("click",async e=>{
@@ -143,5 +150,5 @@ export async function loadComandaPage(orderId=null){
     host.querySelectorAll("[data-open-comanda]").forEach(card=>card.style.display=card.textContent.toLocaleLowerCase("pt-BR").includes(q)?"":"none");
    });
   }
- }catch(error){if(!isCurrent())return;reportError(error,{context:"Comanda > carregar dados"});host.innerHTML='<div class="empty-state">Não foi possível carregar as comandas. Atualize a página e tente novamente.</div>';}
+ }catch(error){if(!isCurrent())return;if(silent)throw error;reportError(error,{context:"Comanda > carregar dados"});host.innerHTML='<div class="empty-state">Não foi possível carregar as comandas. Atualize a página e tente novamente.</div>';}finally{read.finish();}
 }

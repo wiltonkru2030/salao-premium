@@ -2,6 +2,7 @@
  * Caixa operacional — SALÃO PREMIUM.
  * Consulta e opera caixas por organização e filial; abertura/fechamento são RPCs transacionais.
  */
+import {beginPanelRead,commitPanelMarkup} from "../utils/panel-read.js";
 import { supabase } from "../supabase/client.js";
 import { state } from "../state.js";
 import { head, esc, toast } from "../utils.js";
@@ -17,22 +18,22 @@ export function cashPage(){
 }
 
 /** Carrega os dados somente da unidade selecionada e conecta operações autorizadas. */
-export async function loadCashPage(){
+export async function loadCashPage({silent=false,canCommit=()=>true}={}){
  const host=document.querySelector("#cash-manager");
  if(!host||!state.organization?.id)return;
  const orgId=state.organization.id,userId=state.user?.id,globalBranch=state.branch?.id||null;
- const request=String(Number(host.dataset.request||0)+1);host.dataset.request=request;
- const current=()=>host.isConnected&&state.organization?.id===orgId&&state.user?.id===userId&&(state.branch?.id||null)===globalBranch&&host.dataset.request===request;
+ const read=beginPanelRead(host,{silent,canCommit});if(!read)return;
+ const request=String(Number(host.dataset.request||0)+(silent?0:1));if(!silent)host.dataset.request=request;
+ const selectedAtStart=host.dataset.branchId;
+ const current=()=>read.current()&&state.page==="Caixa"&&(!silent||host.dataset.branchId===selectedAtStart)&&state.organization?.id===orgId&&state.user?.id===userId&&(state.branch?.id||null)===globalBranch&&host.dataset.request===request;
  const context=JSON.stringify([orgId,userId,globalBranch]);
- if(host.dataset.context!==context){delete host.dataset.branchId;host.dataset.context=context;}
- host.dataset.loadedOrgId="";
- host.textContent="Carregando movimentações do caixa…";
+ if(!silent){if(host.dataset.context!==context){delete host.dataset.branchId;host.dataset.context=context;}host.dataset.loadedOrgId="";host.textContent="Carregando movimentações do caixa…";}
  try{
   const selectedBranchId=host.dataset.branchId!==undefined?host.dataset.branchId:(state.branch?.id||"");
-  host.dataset.branchId=selectedBranchId;
+  if(!silent)host.dataset.branchId=selectedBranchId;
   const result=await queryCashDashboard({supabase,orgId,selectedBranchId});
   if(!current())return;
-  if(result.invalidBranch){host.dataset.branchId="";return loadCashPage();}
+  if(result.invalidBranch){if(silent)throw new Error("Unidade indisponível.");host.dataset.branchId="";return loadCashPage();}
   const {branches,registers,movements,active,income,expense,net,activeNet,paymentMap,orderMap}=result;
   const history=movements.map(m=>{
    const payment=paymentMap.get(m.id),order=payment?.order||orderMap.get(m.service_order_id);
@@ -51,13 +52,15 @@ export async function loadCashPage(){
   host.dataset.activeRegisterId=active?.id||"";
   host.dataset.loadedOrgId=orgId;
   host.dataset.loadedBranchId=selectedBranchId;
-  host.innerHTML=renderCashDashboard({
+  const html=renderCashDashboard({
    active,activeNet,income,expense,net,movements,history,registers,branches,selectedBranchId,canOperate:["owner","admin","manager","receptionist","finance"].includes(state.membership?.role)
   });
+  commitPanelMarkup(host,html,{silent});
   bindCashEvents({host,state,supabase,toast,reportError,refresh:loadCashPage});
  }catch(error){
   if(!current())return;
+  if(silent)throw error;
   reportError(error,{context:"Caixa > carregar movimentações"});
   host.innerHTML='<div class="empty-state"><b>Não foi possível carregar o Caixa.</b><small>Confira sua permissão e tente novamente.</small></div>';
- }
+ }finally{read.finish();}
 }

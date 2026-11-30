@@ -1,6 +1,11 @@
 /** Painel administrativo: inicializa sessão, tenant e recursos globais; delega os eventos da Agenda ao controlador de domínio. */
 // Usa o alias renderApp para evitar colisão com a importação existente na base main durante o merge.
 import {installVisibleSync} from "./utils/visible-sync.js";
+import {loadCashPage} from "./pages/cash.js";
+import {loadFinancePage} from "./pages/finance.js";
+import {loadComandaPage,isComandaListVisible} from "./pages/comanda.js";
+import {loadCommissionsPage} from "./pages/commissions.js";
+import {panelOperationPending} from "./utils/panel-read.js";
 import {loadAgendaPage,isAgendaLoading} from "./agenda/pages/agenda-page.js";
 import { createPlatformAppearance, togglePlatformTheme } from './components/platform-appearance.js';
 import { state } from './state.js';
@@ -109,5 +114,20 @@ startAuth(async (context,isCurrent)=>{
   window.__SALAO_PREMIUM_BOOTED__=true;
 });
 
-// Atualiza o calendário somente quando a recepção não está editando ou arrastando.
-if(import.meta.env?.VITE_QA_BUILD==="true")installVisibleSync({root:document.querySelector("#app"),getContext:()=>state.user&&state.organization&&state.page==="Agenda"?JSON.stringify([state.user.id,state.organization.id,state.branch?.id,state.page,state.date.getTime(),state.view,state.pro,state.query,state.filter]):null,eligible:()=>!state.drawer&&!state.dragId&&!state.mobileMenu&&!isAgendaLoading()&&!!document.querySelector("#agenda-db-content"),refresh:current=>loadAgendaPage({silent:true,canCommit:current})});
+// Uma única sincronização administrativa. Não consulta detalhes de comanda nem opera o Caixa.
+const syncPages={
+ Agenda:{selector:"#agenda-db-content",ready:()=>!isAgendaLoading(),refresh:options=>loadAgendaPage(options)},
+ Caixa:{selector:"#cash-manager",refresh:options=>loadCashPage(options)},
+ Financeiro:{selector:"#finance-manager",refresh:options=>loadFinancePage(options)},
+ Comanda:{selector:"#comanda-manager",ready:isComandaListVisible,refresh:options=>loadComandaPage(null,options)},
+ Comissões:{selector:"#commissions-manager",refresh:options=>loadCommissionsPage(options)}
+};
+if(import.meta.env?.VITE_QA_BUILD==="true")installVisibleSync({
+ root:document.querySelector("#app"),
+ getContext:()=>state.user&&state.organization&&Object.hasOwn(syncPages,state.page)?JSON.stringify([state.user.id,state.organization.id,state.membership?.role,state.branch?.id,state.page,state.date.getTime(),state.view,state.pro,state.query,state.filter,document.querySelector("#cash-manager")?.dataset.branchId]):null,
+ eligible:()=>{
+  const route=syncPages[state.page],host=route&&document.querySelector(route.selector);
+  return !state.drawer&&!state.dragId&&!state.mobileMenu&&!panelOperationPending(host)&&(route?.ready?.()??true);
+ },
+ refresh:current=>syncPages[state.page].refresh({silent:true,canCommit:current})
+});

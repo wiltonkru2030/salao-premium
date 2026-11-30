@@ -1,5 +1,6 @@
 /** Módulo Comissões. Responsabilidade: consultar comissões, registrar pagamentos autorizados e exibir histórico. */
 import {renderCommissionsView} from "../modules/commissions/commissions.view.js";
+import {beginPanelRead,commitPanelMarkup} from "../utils/panel-read.js";
 import { supabase } from "../supabase/client.js";
 import { state } from "../state.js";
 import { head, esc, toast } from "../utils.js";
@@ -25,16 +26,15 @@ export function commissionsPage(){
 }
 
 /** Carrega regras, lançamentos, pagamentos e referências de Comanda/recebimento da organização ativa; conecta somente ações autorizadas. */
-export async function loadCommissionsPage(){
+export async function loadCommissionsPage({silent=false,canCommit=()=>true}={}){
  const host=document.querySelector("#commissions-manager");
  if(!host||!state.organization?.id)return;
- cleanupSearch?.();cleanupSearch=null;
+ const read=beginPanelRead(host,{silent,canCommit});if(!read)return;
+ if(!silent){cleanupSearch?.();cleanupSearch=null;}
  const context=JSON.stringify([state.organization?.id,state.user?.id,state.membership?.role,state.branch?.id||null]);
- const request=++version;
- const current=()=>host.isConnected&&state.page==='Comissões'&&request===version&&context===JSON.stringify([state.organization?.id,state.user?.id,state.membership?.role,state.branch?.id||null]);
- if(lastContext!==context){selectedProfessionalFilter=null;lastContext=context;}
- host._commissionConfig=null;
- host.textContent="Carregando comissões…";
+ const request=silent?version:++version;
+ const current=()=>read.current()&&state.page==='Comissões'&&request===version&&context===JSON.stringify([state.organization?.id,state.user?.id,state.membership?.role,state.branch?.id||null]);
+ if(!silent){if(lastContext!==context){selectedProfessionalFilter=null;lastContext=context;}host._commissionConfig=null;host.textContent="Carregando comissões…";}
  try{
   const orgId=state.organization.id;
   const isProfessional=state.membership?.role==="professional";
@@ -56,9 +56,12 @@ export async function loadCommissionsPage(){
   const professionalMap=new Map(professionals.map(p=>[p.id,p]));
   const visible=selectedProfessionalFilter?commissions.filter(c=>c.professional_id===selectedProfessionalFilter):commissions;
   // Os handlers são registrados uma vez; mantenha os dados atuais da renderização no host.
-  host._commissionConfig={context,orgId,productSetting,serviceRules,professionalMap,visible};
-  host.innerHTML=renderCommissionsView({visible,professionalMap,commissionOrderMap,commissionItemMap,commissionPaymentMap,payouts,professionals,services,serviceRules,serviceMap,productCommissionEnabled,productCommissionRate,canPay:canPay(),canManageCommissionSettings:canManageCommissionSettings()});
+  const html=renderCommissionsView({visible,professionalMap,commissionOrderMap,commissionItemMap,commissionPaymentMap,payouts,professionals,services,serviceRules,serviceMap,productCommissionEnabled,productCommissionRate,canPay:canPay(),canManageCommissionSettings:canManageCommissionSettings()});
 
+  if(silent&&host._panelMarkup===html)return;
+  cleanupSearch?.();cleanupSearch=null;
+  host._commissionConfig={context,orgId,productSetting,serviceRules,professionalMap,visible};
+  commitPanelMarkup(host,html,{silent});
   const searchInput=host.querySelector("#commission-professional-search");
   if(searchInput){
    cleanupSearch=mountAutocomplete(searchInput,{
@@ -71,8 +74,9 @@ export async function loadCommissionsPage(){
   bindCommissionEvents({host,state,supabase,toast,reportError,canPay,canManageCommissionSettings,money,refresh:loadCommissionsPage,clearFilter:()=>{selectedProfessionalFilter=null;}});
  }catch(error){
   if(!current())return;
+  if(silent)throw error;
   host._commissionConfig=null;
   reportError(error,{context:"Comissões > carregar dados"});
   host.innerHTML='<div class="empty-state"><b>Não foi possível carregar as comissões.</b><small>Atualize a página e tente novamente.</small></div>';
- }
+ }finally{read.finish();}
 }
