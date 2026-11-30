@@ -79,3 +79,5 @@ QA: divulgação manual de cupom por proprietário/admin, até 200 novas destina
 
 ## Página inicial — 30/11/2026
 Saudação por horário do aparelho e primeiro nome, data em português, região explícita (GPS somente após ação), pesquisa pública com debounce de 300 ms e descarte imediato de resultados antigos. Atualização do diretório e resumos sem remontar o campo de pesquisa. Próximo agendamento por RPC autenticada, favoritos existentes e avisos de cupons recentes, com revalidação ao abrir a oferta; não simula promoções disponíveis. Navegação SVG com Início, Agenda, Favoritos e Perfil. Estilos em home.css usam os tokens globais. Sem alteração no banco ou nos cadastros. Testes de componentes e consulta ainda dependem da execução CI.
+
+Teste adicional da Home: fixture visual isolada com dados de teste, três larguras (320, 390 e 1440 px), dois temas, foco durante digitação, debounce, atalhos, navegação SVG e ausência de overflow. Não confundir fixture com teste de OAuth ou consulta real. A consulta do próximo horário possui teste do contrato PostgREST.

@@ -170,7 +170,7 @@ function renderApp() {
     if (pageId === "profile") await loadProfile();
     if (pageId === "appointments") await loadAppointments();
     if (pageId === "home"){void loadHomeOverview();await loadPublicSalons();}
-    if(isCurrent(epoch))renderApp();
+    if(isCurrent(epoch)&&activePage===pageId&&pageId!=="home")renderApp();
   });
   root.querySelector("[data-bottom-nav]").append(navigation);
   applyTheme();

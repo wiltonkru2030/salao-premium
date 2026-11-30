@@ -69,3 +69,11 @@ run().catch(error => {
   process.stderr.write("Falha nos testes de histórico da cliente: " + error.message + "\n");
   process.exitCode = 1;
 });
+
+/** Consulta de próximo atendimento solicita somente um registro da própria conta. */
+const {fetchNextCustomerAppointment}=await import("./appointmentsService.js");
+const nextCalls=[];const nextRow={appointment_id:"next",starts_at:"2026-12-01T12:00:00Z"};
+const nextQuery={gte(...args){nextCalls.push(["gte",...args]);return this;},in(...args){nextCalls.push(["in",...args]);return this;},order(...args){nextCalls.push(["order",...args]);return this;},limit(...args){nextCalls.push(["limit",...args]);return Promise.resolve({data:[nextRow]});}};
+const nextClient={rpc(...args){nextCalls.push(["rpc",...args]);return nextQuery;}};
+assert.deepEqual(await fetchNextCustomerAppointment({client:nextClient,now:new Date("2026-11-30T12:00:00Z")}),nextRow);
+assert.deepEqual(nextCalls,[["rpc","get_my_customer_appointments"],["gte","starts_at","2026-11-30T12:00:00.000Z"],["in","status",["scheduled","confirmed","arrived","in_progress"]],["order","starts_at",{ascending:true}],["order","appointment_id",{ascending:true}],["limit",1]]);
