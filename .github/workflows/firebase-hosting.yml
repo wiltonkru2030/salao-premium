@@ -69,6 +69,9 @@ jobs:
           # Par público validado e exportado pelo preflight (GITHUB_ENV).
           # Notificações internas e preferências têm contratos instalados na onda de produção 20261127214214.
           # Outros contratos continuam desativados até reconciliar o banco e homologar.
+          VITE_PROFESSIONAL_APPOINTMENT_STATUS: 'true'
+          VITE_PROFESSIONAL_RESCHEDULE: 'true'
+          VITE_PROFESSIONAL_BOOKING: 'true'
           VITE_PROFESSIONAL_CUSTOMER_REGISTRATION: 'false'
           VITE_PROFESSIONAL_NOTIFICATIONS: 'true'
           VITE_PROFESSIONAL_PROFILE_PREFERENCES: 'true'

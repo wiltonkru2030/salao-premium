@@ -5,10 +5,14 @@
   "features": {
     "notifications": true,
     "profilePreferences": true,
-    "push": true
+    "push": true,
+    "appointmentStatus": true,
+    "reschedule": true,
+    "booking": true
   },
   "sourceCommit": "3554c36225460c0ae44146753d93c15ae3f5f2cb",
-  "notes": "Publicação expressamente solicitada. UI e correções compatíveis com produção, vitrine e histórico ampliado. Flags operacionais QA permanecem desativadas até migrações coordenadas. Não declara homologação integral.",
+  "notes": "Agenda individual em unidade fixa liberada após testes rollback em produção. Cadastro rápido e atendimento/comanda agrupada ainda exigem contratos adicionais. PIN não liberado.",
   "customerProfileMigration": "20261128221745",
-  "customerReadMigration": "20261130235327"
+  "customerReadMigration": "20261130235327",
+  "agendaMigration": "20261130235901"
 }
