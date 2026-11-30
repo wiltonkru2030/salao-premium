@@ -100,3 +100,14 @@ export async function getPublicSalonCatalog({ client, slug, branchId = null } = 
   if (!Array.isArray(data)) throw new Error("O catálogo retornou um formato inválido.");
   return data;
 }
+
+/** Consulta vitrine explicitamente publicada, inclusive unidade ainda sem catálogo. */
+export async function getPublicSalonProfile({client,slug,branchId}={}){
+ validateClient(client);
+ if(typeof slug!=="string"||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)||typeof branchId!=="string"||!UUID_PATTERN.test(branchId))throw new TypeError("Unidade pública inválida.");
+ const {data,error}=await client.rpc("get_public_salon_profile",{p_slug:slug,p_branch_id:branchId});
+ if(error)throw mapDirectoryError(error);
+ if(data===null)return null;
+ if(!data||typeof data!=="object"||Array.isArray(data)||data.branch_id!==branchId||data.slug!==slug||!UUID_PATTERN.test(data.org_id))throw new Error("A vitrine retornou dados inválidos.");
+ return data;
+}

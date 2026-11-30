@@ -24,3 +24,8 @@ assert.ok(html.includes('data-action="validate-coupon"'));
 assert.ok(html.includes("BLACK20"));
 assert.ok(html.includes("70,00"));
 console.log("Testes do detalhe público do salão: OK");
+
+const {safePublicHttps,renderPublicHours,renderSalonProfileHeader}=await import("./salonProfileView.js");
+assert.equal(safePublicHttps("javascript:alert(1)"),null);assert.equal(safePublicHttps("https://user:pass@example.com"),null);assert.equal(safePublicHttps("https://instagram.com.evil.test/x",{instagram:true}),null);
+assert.match(renderPublicHours([{weekday:2,opens_at:"08:00:00",closes_at:"18:00:00"}]),/Terça-feira/);assert.match(renderPublicHours([]),/não informado/);
+const header=renderSalonProfileHeader({salon:{display_name:"Studio",logo_url:"https://example.invalid/logo.png",cover_image_url:"https://example.invalid/capa.png",public_phone:"(67) 3333-0000",instagram_url:"https://instagram.com/studio",business_hours:[{weekday:2,opens_at:"08:00:00",closes_at:"18:00:00"}]},catalog:[{professional_id:"p",professional_name:"Ana"},{professional_id:"p",professional_name:"Ana"}]});assert.match(header,/salon-cover-image/);assert.match(header,/tel:6733330000/);assert.match(header,/Agendar horário/);assert.equal((header.match(/<strong>Ana<\/strong>/g)||[]).length,1);

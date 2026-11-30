@@ -24,7 +24,7 @@ import {isCustomerRegistrationComplete} from "./customer-profile-utils.js";
 import { renderHomeView,renderHomeDirectory,renderHomeHighlights } from "./ui/homeView.js";
 import {createHomeSearch} from "./ui/homeSearch.js";
 import { renderSalonDetailView } from "./ui/salonDetailView.js";
-import { searchPublicSalons, getPublicSalonCatalog } from "./services/salonDirectoryService.js";
+import { searchPublicSalons, getPublicSalonCatalog,getPublicSalonProfile } from "./services/salonDirectoryService.js";
 import { getCustomerAvailableSlots, createAppointmentHold, confirmAppointmentHold, cancelAppointmentHold } from "./services/appointmentHoldService.js";
 import { renderAppointmentsView } from "./ui/appointmentsView.js";
 import { fetchMyCustomerAppointments,fetchNextCustomerAppointment } from "./services/appointmentsService.js";
@@ -249,14 +249,18 @@ async function loadSalonCatalog(salon) {
     catch { console.warn("Não foi possível cancelar a reserva anterior automaticamente."); }
   }
   if(!current())return;
-  salonDetailState = { salon, catalog: [], loading: true, error: "" };
+  salonDetailState = { salon, profile:null,profileUnavailable:false,catalog: [], loading: true, error: "" };
   slotsState = { serviceId: null, items: [], loading: false, error: "", date: "" };
   couponState = {serviceId:null,code:"",preview:null,loading:false,error:""};
   activePage = "salon-detail";
   renderApp();
   try {
-    const catalog=await getPublicSalonCatalog({ client: supabase, slug: salon.slug, branchId: salon.branch_id });
-    if(current())salonDetailState.catalog=catalog;
+    const args={client:supabase,slug:salon.slug,branchId:salon.branch_id};
+    const [catalog,profile]=await Promise.all([getPublicSalonCatalog(args),getPublicSalonProfile(args).catch(error=>{if(error.code==="CUSTOMER_DIRECTORY_NOT_READY")return undefined;throw error;})]);
+    if(!current())return;
+    if(profile===null)throw new Error("Esta unidade não está mais publicada.");
+    if(profile&& (profile.org_id!==salon.org_id||profile.branch_id!==salon.branch_id))throw new Error("Unidade indisponível.");
+    salonDetailState.catalog=catalog;salonDetailState.profile=profile||null;salonDetailState.profileUnavailable=profile===undefined;
   } catch (error) {
     if(!current())return;
     salonDetailState.error = error?.message || "Não foi possível carregar o catálogo deste salão.";
@@ -533,6 +537,8 @@ async function runAction(action, button = null) {
     } else if (action === "back-home") {
       activePage = "home";
       renderApp();void loadHomeOverview();void loadPublicSalons();
+    } else if(action==="jump-salon-booking"){
+      root.querySelector("[data-salon-services]")?.scrollIntoView({block:"start",behavior:"auto"});
     } else if (action === "validate-coupon") {
       const serviceId=button?.dataset.serviceId;
       const card=serviceId?root.querySelector('[data-service-card="'+CSS.escape(serviceId)+'"]'):null;

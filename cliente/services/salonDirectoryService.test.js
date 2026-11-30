@@ -74,3 +74,10 @@ run().catch(error => {
   process.stderr.write("Falha nos testes do diretório público: " + error.message + "\n");
   process.exitCode = 1;
 });
+
+const {getPublicSalonProfile}=await import("./salonDirectoryService.js");
+const branch="550e8400-e29b-41d4-a716-446655440000",org="550e8400-e29b-41d4-a716-446655440001";
+const profile={branch_id:branch,org_id:org,slug:"studio",business_hours:[]};
+assert.deepEqual(await getPublicSalonProfile({client:{rpc:async(name,args)=>{assert.equal(name,"get_public_salon_profile");assert.deepEqual(args,{p_slug:"studio",p_branch_id:branch});return {data:profile};}},slug:"studio",branchId:branch}),profile);
+assert.equal(await getPublicSalonProfile({client:{rpc:async()=>({data:null})},slug:"studio",branchId:branch}),null);
+await assert.rejects(()=>getPublicSalonProfile({client:{rpc:async()=>({data:{...profile,branch_id:org}})},slug:"studio",branchId:branch}),/inválidos/);

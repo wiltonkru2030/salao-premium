@@ -4,11 +4,12 @@
  * Ecossistema: PWA da cliente SALÃO PREMIUM.
  */
 import { escapeClientHtml } from "./view-utils.js";
+import {renderSalonProfileHeader} from "./salonProfileView.js";
 
 /** Formata preço em reais. */
 function money(value) {
   const amount = Number(value);
-  return Number.isFinite(amount)
+  return value!=null&&value!==""&&Number.isFinite(amount)
     ? new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(amount)
     : "Consulte o salão";
 }
@@ -33,12 +34,12 @@ function localDateValue() {
  * @returns {string} HTML do detalhe do salão.
  */
 export function renderSalonDetailView({
-  salon = null, catalog = [], loading = false, error = "",
+  salon = null, profile=null,profileUnavailable=false,catalog = [], loading = false, error = "",
   slots = {items:[],loading:false,error:""}, hold = null, isFavorite = false, couponState = {serviceId:null,code:"",preview:null,loading:false,error:""}
 } = {}) {
   if (loading) return '<section class="page-content"><div class="empty-state"><span class="spinner"></span><p>Carregando catálogo do salão…</p></div></section>';
   if (error) return '<section class="page-content"><button class="text-button" data-action="back-home">‹ Voltar aos salões</button><div class="empty-state"><h3>Catálogo indisponível</h3><p>' + escapeClientHtml(error) + '</p></div></section>';
-  const first = catalog[0] || salon || {};
+  const first = {...(salon||{}),...(catalog[0]||{}),...(profile||{})};
   const groups = new Map();
   catalog.forEach(row => {
     if (!groups.has(row.service_id)) groups.set(row.service_id, []);
@@ -96,7 +97,7 @@ export function renderSalonDetailView({
     const total = hold.finalAmount === null || hold.finalAmount === undefined
       ? heldService?.price
       : hold.finalAmount;
-    const totalLabel = Number.isFinite(Number(total)) ? money(total) : "Valor conforme catálogo";
+    const totalLabel = total!=null&&Number.isFinite(Number(total)) ? money(total) : "Valor conforme catálogo";
     const expired = !Number.isFinite(Date.parse(hold.expiresAt)) || Date.parse(hold.expiresAt)<=Date.now();
     const appointmentLabel = hold.startsAt ? new Date(hold.startsAt).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}) : "";
     holdContent = '<section class="booking-confirm-card"><h3>' + (expired?"Reserva expirada":"Horário reservado temporariamente") + '</h3>' +
@@ -107,12 +108,9 @@ export function renderSalonDetailView({
       '<button class="text-button" data-action="cancel-hold">Cancelar reserva temporária</button></section>';
   }
   return '<section class="page-content"><button class="text-button" data-action="back-home">‹ Voltar aos salões</button>' +
-    '<div class="page-heading"><span class="eyebrow">VITRINE PUBLICADA</span><h1>' + escapeClientHtml(first.display_name || "Salão") +
-    '</h1><p>' + escapeClientHtml(first.description || "Conheça os serviços desta unidade.") + '</p></div>' +
-    '<div class="location-card"><div><strong>' + escapeClientHtml(first.branch_name || "Unidade") + '</strong><small>' +
-    escapeClientHtml([first.public_address,first.neighborhood,first.city,first.state].filter(Boolean).join(" · ")) + '</small></div><button class="client-button compact" data-action="toggle-favorite" data-org-id="' + escapeClientHtml(first.org_id || salon?.org_id) + '">' +
-    (isFavorite ? 'Remover dos favoritos' : '♡ Favoritar salão') + '</button></div>' +
+    renderSalonProfileHeader({salon:first,catalog,isFavorite,profileUnavailable}) +
+    '<div data-salon-services id="salon-services">' +
     (catalog.length ? '<div class="section-heading"><h2>Serviços e profissionais</h2></div><div class="service-result-list">' + cards + '</div>' :
       '<div class="empty-state">Nenhum serviço está publicado nesta unidade.</div>') +
-    holdContent + '</section>';
+    '</div>'+holdContent + '</section>';
 }
