@@ -5,7 +5,8 @@
  */
 import {nextPlatformTheme,syncPlatformThemeToggle} from "../src/components/platform-appearance.js";
 import {addGroupSelection} from "./utils/group-booking.js";
-import {bookCustomerServiceGroup} from "./services/groupBookingService.js";
+import {bookCustomerServiceGroup,resolveCustomerGroupBooking} from "./services/groupBookingService.js";
+import {readGroupRequest,rememberGroupRequest,forgetGroupRequest} from "./services/groupBookingRecovery.js";
 import {validateBookingSelection,isHoldExpired,prepareAppointmentChange,selectRescheduleStart} from "./utils/booking-rules.js";
 import {startClientSession} from "./services/client-session.js";
 import { getCurrentUser, subscribeToAuthChanges, signInWithGoogle, signInWithPasskey, registerPasskey, signOut } from "./services/authService.js";
@@ -69,6 +70,7 @@ let holdState = null;
 const groupBookingAvailable=import.meta.env?.VITE_QA_BUILD==='true';
 const emptyGroup=()=>({enabled:false,items:[],requestId:null,uncertain:false});
 let groupBooking=emptyGroup();
+let pendingGroupRequest=null;
 let favoritesState = { items: [], loading: false, error: "" };
 let favoriteOrgIds = new Set();
 let notificationsState = { items: [], loading: false, error: "" };
@@ -102,7 +104,9 @@ function resetAccountState(userId){
   directoryState={items:[],loading:false,error:"",query:""};
   salonDetailState={salon:null,catalog:[],loading:false,error:""};
   slotsState={serviceId:null,items:[],loading:false,error:"",date:"",professionalId:null};
-  holdState=null;groupBooking=emptyGroup(); favoritesState={items:[],loading:false,error:""}; favoriteOrgIds=new Set();
+  holdState=null;groupBooking=emptyGroup();pendingGroupRequest=null;
+  if(groupBookingAvailable&&userId){try{pendingGroupRequest=readGroupRequest(userId);}catch{/* armazenamento bloqueado: nova confirmação exige gravação segura */}}
+  favoritesState={items:[],loading:false,error:""}; favoriteOrgIds=new Set();
   notificationsState={items:[],loading:false,error:""};unreadCount=null;unreadRevision++;unreadPending=false;notificationPreferences=getLocalSettings();
   loyaltyState={items:[],loading:false,error:""};loyaltyRequest++;
   couponState={serviceId:null,code:"",preview:null,loading:false,error:""};
@@ -163,6 +167,8 @@ function renderApp() {
   else {const settings=getLocalSettings();page=renderHomeView({locationLabel,salons:directoryState.items,loading:directoryState.loading,error:directoryState.error,query:directoryState.query,fullName:profileState?.fullName,nearby:!!locationCoordinates,city:settings.defaultCity||"",neighborhood:settings.defaultNeighborhood||"",highlights:homeHighlights()});}
 
   if(groupBooking.uncertain&&activePage==="appointments")page='<section class="page-content"><div class="detail-card profile-form"><strong>Confirmação de serviços pendente</strong><p>Confira seus agendamentos. Você pode voltar à seleção para repetir a mesma solicitação sem duplicar os atendimentos.</p><button type="button" class="client-button" data-action="resume-group-booking">Voltar à seleção pendente</button></div></section>'+page;
+  if(pendingGroupRequest&&activePage==="appointments")page='<section class="page-content"><div class="detail-card profile-form"><strong>Verificar solicitação de vários serviços</strong><p>Consulte a confirmação anterior. Se não foi concluída, encerre somente a solicitação pendente; agendamentos já confirmados não serão cancelados.</p><button type="button" class="client-button primary" data-action="check-group-request">Verificar confirmação</button><button type="button" class="client-button" data-action="abandon-group-request">Encerrar solicitação pendente</button></div></section>'+page;
+  if(pendingGroupRequest&&activePage==="home")page='<section class="page-content"><div class="detail-card profile-form"><strong>Existe uma confirmação a verificar</strong><button type="button" class="client-button" data-action="home-appointments">Conferir na agenda</button></div></section>'+page;
   root.innerHTML=renderClientShell(page,unreadCount);
 
   const navigation = renderBottomNavigation(activePage, async pageId => {
@@ -388,7 +394,7 @@ async function openCustomerNotice(id){
 }
 async function runAction(action, button = null) {
   if (busy) return;
-  if(groupBooking.uncertain&&!["confirm-group-booking","toggle-platform-theme","home-appointments","resume-group-booking","reload-appointments","sign-out","lock-customer-access"].includes(action)){setNotice("Confirme novamente a seleção pendente antes de sair da vitrine.","error");return;}
+  if(groupBooking.uncertain&&!["check-group-request","abandon-group-request","confirm-group-booking","toggle-platform-theme","home-appointments","resume-group-booking","reload-appointments","sign-out","lock-customer-access"].includes(action)){setNotice("Confirme novamente a seleção pendente antes de sair da vitrine.","error");return;}
   if(action==="retry-customer-session"){await clientSession.retry();return;}
   if(!currentUserId&&!["google","passkey","create-customer-account"].includes(action))return;
   const epoch=sessionEpoch,userId=currentUserId;
@@ -594,7 +600,17 @@ async function runAction(action, button = null) {
       }
     } else if(action==="resume-group-booking"){
       if(groupBooking.uncertain&&salonDetailState.salon){activePage="salon-detail";renderApp();root.querySelector("[data-group-summary]")?.scrollIntoView({block:"start"});}
+    } else if(action==="check-group-request"||action==="abandon-group-request"){
+      if(!pendingGroupRequest)return;
+      const abandon=action==="abandon-group-request",requestId=pendingGroupRequest;
+      if(abandon&&!window.confirm("Encerrar esta solicitação caso ainda não esteja confirmada? Se já foi agendada, os serviços serão mantidos."))return;
+      const result=await resolveCustomerGroupBooking({client:supabase,requestId,abandon});requireCurrent(epoch);
+      if(result.status==="not_found"){setNotice("A confirmação ainda não foi encontrada. Você pode verificar novamente ou encerrar a solicitação pendente.");return;}
+      try{forgetGroupRequest(userId,requestId);}catch{/* resultado confirmado; eventual marcador será consultado novamente */}
+      pendingGroupRequest=null;groupBooking=emptyGroup();activePage="appointments";await loadAppointments();requireCurrent(epoch);renderApp();
+      setNotice(result.status==="confirmed"?"A solicitação foi confirmada. Confira os serviços na agenda.":"Solicitação pendente encerrada. Você pode escolher novos horários.","success");
     } else if(action==="toggle-group-booking"){
+      if(pendingGroupRequest){activePage="appointments";await loadAppointments();requireCurrent(epoch);renderApp();setNotice("Confira a solicitação anterior antes de iniciar outra.");return;}
       if(!groupBookingAvailable||holdState||groupBooking.uncertain)return;
       if(groupBooking.enabled&&groupBooking.items.length&&!window.confirm("Limpar a seleção de serviços? Nenhum horário foi reservado."))return;
       groupBooking={...emptyGroup(),enabled:!groupBooking.enabled};renderApp();
@@ -616,11 +632,15 @@ async function runAction(action, button = null) {
     } else if(action==="confirm-group-booking"){
       if(!groupBookingAvailable||!groupBooking.enabled||groupBooking.items.length<2||holdState||!salonDetailState.salon)return;
       if(!groupBooking.requestId)groupBooking.requestId=crypto.randomUUID();
+      rememberGroupRequest(userId,groupBooking.requestId);pendingGroupRequest=groupBooking.requestId;
+      const requestId=groupBooking.requestId;
       try{
         await bookCustomerServiceGroup({client:supabase,orgId:salonDetailState.salon.org_id,branchId:salonDetailState.salon.branch_id,requestId:groupBooking.requestId,items:groupBooking.items});
-        requireCurrent(epoch);groupBooking=emptyGroup();activePage="appointments";await loadAppointments();requireCurrent(epoch);renderApp();setNotice("Todos os serviços foram agendados com sucesso.","success");
-      }catch(error){if(isCurrent(epoch))groupBooking.uncertain=!!error.uncertain;throw error;}
+        requireCurrent(epoch);
+      }catch(error){if(isCurrent(epoch)){groupBooking.uncertain=!!error.uncertain;if(!error.uncertain){try{forgetGroupRequest(userId,requestId);}catch{}pendingGroupRequest=null;groupBooking.requestId=null;}}throw error;}
+      try{forgetGroupRequest(userId,requestId);}catch{}pendingGroupRequest=null;groupBooking=emptyGroup();activePage="appointments";await loadAppointments();requireCurrent(epoch);renderApp();setNotice("Todos os serviços foram agendados com sucesso.","success");
     } else if (action === "create-hold") {
+      if(pendingGroupRequest)throw new Error("Confira a solicitação anterior na agenda antes de marcar outro horário.");
       if(groupBooking.enabled)throw new Error("Conclua ou limpe a seleção de múltiplos serviços.");
       const rawIndex=button?.dataset.slotIndex;
       const index=rawIndex==null||rawIndex.trim()===""?NaN:Number(rawIndex);
@@ -753,6 +773,7 @@ root.addEventListener("input",event=>{if(activePage==="home"&&currentUserId&&eve
 const clientSession=startClientSession({subscribeToAuthChanges,getCurrentUser,signOut,getUserId:()=>currentUserId,setSession:session=>{currentSession=session;},resetAccountState,getEpoch:()=>sessionEpoch,isCurrent,requireCurrent,renderLogin,renderRetry:message=>{root.innerHTML=renderCustomerSessionRetryView(message);},renderLoading:()=>{root.innerHTML='<main class="page-content"><div class="empty-state"><span class="spinner"></span><p>Verificando sua conta…</p></div></main>';},loadProfile,loadPublicSalons,loadFavorites,renderApp,afterReady:async()=>{
  const epoch=sessionEpoch;
  if(!isCustomerRegistrationComplete(profileState))return;
+ if(pendingGroupRequest){activePage="appointments";await loadAppointments();requireCurrent(epoch);renderApp();}
  void refreshUnread({force:true});void loadHomeOverview();
  void customerPush.restore(currentUserId,()=>isCurrent(epoch)).catch(()=>{});
  const url=new URL(location.href),id=url.searchParams.get("notification");

@@ -11,3 +11,11 @@ export async function bookCustomerServiceGroup({client,orgId,branchId,requestId,
  if(!data||!UUID.test(data.group_id)||!Array.isArray(data.appointment_ids)||data.appointment_ids.length!==items.length||!data.appointment_ids.every(id=>UUID.test(id))||!Number.isFinite(Number(data.total)))throw uncertain();
  return data;
 }
+
+/** A consulta não cria atendimentos. Encerrar a chave impede confirmação atrasada. */
+export async function resolveCustomerGroupBooking({client,requestId,abandon=false}={}){
+ if(!client?.rpc||!UUID.test(requestId||"")||typeof abandon!=="boolean")throw new TypeError("Solicitação inválida.");
+ const {data,error}=await client.rpc("resolve_customer_group_booking",{p_request_id:requestId,p_abandon:abandon});
+ if(error||!["confirmed","not_found","abandoned"].includes(data?.status)||data.status==="confirmed"&&!UUID.test(data.booking?.group_id||""))throw new Error("Não foi possível conferir a confirmação. Tente novamente.");
+ return data;
+}
