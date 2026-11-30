@@ -425,7 +425,7 @@ async function runAction(action, button = null) {
   if (busy) return;
   if(groupBooking.uncertain&&!["appointment-history-tab","apply-appointment-filters","clear-appointment-filters","show-all-appointments","check-group-request","abandon-group-request","confirm-group-booking","toggle-platform-theme","home-appointments","resume-group-booking","reload-appointments","sign-out","lock-customer-access"].includes(action)){setNotice("Confirme novamente a seleção pendente antes de sair da vitrine.","error");return;}
   if(action==="retry-customer-session"){await clientSession.retry();return;}
-  if(!sessionVerified&&currentUserId)return;
+  if(!sessionVerified&&currentUserId&&action!=="sign-out")return;
   if(!currentUserId&&!["google","passkey","create-customer-account"].includes(action))return;
   const epoch=sessionEpoch,userId=currentUserId;
   busy = true;

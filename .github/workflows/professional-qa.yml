@@ -11,6 +11,7 @@ on:
       - 'supabase/**'
       - 'tests/integration/professional-auth-qa.mjs'
       - 'tests/integration/professional-hosting-smoke.mjs'
+      - 'tests/integration/customer-hosting-browser.mjs'
       - 'firebase.json'
       - '.firebaserc'
       - '.github/workflows/professional-qa.yml'
@@ -62,6 +63,7 @@ jobs:
           grep -r -q 'eaiutjqvyesboldcznyr.supabase.co' dist/assets
           test -f dist/professional/index.html
           test -f dist/professional/sw.js
+          test -f dist/cliente/index.html
           test -f dist/cliente/sw.js
           test -f dist/professional/manifest.webmanifest
           grep -r -q '357526985236' dist/assets
@@ -132,6 +134,16 @@ jobs:
         env:
           QA_PREVIEW_URL: ${{ steps.deploy.outputs.details_url }}
         run: node tests/integration/professional-hosting-smoke.mjs
+      - name: Instalar navegador para verificar login publicado
+        if: steps.hosting-credential.outputs.available == 'true'
+        run: |
+          npm install --no-save --package-lock=false playwright@1.55.0
+          npx playwright install --with-deps chromium
+      - name: Abrir o App Cliente no Firebase
+        if: steps.hosting-credential.outputs.available == 'true'
+        env:
+          QA_PREVIEW_URL: ${{ steps.deploy.outputs.details_url }}
+        run: node tests/integration/customer-hosting-browser.mjs
       - name: Credencial necessária para publicação manual
         if: steps.hosting-credential.outputs.available == 'false' && github.event_name == 'workflow_dispatch'
         run: exit 1

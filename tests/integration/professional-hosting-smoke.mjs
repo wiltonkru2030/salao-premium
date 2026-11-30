@@ -56,3 +56,20 @@ for(const [name,mime] of [["notification-icon.webp","image/webp"],["notification
 const link=new URL("/professional/",origin).href;
 console.log("QA_PREVIEW_VERIFIED="+link);
 if(process.env.GITHUB_STEP_SUMMARY)appendFileSync(process.env.GITHUB_STEP_SUMMARY,"App Profissional QA publicado e assets verificados: "+link+"\n");
+
+// A página da cliente é uma entrada independente; não aceitar fallback do painel.
+const customer=await get("/cliente/");
+assert.match(customer.headers.get("cache-control")||"",/no-store/);
+const customerHtml=await customer.text();
+assert.equal(customerHtml,readFileSync("dist/cliente/index.html","utf8"),"Entrada cliente não corresponde ao pacote");
+const customerScript=customerHtml.match(/<script\b[^>]*\bsrc=["']([^"']+\.js)["']/i)?.[1];
+assert.ok(customerScript,"JS cliente ausente");
+const customerAsset=new URL(customerScript,new URL("/cliente/",origin));
+assert.equal(customerAsset.origin,origin.origin);
+const response=await get(customerAsset.pathname);
+assert.match(response.headers.get("content-type")||"",/(?:javascript|ecmascript)/i);
+assert.deepEqual(Buffer.from(await response.arrayBuffer()),readFileSync("dist"+customerAsset.pathname));
+const customerWorker=await get("/cliente/sw.js");
+assert.match(customerWorker.headers.get("content-type")||"",/(?:javascript|ecmascript)/i);
+assert.deepEqual(Buffer.from(await customerWorker.arrayBuffer()),readFileSync("dist/cliente/sw.js"));
+console.log("CUSTOMER_ASSETS_VERIFIED="+new URL("/cliente/",origin).href);
