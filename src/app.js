@@ -1,5 +1,7 @@
 /** Painel administrativo: inicializa sessão, tenant e recursos globais; delega os eventos da Agenda ao controlador de domínio. */
 // Usa o alias renderApp para evitar colisão com a importação existente na base main durante o merge.
+import {installVisibleSync} from "./utils/visible-sync.js";
+import {loadAgendaPage,isAgendaLoading} from "./agenda/pages/agenda-page.js";
 import { createPlatformAppearance, togglePlatformTheme } from './components/platform-appearance.js';
 import { state } from './state.js';
 import { installGlobalMasks } from './utils/input-masks.js';
@@ -106,3 +108,6 @@ startAuth(async (context,isCurrent)=>{
   // A tela inicial foi montada; erros posteriores pertencem ao tratamento global da aplicação.
   window.__SALAO_PREMIUM_BOOTED__=true;
 });
+
+// Atualiza o calendário somente quando a recepção não está editando ou arrastando.
+if(import.meta.env?.VITE_QA_BUILD==="true")installVisibleSync({root:document.querySelector("#app"),getContext:()=>state.user&&state.organization&&state.page==="Agenda"?JSON.stringify([state.user.id,state.organization.id,state.branch?.id,state.page,state.date.getTime(),state.view,state.pro,state.query,state.filter]):null,eligible:()=>!state.drawer&&!state.dragId&&!state.mobileMenu&&!isAgendaLoading()&&!!document.querySelector("#agenda-db-content"),refresh:current=>loadAgendaPage({silent:true,canCommit:current})});

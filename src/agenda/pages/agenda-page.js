@@ -18,7 +18,8 @@ import { renderAgendaFilters } from '../components/agenda-filters.js';
 import { dateKey, startOfWeek, addDays } from '../utils/date.utils.js';
 
 export { dateKey };
-let loadVersion=0;
+let loadVersion=0,foregroundVersion=null;
+export const isAgendaLoading=()=>foregroundVersion!==null;
 
 // Adapta os estados do banco aos rótulos exibidos no calendário.
 function dbStatus(value) {
@@ -94,20 +95,21 @@ export function agenda() {
  * Carrega a Agenda da organização ativa dentro do intervalo visível.
  * @returns {Promise<void>} Consulta somente; ações de gravação são orquestradas pelo app e banco.
  */
-export async function loadAgendaPage() {
+export async function loadAgendaPage({silent=false,canCommit=()=>true}={}) {
+  if(silent&&isAgendaLoading())return;
   if(!state.user||!state.organization?.id)return;
   const host=document.querySelector('#agenda-db-content');
   if(!host)return;
   const orgId=state.organization.id,userId=state.user.id,branchId=state.branch?.id||null;
-  const version=++loadVersion;
+  const version=++loadVersion;if(!silent)foregroundVersion=version;
   const requestedDate=dateKey(state.date),requestedView=state.view;
   // Impede que uma resposta antiga substitua outra data, visualização ou página.
-  const isCurrent=()=>host.isConnected&&state.page==='Agenda'&&version===loadVersion&&state.organization?.id===orgId&&state.user?.id===userId&&(state.branch?.id||null)===branchId&&dateKey(state.date)===requestedDate&&state.view===requestedView;
+  const isCurrent=()=>canCommit()&&host.isConnected&&state.page==='Agenda'&&version===loadVersion&&state.organization?.id===orgId&&state.user?.id===userId&&(state.branch?.id||null)===branchId&&dateKey(state.date)===requestedDate&&state.view===requestedView;
   // Painel independente: não bloqueia o calendário nem recarrega a página.
-  void mountAgendaOffers({client:supabase,state,onBooked:loadAgendaPage})
+  if(!silent){void mountAgendaOffers({client:supabase,state,onBooked:loadAgendaPage})
     .catch(error=>reportError(error,{context:"Agenda > módulos complementares",notify:false}));
   state.agendaProfessionals=[];state.agendaAppointments=[];state.dbBlockedTimes=[];
-  host.innerHTML='<div class="empty-state">Carregando agenda…</div>';
+  host.innerHTML='<div class="empty-state">Carregando agenda…</div>';}
   try{
     let start,end;
     if(state.view==='Dia'){
@@ -122,18 +124,22 @@ export async function loadAgendaPage() {
     }
     const {professionals:dbProfessionals,appointments:appointmentRows,blocks}=await fetchAgendaCalendar({client:supabase,orgId,branchId,start,end});
     if(!isCurrent())return;
-    state.agendaProfessionals=dbProfessionals.map(p=>[initials(p.name||'?'),p.name,'Profissional',p.id]);
-    if(!state.agendaProfessionals.length){state.agendaAppointments=[];state.dbBlockedTimes=[];buildContent();return;}
+    const professionals=dbProfessionals.map(p=>[initials(p.name||'?'),p.name,'Profissional',p.id]);
     const indexById=new Map(dbProfessionals.map((p,i)=>[p.id,i]));
-    state.agendaAppointments=(appointmentRows||[]).filter(a=>indexById.has(a.professional_id)).map(a=>toCalendarAppointment(a,indexById.get(a.professional_id)));
-    state.dbBlockedTimes=expandCalendarBlocks(blocks,dbProfessionals,start,end);
+    const appointments=(appointmentRows||[]).filter(a=>indexById.has(a.professional_id)).map(a=>toCalendarAppointment(a,indexById.get(a.professional_id)));
+    const blocked=expandCalendarBlocks(blocks,dbProfessionals,start,end);
+    if(silent&&JSON.stringify([professionals,appointments,blocked])===JSON.stringify([state.agendaProfessionals,state.agendaAppointments,state.dbBlockedTimes]))return;
+    const selectedId=state.agendaProfessionals?.[state.pro]?.[3];
+    state.agendaProfessionals=professionals;state.agendaAppointments=appointments;state.dbBlockedTimes=blocked;
+    if(silent&&selectedId)state.pro=Math.max(0,professionals.findIndex(p=>p[3]===selectedId));
     buildContent();
   }catch(error){
     if(!isCurrent())return;
+    if(silent)throw error;
     const diagnostic=reportError(error,{context:"Agenda > carregar calendário",notify:false});
     host.innerHTML='<div class="empty-state"><b>Não foi possível carregar a agenda.</b><small>Verifique sua conexão e suas permissões. Código '+diagnostic.id+
 '</small></div>';
-  }
+  }finally{if(foregroundVersion===version)foregroundVersion=null;}
 }
 /**
  * Atualiza somente o conteúdo visual da agenda usando o estado já carregado.

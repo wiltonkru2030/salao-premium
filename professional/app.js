@@ -1,4 +1,7 @@
 /** App Profissional (PWA): autenticação, sessão individual, Agenda, Comandas, Comissões e configurações do próprio perfil. */
+import {installVisibleSync} from "../src/utils/visible-sync.js";
+import {fetchProfessionalOrders} from "./orders.service.js";
+import {fetchProfessionalCommissions} from "./commissions.service.js";
 import {createProfessionalState,resetProfessionalState} from "./workspace-state.js";
 import {createProfessionalPush} from "./push.service.js";
 import {canUseSelectedUnit} from "./unit-context.js";
@@ -76,7 +79,7 @@ const {loadNotifications,readNotifications}=createNotificationsController({state
 }});
 const {loadProfilePreferences,submitProfilePreferences}=createProfileController({state,supabase,getEpoch:()=>sessionEpoch,render,showNotice,profilePreferencesEnabled});
 const {loadOrders,loadCommissions,chooseOrder}=createFinancialController({state,supabase,getEpoch:()=>sessionEpoch,render,reportError});
-const {applyAppointmentStatus,applyAttendance,openAttendanceOrder,applyAppointmentReschedule,applyNewAppointment}=createAttendanceController({state,supabase,getEpoch:()=>sessionEpoch,showNotice,loadAppointments,loadOrders,chooseOrder,appointmentStatusActions,appointmentStatusEnabled,attendanceEnabled,rescheduleEnabled,bookingEnabled,unitBookingEnabled,customerRegistrationEnabled,onAppointmentChanged:()=>void loadNotifications()});
+const {applyAppointmentStatus,applyAttendance,openAttendanceOrder,applyAppointmentReschedule,applyNewAppointment,isAttendancePending}=createAttendanceController({state,supabase,getEpoch:()=>sessionEpoch,showNotice,loadAppointments,loadOrders,chooseOrder,appointmentStatusActions,appointmentStatusEnabled,attendanceEnabled,rescheduleEnabled,bookingEnabled,unitBookingEnabled,customerRegistrationEnabled,onAppointmentChanged:()=>void loadNotifications()});
 /** Atualiza central enquanto visível, mesmo se o navegador não mostrar o push do sistema. */
 let foregroundNoticeTimer=null;
 function showForegroundNotice(items){
@@ -367,3 +370,18 @@ root.addEventListener("submit",async event=>{
 });
 
 session.start();
+
+/** Consultas de leitura da página atual, sem limpar listas nem remarcar formulários. */
+if(import.meta.env?.VITE_QA_BUILD==="true")installVisibleSync({root,getContext:()=>state.user&&state.orgId&&state.role==="professional"?JSON.stringify([sessionEpoch,state.orgId,state.branchId,state.page,state.month.getTime(),state.selectedDate.getTime()]):null,eligible:()=>!serviceLock.active&&!isAttendancePending()&&!state.selectedAppointment&&!state.selectedOrder&&!state.selectedPayout&&!root.querySelector(".app-shell.is-menu-open")&&((state.page==="Agenda"&&state.agendaStatus==="ready")||(state.page==="Comandas"&&state.ordersStatus==="ready")||(state.page==="Comissões"&&state.commissionStatus==="ready")),refresh:async current=>{
+ const page=state.page,context={client:supabase,organizationId:state.orgId};
+ if(page==="Agenda"){
+  const rows=await fetchProfessionalAppointments({...context,month:state.month,branchId:state.branchId,timezone:salonTimezone(state.organization?.timezone),professionalId:state.scope==="self"?state.professional?.id:null});
+  if(current()&&JSON.stringify(rows)!==JSON.stringify(state.appointments)){state.appointments=rows;render();}
+ }else if(page==="Comandas"){
+  const rows=await fetchProfessionalOrders({...context,branchId:state.branchId});
+  if(current()&&JSON.stringify(rows)!==JSON.stringify(state.orders)){state.orders=rows;render();}
+ }else if(page==="Comissões"){
+  const result=await fetchProfessionalCommissions({...context,professionalId:state.professional?.id});
+  if(current()&&JSON.stringify(result)!==JSON.stringify({commissions:state.commissions,payouts:state.commissionPayouts})){state.commissions=result.commissions;state.commissionPayouts=result.payouts;render();}
+ }
+}});

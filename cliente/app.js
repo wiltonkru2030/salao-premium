@@ -3,6 +3,7 @@
  * Responsabilidade: controlar sessão, navegação, ações e estados globais simples.
  * Cada tela, serviço, componente e estilo fica em arquivo próprio.
  */
+import {installVisibleSync} from "../src/utils/visible-sync.js";
 import {nextPlatformTheme,syncPlatformThemeToggle} from "../src/components/platform-appearance.js";
 import {addGroupSelection} from "./utils/group-booking.js";
 import {bookCustomerServiceGroup,resolveCustomerGroupBooking} from "./services/groupBookingService.js";
@@ -56,6 +57,7 @@ const darkScheme = matchMedia("(prefers-color-scheme: dark)");
 darkScheme.addEventListener("change", applyTheme);
 applyTheme();
 let currentSession = null;
+let sessionVerified=false;
 let lockNotice="";
 let activePage = "home";
 let busy = false;
@@ -101,7 +103,7 @@ function resetAccountState(userId){
   if(currentUserId!==userId)customerPush.detach();
   focusedAppointment=null;notifiedCoupon=null;
   homeSearch.cancel();homeRevision++;homeOverview={};
-  sessionEpoch++; directoryRequest++; catalogRequest++;
+  sessionVerified=false;sessionEpoch++; directoryRequest++; catalogRequest++;
   currentUserId=userId; setSettingsAccount(userId);
   applyTheme();
   activePage="home"; busy=false; profileState=null; identityLinkRequests=[];identityLinkCode=null;
@@ -156,7 +158,7 @@ function applyTheme() {
 
 /** Monta a página ativa e a navegação inferior sem recarregar o documento. */
 function renderApp() {
-  if (!currentSession || !currentUserId) return;
+  if (!sessionVerified || !currentSession || !currentUserId) return;
   if(!isCustomerRegistrationComplete(profileState)){
     activePage="registration";
     // Consultas de diretório em paralelo não sobrescrevem formulário já preenchido.
@@ -423,6 +425,7 @@ async function runAction(action, button = null) {
   if (busy) return;
   if(groupBooking.uncertain&&!["appointment-history-tab","apply-appointment-filters","clear-appointment-filters","show-all-appointments","check-group-request","abandon-group-request","confirm-group-booking","toggle-platform-theme","home-appointments","resume-group-booking","reload-appointments","sign-out","lock-customer-access"].includes(action)){setNotice("Confirme novamente a seleção pendente antes de sair da vitrine.","error");return;}
   if(action==="retry-customer-session"){await clientSession.retry();return;}
+  if(!sessionVerified&&currentUserId)return;
   if(!currentUserId&&!["google","passkey","create-customer-account"].includes(action))return;
   const epoch=sessionEpoch,userId=currentUserId;
   busy = true;
@@ -819,7 +822,7 @@ async function runAction(action, button = null) {
 bindClientEvents(root,runAction);
 root.addEventListener("input",event=>{if(activePage==="home"&&currentUserId&&event.target.matches("[data-salon-search] input[name=query]"))homeSearch.input(event.target.value);});
 
-const clientSession=startClientSession({subscribeToAuthChanges,getCurrentUser,signOut,getUserId:()=>currentUserId,setSession:session=>{currentSession=session;},resetAccountState,getEpoch:()=>sessionEpoch,isCurrent,requireCurrent,renderLogin,renderRetry:message=>{root.innerHTML=renderCustomerSessionRetryView(message);},renderLoading:()=>{root.innerHTML='<main class="page-content"><div class="empty-state"><span class="spinner"></span><p>Verificando sua conta…</p></div></main>';},loadProfile,loadPublicSalons,loadFavorites,renderApp,afterReady:async()=>{
+const clientSession=startClientSession({subscribeToAuthChanges,getCurrentUser,signOut,getUserId:()=>currentUserId,setVerified:value=>{sessionVerified=value;},setSession:session=>{currentSession=session;},resetAccountState,getEpoch:()=>sessionEpoch,isCurrent,requireCurrent,renderLogin,renderRetry:message=>{root.innerHTML=renderCustomerSessionRetryView(message);},renderLoading:()=>{root.innerHTML='<main class="page-content"><div class="empty-state"><span class="spinner"></span><p>Verificando sua conta…</p></div></main>';},loadProfile,loadPublicSalons,loadFavorites,renderApp,afterReady:async()=>{
  const epoch=sessionEpoch;
  if(!isCustomerRegistrationComplete(profileState))return;
  if(pendingGroupRequest){activePage="appointments";await loadAppointments();requireCurrent(epoch);renderApp();}
@@ -831,6 +834,24 @@ const clientSession=startClientSession({subscribeToAuthChanges,getCurrentUser,si
 
 
 /** Consulta periódica apenas com sessão completa e página visível; não interrompe ações. */
-function refreshVisibleNotifications(){if(document.hidden||busy||!currentUserId||!isCustomerRegistrationComplete(profileState))return;if(activePage==="notifications")void loadNotifications({silent:true});else void refreshUnread();}
+function refreshVisibleNotifications(){if(document.hidden||busy||!sessionVerified||!currentUserId||!isCustomerRegistrationComplete(profileState))return;if(activePage==="notifications")void loadNotifications({silent:true});else void refreshUnread();}
 setInterval(refreshVisibleNotifications,30000);
 document.addEventListener("visibilitychange",refreshVisibleNotifications);
+
+/** Atualiza apenas páginas de leitura; não interrompe seleção de horários, HOLD ou filtros editados. QA primeiro. */
+if(import.meta.env?.VITE_QA_BUILD==="true")installVisibleSync({root,getContext:()=>sessionVerified&&currentUserId?JSON.stringify([sessionEpoch,activePage,focusedAppointment]):null,eligible:()=>!busy&&!groupBooking.uncertain&&!appointmentChange&&!holdState&&isCustomerRegistrationComplete(profileState)&&((activePage==="appointments"&&!appointmentsState.loading)||(activePage==="home"&&!homeOverview.appointmentLoading&&!homeOverview.offersLoading)||(activePage==="loyalty"&&!loyaltyState.loading)),refresh:async current=>{
+ const page=activePage;
+ if(page==="appointments"){
+  const revision=appointmentsRequest;
+  const items=await fetchMyCustomerAppointments({client:supabase,details:true});
+  const options=await fetchAppointmentChangeOptions({client:supabase}).catch(()=>[]);
+  if(!current()||revision!==appointmentsRequest)return;
+  if(JSON.stringify([items,options])!==JSON.stringify([appointmentsState.items,changeOptions])||appointmentsState.error){appointmentsState={items,loading:false,error:""};changeOptions=options;renderApp();}
+ }else if(page==="home"){
+  const revision=homeRevision,next=await fetchNextCustomerAppointment({client:supabase});
+  if(current()&&revision===homeRevision&&(JSON.stringify(next)!==JSON.stringify(homeOverview.next)||homeOverview.appointmentError)){homeOverview={...homeOverview,next,appointmentError:false,appointmentLoading:false};updateHomeHighlights();}
+ }else if(page==="loyalty"){
+  const revision=loyaltyRequest,items=await getMyLoyaltyOverview({client:supabase,expectedUserId:currentUserId});
+  if(current()&&revision===loyaltyRequest&&(JSON.stringify(items)!==JSON.stringify(loyaltyState.items)||loyaltyState.error)){loyaltyState={items,loading:false,error:""};renderApp();}
+ }
+}});

@@ -143,5 +143,5 @@ export function createAttendanceController({state,supabase,getEpoch,showNotice,l
    if(button.isConnected)button.disabled=false;
   }
  }
- return {applyAppointmentStatus,applyAttendance,openAttendanceOrder,applyAppointmentReschedule,applyNewAppointment};
+ return {applyAppointmentStatus,applyAttendance,openAttendanceOrder,applyAppointmentReschedule,applyNewAppointment,isAttendancePending:()=>pendingEpoch===getEpoch()};
 }
