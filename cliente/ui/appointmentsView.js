@@ -54,7 +54,7 @@ export function renderAppointmentsView({ appointments = [], loading = false, err
     const professional = item.professional_name || "Profissional não informado";
     const permission=options.get(item.appointment_id);
     const id=escapeClientHtml(item.appointment_id);
-    const actions=permission&&Date.parse(item.starts_at)>now? '<div class="appointment-actions">'+(permission.can_cancel?'<button type="button" class="text-button" data-action="open-cancel-appointment" data-appointment-id="'+id+'">Cancelar</button>':'')+(permission.can_reschedule?'<button type="button" class="client-button compact" data-action="open-reschedule-appointment" data-appointment-id="'+id+'">Reagendar</button>':'')+'</div>':'';
+    const actions=permission&&Date.parse(item.starts_at)>now? '<div class="appointment-actions">'+(permission.can_confirm?'<button type="button" class="client-button compact primary" data-action="open-confirm-appointment" data-appointment-id="'+id+'">Confirmar</button>':'')+(permission.can_cancel?'<button type="button" class="text-button" data-action="open-cancel-appointment" data-appointment-id="'+id+'">Cancelar</button>':'')+(permission.can_reschedule?'<button type="button" class="client-button compact" data-action="open-reschedule-appointment" data-appointment-id="'+id+'">Reagendar</button>':'')+'</div>':'';
     return '<article class="appointment-card">' +
       '<div class="appointment-card-heading"><strong>' + escapeClientHtml(service) + '</strong><span class="tag">' + escapeClientHtml(status) + '</span></div>' +
       '<p class="appointment-salon">' + escapeClientHtml(salon) + (branch ? ' · ' + escapeClientHtml(branch) : '') + '</p>' +
@@ -86,6 +86,7 @@ function renderAppointmentDetails(item,expanded){
 function renderChangePanel(change,item){
  const close='<button type="button" class="text-button" data-action="close-appointment-change">Voltar sem alterar</button>';
  const details='<p class="client-note">'+escapeClientHtml(item.service_name||"Serviço")+' · '+escapeClientHtml(dateTime(item.starts_at))+'</p>';
+ if(change.action==="confirm")return '<section class="booking-confirm-card" aria-label="Confirmar agendamento"><h3>Confirmar sua presença?</h3>'+details+'<p>O horário e o valor permanecem os mesmos.</p><button type="button" class="client-button primary" data-action="submit-appointment-change">Confirmar presença</button>'+close+'</section>';
  if(change.action==="cancel")return '<section class="booking-confirm-card" aria-label="Confirmar cancelamento"><h3>Cancelar agendamento?</h3>'+details+'<p>Seu horário será liberado para outra cliente.</p><button type="button" class="client-button" data-action="submit-appointment-change">Confirmar cancelamento</button>'+close+'</section>';
  const slots=change.slots||[];
  const dates='<label>Nova data<input type="date" name="rescheduleDate" value="'+escapeClientHtml(change.date||"")+'"></label><button type="button" class="client-button compact" data-action="load-reschedule-slots">Buscar horários</button>';

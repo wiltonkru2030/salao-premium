@@ -693,9 +693,9 @@ async function runAction(action, button = null) {
       requireCurrent(epoch);holdState = null;
       renderApp();
       setNotice(cancelled ? "Reserva temporária cancelada." : "A reserva já estava encerrada ou havia expirado.", cancelled ? "success" : "info");
-    } else if (action === "open-cancel-appointment" || action === "open-reschedule-appointment") {
+    } else if (action === "open-cancel-appointment" || action === "open-reschedule-appointment" || action==="open-confirm-appointment") {
       const id=button?.dataset.appointmentId;
-      appointmentChange=prepareAppointmentChange({id,items:appointmentsState.items,options:changeOptions,action:action==="open-cancel-appointment"?"cancel":"reschedule"});
+      appointmentChange=prepareAppointmentChange({id,items:appointmentsState.items,options:changeOptions,action:action==="open-cancel-appointment"?"cancel":action==="open-confirm-appointment"?"confirm":"reschedule"});
       renderApp();
     } else if(action==="close-appointment-change"){
       appointmentChange=null;renderApp();
@@ -722,7 +722,7 @@ async function runAction(action, button = null) {
       await changeCustomerAppointment({client:supabase,appointmentId:change.appointmentId,action:change.action,expectedStart:change.expectedStart,newStart:change.newStart});
       requireCurrent(epoch);appointmentChange=null;
       await loadAppointments();requireCurrent(epoch);
-      setNotice(change.action==="cancel"?"Agendamento cancelado.":"Agendamento reagendado.","success");
+      setNotice(change.action==="cancel"?"Agendamento cancelado.":change.action==="confirm"?"Agendamento confirmado.":"Agendamento reagendado.","success");
     } else if (action === "reload-appointments") {
       await loadAppointments();
       requireCurrent(epoch);

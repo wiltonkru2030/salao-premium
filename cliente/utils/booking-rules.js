@@ -17,7 +17,7 @@ export function isHoldExpired(hold,now=Date.now()){
 /** Valida a alteração solicitada contra as permissões retornadas pelo servidor. */
 export function prepareAppointmentChange({id,items,options,action}){
  const item=items.find(row=>row.appointment_id===id),allowed=options.find(row=>row.appointment_id===id);
- if(!id||!item||!allowed||!(action==="cancel"?allowed.can_cancel:action==="reschedule"&&allowed.can_reschedule))throw new Error("Este agendamento não pode ser alterado pelo aplicativo.");
+ if(!id||!item||!allowed||!(action==="cancel"?allowed.can_cancel:action==="confirm"?allowed.can_confirm:action==="reschedule"&&allowed.can_reschedule))throw new Error("Este agendamento não pode ser alterado pelo aplicativo.");
  return {appointmentId:id,action,expectedStart:item.starts_at,timezone:allowed.timezone,date:"",slots:[],newStart:null,searched:false};
 }
 /** Rejeita índices ausentes, datas alteradas e horários fora da consulta atual. */

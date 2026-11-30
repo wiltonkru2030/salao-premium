@@ -31,7 +31,7 @@ export async function fetchRescheduleSlots({client,appointmentId,date}){
 /** Cancela ou muda o horário de um registro, enviando o início original para detectar concorrência. */
 export async function changeCustomerAppointment({client,appointmentId,action,expectedStart,newStart=null}){
  validate(client,appointmentId);
- if(!UUID.test(String(appointmentId))||!["cancel","reschedule"].includes(action)||typeof expectedStart!=="string"||!Number.isFinite(Date.parse(expectedStart)))throw new TypeError("Selecione um agendamento válido.");
+ if(!UUID.test(String(appointmentId))||!["confirm","cancel","reschedule"].includes(action)||typeof expectedStart!=="string"||!Number.isFinite(Date.parse(expectedStart)))throw new TypeError("Selecione um agendamento válido.");
  if(action==="reschedule"&&(typeof newStart!=="string"||!Number.isFinite(Date.parse(newStart))||Date.parse(newStart)<=Date.now()))throw new TypeError("Selecione um novo horário futuro.");
  const {data,error}=await client.rpc("change_my_customer_appointment",{p_appointment_id:appointmentId,p_action:action,p_expected_start:new Date(expectedStart).toISOString(),p_new_start:action==="reschedule"?new Date(newStart).toISOString():null});
  if(error)throw failure(error);
