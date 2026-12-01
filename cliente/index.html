@@ -10,9 +10,12 @@
 </head>
 <body>
   <main id="cliente-app" class="client-shell">
-    <section class="client-panel" aria-live="polite">
-      <div class="client-brand"><img class="sp-platform-mark brand-logo" src="../brand/identidade-visual/logo/1_20261111_222414_0000.webp" alt="" width="44" height="44"><div><strong>SALÃO PREMIUM</strong><small>ÁREA DA CLIENTE</small></div></div>
-      <div class="client-loading"><span class="spinner"></span><p>Preparando seu acesso…</p></div>
+    <section class="customer-splash" role="status" aria-live="polite" aria-busy="true">
+      <div class="customer-splash-center">
+        <div class="customer-splash-mark"><img class="sp-platform-mark brand-logo" src="../brand/identidade-visual/logo/1_20261111_222414_0000.webp" alt="" width="88" height="88"></div>
+        <div class="customer-splash-wordmark"><strong>SALÃO PREMIUM</strong><small>ÁREA DA CLIENTE</small></div>
+        <div class="customer-splash-progress" aria-hidden="true"><span></span></div><p>Preparando seu acesso…</p>
+      </div><footer>Seu momento de beleza começa aqui.</footer>
     </section>
   </main>
   <script type="module" src="./bootstrap.js"></script>

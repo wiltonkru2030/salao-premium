@@ -1,0 +1,15 @@
+/* Splash de abertura: identidade oficial, sem cartões de estado ou altura fixa. */
+#cliente-app:has(.customer-splash){display:grid;place-items:center;padding:0;min-height:100vh;min-height:100dvh;background:var(--color-bg)}
+.customer-splash{width:100%;min-height:100vh;min-height:100dvh;display:grid;grid-template-rows:1fr auto;justify-items:center;text-align:center;padding:max(24px,env(safe-area-inset-top)) 24px max(28px,env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 40%,var(--color-gold-soft),transparent 54%);color:var(--color-text)}
+.customer-splash-center{align-self:center;display:flex;flex-direction:column;align-items:center;gap:18px;max-width:340px;width:100%}
+.customer-splash-mark{width:108px;height:108px;display:grid;place-items:center;border-radius:28px;background:var(--color-surface);border:1px solid var(--color-border);box-shadow:var(--shadow-card)}
+.customer-splash-mark img{width:88px;height:88px;object-fit:contain}
+.customer-splash-wordmark{display:grid;gap:7px}
+.customer-splash-wordmark strong{font-family:var(--sp-font-heading);font-size:clamp(22px,6vw,29px);letter-spacing:.08em;font-weight:600}
+.customer-splash-wordmark small{font-size:10px;letter-spacing:.24em;color:var(--color-gold);font-weight:700}
+.customer-splash-progress{width:106px;height:3px;border-radius:999px;overflow:hidden;background:var(--color-border);margin-top:24px}
+.customer-splash-progress span{display:block;width:40%;height:100%;border-radius:inherit;background:var(--color-gold);animation:customer-splash-progress 1.5s ease-in-out infinite alternate}
+.customer-splash-center p,.customer-splash footer{margin:0;font-size:12px;color:var(--color-muted)}
+.customer-splash footer{letter-spacing:.02em}
+@keyframes customer-splash-progress{from{transform:translateX(0)}to{transform:translateX(150%)}}
+@media(prefers-reduced-motion:reduce){.customer-splash-progress span{animation:none;width:100%}}

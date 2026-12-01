@@ -28,3 +28,5 @@
 
 /* Contrato final de superfícies, controles, toque e estados da Área da Cliente. */
 @import url("./styles/client-ui-contract.css");
+
+@import url("./styles/customer-splash.css");
