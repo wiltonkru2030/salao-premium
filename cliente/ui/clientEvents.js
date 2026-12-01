@@ -4,6 +4,7 @@ export function bindClientEvents(root,runAction){
  if(!root?.addEventListener||typeof runAction!=="function")throw new TypeError("Controlador da cliente inválido.");
 /** Intercepta envio do fallback de cidade e encaminha o evento ao serviço de preferências. */
 const submit=event=>{
+  if(event.target.closest("[data-pin-login-form], [data-enrollment-form]")){event.preventDefault();return;}
   const locationForm = event.target.closest("[data-location-form]");
   const profileForm = event.target.closest("[data-profile-form]");
   const salonSearchForm = event.target.closest("[data-salon-search]");
