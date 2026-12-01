@@ -30,6 +30,7 @@ import {renderCustomerEnrollmentView,readCustomerEnrollment} from "./ui/customer
 import {bindPinInputs} from "./ui/customerPinInputs.js";
 import {bindClientEvents} from "./ui/clientEvents.js";
 import { renderBottomNavigation } from "./ui/bottomNavigation.js";
+import {renderCustomerSplash} from "./ui/customerSplash.js";
 import { renderLoginView,renderCustomerSessionRetryView } from "./ui/loginView.js";
 import {customerOAuthFailure} from "./auth-utils.js";
 import {renderCustomerRegistrationView} from "./ui/customerRegistrationView.js";
@@ -851,7 +852,7 @@ bindClientEvents(root,runAction);
 bindPinInputs(root);
 root.addEventListener("input",event=>{if(activePage==="home"&&currentUserId&&event.target.matches("[data-salon-search] input[name=query]"))homeSearch.input(event.target.value);});
 
-const clientSession=startClientSession({subscribeToAuthChanges,getCurrentUser,signOut,getUserId:()=>currentUserId,setVerified:value=>{sessionVerified=value;},setSession:session=>{currentSession=session;},resetAccountState,getEpoch:()=>sessionEpoch,isCurrent,requireCurrent,renderLogin,renderRetry:message=>{root.innerHTML=renderCustomerSessionRetryView(message);},renderLoading:()=>{root.innerHTML='<main class="page-content"><div class="empty-state"><span class="spinner"></span><p>Verificando sua conta…</p></div></main>';},loadProfile,loadPublicSalons,loadFavorites,renderApp,afterReady:async()=>{
+const clientSession=startClientSession({subscribeToAuthChanges,getCurrentUser,signOut,getUserId:()=>currentUserId,setVerified:value=>{sessionVerified=value;},setSession:session=>{currentSession=session;},resetAccountState,getEpoch:()=>sessionEpoch,isCurrent,requireCurrent,renderLogin,renderRetry:message=>{root.innerHTML=renderCustomerSessionRetryView(message);},renderLoading:()=>{root.innerHTML=renderCustomerSplash();},loadProfile,loadPublicSalons,loadFavorites,renderApp,afterReady:async()=>{
  const epoch=sessionEpoch;
  presentRecoveryKey();
  if(!isCustomerRegistrationComplete(profileState))return;
