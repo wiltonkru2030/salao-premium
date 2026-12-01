@@ -1,6 +1,6 @@
 {
   "date": "2026-11-30",
-  "scope": "production-compatible-platform-update",
+  "scope": "production-professional-operations-finance-security",
   "databaseMigration": "20261127214214",
   "features": {
     "notifications": true,
@@ -8,11 +8,20 @@
     "push": true,
     "appointmentStatus": true,
     "reschedule": true,
-    "booking": true
+    "booking": true,
+    "customerRegistration": true,
+    "orderManagement": true,
+    "attendance": true,
+    "serviceManagement": true,
+    "unitBooking": true,
+    "explicitBranch": true,
+    "workingHours": true,
+    "paymentIdempotency": true
   },
   "sourceCommit": "3554c36225460c0ae44146753d93c15ae3f5f2cb",
-  "notes": "Agenda individual em unidade fixa liberada após testes rollback em produção. Cadastro rápido e atendimento/comanda agrupada ainda exigem contratos adicionais. PIN não liberado.",
+  "notes": "Liberação coordenada dos contratos profissionais e financeiros após testes rollback de isolamento, finanças e estoque em produção. PIN, grupos cliente, push cliente e privacidade QA ainda pendentes. Sem backup restaurado ou Auth HTTP integral.",
   "customerProfileMigration": "20261128221745",
   "customerReadMigration": "20261130235327",
-  "agendaMigration": "20261130235901"
+  "agendaMigration": "20261130235901",
+  "operationsMigration": "20261201000721"
 }

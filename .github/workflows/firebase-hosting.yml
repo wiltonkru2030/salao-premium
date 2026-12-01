@@ -72,17 +72,18 @@ jobs:
           VITE_PROFESSIONAL_APPOINTMENT_STATUS: 'true'
           VITE_PROFESSIONAL_RESCHEDULE: 'true'
           VITE_PROFESSIONAL_BOOKING: 'true'
-          VITE_PROFESSIONAL_CUSTOMER_REGISTRATION: 'false'
+          VITE_PROFESSIONAL_CUSTOMER_REGISTRATION: 'true'
           VITE_PROFESSIONAL_NOTIFICATIONS: 'true'
           VITE_PROFESSIONAL_PROFILE_PREFERENCES: 'true'
-          VITE_PROFESSIONAL_ORDER_MANAGEMENT: 'false'
-          VITE_PROFESSIONAL_ATTENDANCE: 'false'
-          VITE_PROFESSIONAL_SERVICE_MANAGEMENT: 'false'
-          VITE_PROFESSIONAL_UNIT_BOOKING: 'false'
-          VITE_PROFESSIONAL_EXPLICIT_BRANCH: 'false'
+          VITE_PROFESSIONAL_ORDER_MANAGEMENT: 'true'
+          VITE_PROFESSIONAL_ATTENDANCE: 'true'
+          VITE_PROFESSIONAL_SERVICE_MANAGEMENT: 'true'
+          VITE_PROFESSIONAL_UNIT_BOOKING: 'true'
+          VITE_PROFESSIONAL_EXPLICIT_BRANCH: 'true'
           # Transporte FCM validado em produção; inscrição explícita habilitada, envio ainda separado.
           VITE_PROFESSIONAL_PUSH: 'true'
-          VITE_COMANDA_PAYMENT_IDEMPOTENCY: 'false'
+          VITE_PROFESSIONAL_WORKING_HOURS: 'true'
+          VITE_COMANDA_PAYMENT_IDEMPOTENCY: 'true'
         run: npm run build
       - name: Conferir pacote e branch antes da publicação
         run: |
