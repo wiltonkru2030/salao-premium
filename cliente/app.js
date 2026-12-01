@@ -37,6 +37,9 @@ import {renderCustomerRegistrationView} from "./ui/customerRegistrationView.js";
 import {isCustomerRegistrationComplete} from "./customer-profile-utils.js";
 import { renderHomeView,renderHomeDirectory,renderHomeHighlights } from "./ui/homeView.js";
 import {createHomeSearch} from "./ui/homeSearch.js";
+import {renderCustomerBookingView} from "./ui/customerBookingView.js";
+import {bookingToday,shiftBookingMonth,bookingMonthDays} from "./utils/booking-calendar.js";
+import {validateAccessPhone} from "./utils/customer-pin-fields.js";
 import { renderSalonDetailView } from "./ui/salonDetailView.js";
 import { searchPublicSalons, getPublicSalonCatalog,getPublicSalonProfile } from "./services/salonDirectoryService.js";
 import { getCustomerAvailableSlots, createAppointmentHold, confirmAppointmentHold, cancelAppointmentHold } from "./services/appointmentHoldService.js";
@@ -81,6 +84,7 @@ let locationCoordinates = null;
 let salonDetailState = { salon: null, catalog: [], loading: false, error: "" };
 let slotsState = { serviceId: null, items: [], loading: false, error: "", date: "" };
 let holdState = null;
+let bookingRecipient={kind:"self"};
 const groupBookingAvailable=import.meta.env?.VITE_QA_BUILD==='true';
 const emptyGroup=()=>({enabled:false,items:[],requestId:null,uncertain:false});
 let groupBooking=emptyGroup();
@@ -138,7 +142,7 @@ function resetAccountState(userId){
   directoryState={items:[],loading:false,error:"",query:""};
   salonDetailState={salon:null,catalog:[],loading:false,error:""};
   slotsState={serviceId:null,items:[],loading:false,error:"",date:"",professionalId:null};
-  holdState=null;groupBooking=emptyGroup();pendingGroupRequest=null;
+  holdState=null;bookingRecipient={kind:"self"};groupBooking=emptyGroup();pendingGroupRequest=null;
   if(groupBookingAvailable&&userId){try{pendingGroupRequest=readGroupRequest(userId);}catch{/* armazenamento bloqueado: nova confirmação exige gravação segura */}}
   favoritesState={items:[],loading:false,error:""}; favoriteOrgIds=new Set();
   walletRevision++;walletState={offers:[],history:[],loading:false,error:"",tab:"offers"};
@@ -202,6 +206,7 @@ function renderApp() {
   else if (activePage === "notifications") page = renderNotificationsView({...notificationsState,pushConfigured:customerPush.configured,pushEnabled:customerPush.enabled(),unreadCount,preferences:notificationPreferences});
   else if(activePage==="notified-coupon")page=renderNotifiedCouponView(notifiedCoupon);
   else if (activePage === "loyalty") page = renderLoyaltyView(loyaltyState);
+  else if (activePage === "booking") page=renderCustomerBookingView({salon:salonDetailState.profile||salonDetailState.salon||{},catalog:salonDetailState.catalog,slots:slotsState,hold:holdState,couponState,recipient:bookingRecipient,groupBooking:{...groupBooking,available:groupBookingAvailable}});
   else if (activePage === "salon-detail") page = renderSalonDetailView({ ...salonDetailState, slots: slotsState, hold: holdState, isFavorite: favoriteOrgIds.has(salonDetailState.salon?.org_id), couponState,groupBooking:{...groupBooking,available:groupBookingAvailable} });
   else {const settings=getLocalSettings();page=renderHomeView({locationLabel,salons:directoryState.items,loading:directoryState.loading,error:directoryState.error,query:directoryState.query,fullName:profileState?.fullName,nearby:!!locationCoordinates,city:settings.defaultCity||"",neighborhood:settings.defaultNeighborhood||"",highlights:homeHighlights()});}
 
@@ -302,7 +307,7 @@ async function loadSalonCatalog(salon) {
   }
   if(!current())return;
   if(groupBooking.uncertain)throw new Error("Confira a confirmação pendente antes de trocar de salão.");
-  groupBooking=emptyGroup();
+  groupBooking=emptyGroup();bookingRecipient={kind:"self"};
   salonDetailState = { salon, profile:null,profileUnavailable:false,catalog: [], loading: true, error: "" };
   slotsState = { serviceId: null, items: [], loading: false, error: "", date: "" };
   couponState = {serviceId:null,code:"",preview:null,loading:false,error:""};
@@ -635,7 +640,54 @@ async function runAction(action, button = null) {
       activePage = "home";
       renderApp();void loadHomeOverview();void loadPublicSalons();
     } else if(action==="jump-salon-booking"){
-      root.querySelector("[data-salon-services]")?.scrollIntoView({block:"start",behavior:"auto"});
+      if(!salonDetailState.catalog.length)return;
+      const id=button?.dataset.serviceId;
+      if(holdState?.holdId){await cancelAppointmentHold(holdState.holdId);requireCurrent(epoch);holdState=null;}
+      bookingRecipient={kind:"self"};
+      slotsState={serviceId:salonDetailState.catalog.some(row=>row.service_id===id)?id:null,professionalId:null,date:"",items:[],loading:false,error:""};
+      couponState={serviceId:null,code:"",preview:null,loading:false,error:""};
+      activePage="booking";renderApp();window.scrollTo(0,0);
+    } else if(action==="back-salon-profile"){
+      if(groupBooking.uncertain)return;
+      if(holdState?.holdId){await cancelAppointmentHold(holdState.holdId);requireCurrent(epoch);holdState=null;}
+      if(groupBooking.items.length&&!window.confirm("Sair do agendamento e limpar os serviços selecionados?"))return;
+      groupBooking=emptyGroup();bookingRecipient={kind:"self"};activePage="salon-detail";renderApp();window.scrollTo(0,0);
+    } else if(["booking-self","booking-guest","booking-edit-guest","booking-save-guest"].includes(action)){
+      if(activePage!=="booking"||holdState||groupBooking.uncertain)return;
+      if(action==="booking-self")bookingRecipient={kind:"self"};
+      else if(action==="booking-guest"){if(groupBooking.enabled)return;bookingRecipient={kind:"guest",ready:false};}
+      else if(action==="booking-edit-guest")bookingRecipient={...bookingRecipient,ready:false};
+      else {
+       const name=String(root.querySelector('[name="guestName"]')?.value||"").trim().replace(/\s+/g," ");
+       if(name.length<2||name.length>120)throw new Error("Informe o nome completo da pessoa.");
+       const phone=validateAccessPhone(root.querySelector('[name="guestPhone"]')?.value);
+       bookingRecipient={kind:"guest",name,phone,ready:true};
+      }
+      renderApp();
+    } else if(action==="booking-pick-service"){
+      if(activePage!=="booking"||holdState||groupBooking.uncertain)return;
+      const id=button?.dataset.serviceId;if(!salonDetailState.catalog.some(row=>row.service_id===id))return;
+      slotsState={serviceId:id,professionalId:null,date:"",items:[],loading:false,error:""};
+      couponState={serviceId:null,code:"",preview:null,loading:false,error:""};renderApp();
+    } else if(action==="booking-pick-professional"){
+      if(activePage!=="booking"||holdState||groupBooking.uncertain)return;
+      const id=button?.dataset.professionalId;if(!salonDetailState.catalog.some(row=>row.service_id===slotsState.serviceId&&row.professional_id===id))return;
+      slotsState={...slotsState,professionalId:id,date:"",items:[],loading:false,error:""};renderApp();
+    } else if(action==="booking-month"){
+      if(activePage!=="booking"||holdState||groupBooking.uncertain)return;
+      const today=bookingToday().slice(0,7),delta=Number(button?.dataset.delta);if(![-1,1].includes(delta))return;
+      const next=shiftBookingMonth(slotsState.month||slotsState.date?.slice(0,7)||today,delta);
+      if(next<today||next>shiftBookingMonth(today,12))return;
+      slotsState={...slotsState,month:next,date:"",items:[],error:"",loading:false};renderApp();
+    } else if(action==="booking-pick-day"){
+      if(activePage!=="booking"||holdState||groupBooking.uncertain||!slotsState.professionalId)return;
+      const date=button?.dataset.date||"",today=bookingToday(),month=slotsState.month||slotsState.date?.slice(0,7)||today.slice(0,7);
+      if(!bookingMonthDays(month,today).days.some(d=>d.date===date&&!d.past))return;
+      const serviceId=slotsState.serviceId,professionalId=slotsState.professionalId;
+      slotsState={...slotsState,month,date,items:[],loading:true,error:""};renderApp();
+      try{const items=await getCustomerAvailableSlots({orgId:salonDetailState.salon.org_id,branchId:salonDetailState.salon.branch_id,serviceId,professionalId,date,intervalMinutes:15});requireCurrent(epoch);slotsState.items=items;}
+      catch(error){if(isCurrent(epoch))slotsState.error=error?.message||"Não foi possível consultar horários.";}
+      finally{if(isCurrent(epoch)){slotsState.loading=false;renderApp();}}
     } else if (action === "validate-coupon") {
       const serviceId=button?.dataset.serviceId;
       const card=serviceId?root.querySelector('[data-service-card="'+CSS.escape(serviceId)+'"]'):null;
@@ -661,11 +713,11 @@ async function runAction(action, button = null) {
       const serviceId = button?.dataset.serviceId;
       if(couponState.serviceId!==serviceId)couponState={serviceId:null,code:"",preview:null,loading:false,error:""};
       const card = serviceId ? root.querySelector('[data-service-card="' + CSS.escape(serviceId) + '"]') : null;
-      const date = card?.querySelector('input[name="date"]')?.value || "";
-      const professionalId = card?.querySelector('select[name="professionalId"]')?.value || null;
+      const date = card?.querySelector('[name="date"]')?.value || "";
+      const professionalId = card?.querySelector('[name="professionalId"]')?.value || null;
       if(!serviceId||!salonDetailState.salon||!card)throw new Error("Selecione um serviço válido.");
       if (!date) throw new Error("Escolha a data para consultar os horários.");
-      slotsState = { serviceId, items: [], loading: true, error: "", date,professionalId };
+      slotsState = { serviceId, items: [], loading: true, error: "", date,professionalId,month:date.slice(0,7) };
       renderApp();
       try {
         const items=await getCustomerAvailableSlots({
@@ -680,7 +732,7 @@ async function runAction(action, button = null) {
         if(isCurrent(epoch)){slotsState.loading=false;renderApp();}
       }
     } else if(action==="resume-group-booking"){
-      if(groupBooking.uncertain&&salonDetailState.salon){activePage="salon-detail";renderApp();root.querySelector("[data-group-summary]")?.scrollIntoView({block:"start"});}
+      if(groupBooking.uncertain&&salonDetailState.salon){activePage="booking";renderApp();root.querySelector("[data-group-summary]")?.scrollIntoView({block:"start"});}
     } else if(action==="check-group-request"||action==="abandon-group-request"){
       if(!pendingGroupRequest)return;
       const abandon=action==="abandon-group-request",requestId=pendingGroupRequest;
@@ -693,6 +745,7 @@ async function runAction(action, button = null) {
     } else if(action==="toggle-group-booking"){
       if(pendingGroupRequest){activePage="appointments";await loadAppointments();requireCurrent(epoch);renderApp();setNotice("Confira a solicitação anterior antes de iniciar outra.");return;}
       if(!groupBookingAvailable||holdState||groupBooking.uncertain)return;
+      if(bookingRecipient.kind==="guest")return;
       if(groupBooking.enabled&&groupBooking.items.length&&!window.confirm("Limpar a seleção de serviços? Nenhum horário foi reservado."))return;
       groupBooking={...emptyGroup(),enabled:!groupBooking.enabled};renderApp();
     } else if(action==="remove-group-service"){
@@ -704,7 +757,7 @@ async function runAction(action, button = null) {
       if(!groupBookingAvailable||!groupBooking.enabled||groupBooking.uncertain||holdState)return;
       const rawIndex=button?.dataset.slotIndex,index=rawIndex==null||rawIndex.trim()===""?NaN:Number(rawIndex);
       const card=slotsState.serviceId?root.querySelector('[data-service-card="'+CSS.escape(slotsState.serviceId)+'"]'):null;
-      const {slot,couponCode}=validateBookingSelection({index,slotsState,date:card?.querySelector('input[name="date"]')?.value,professionalId:card?.querySelector('select[name="professionalId"]')?.value,enteredCode:card?.querySelector('input[name="couponCode"]')?.value.trim().toUpperCase()||"",couponState});
+      const {slot,couponCode}=validateBookingSelection({index,slotsState,date:card?.querySelector('[name="date"]')?.value,professionalId:card?.querySelector('[name="professionalId"]')?.value,enteredCode:card?.querySelector('input[name="couponCode"]')?.value.trim().toUpperCase()||"",couponState});
       const service=salonDetailState.catalog.find(row=>row.service_id===slotsState.serviceId);
       groupBooking.items=addGroupSelection(groupBooking.items,{service,slot,date:slotsState.date,couponCode,couponPreview:couponState.preview});groupBooking.requestId=null;
       slotsState={serviceId:null,items:[],loading:false,error:"",date:""};couponState={serviceId:null,code:"",preview:null,loading:false,error:""};
@@ -721,12 +774,13 @@ async function runAction(action, button = null) {
       }catch(error){if(isCurrent(epoch)){groupBooking.uncertain=!!error.uncertain;if(!error.uncertain){try{forgetGroupRequest(userId,requestId);}catch{}pendingGroupRequest=null;groupBooking.requestId=null;}}throw error;}
       try{forgetGroupRequest(userId,requestId);}catch{}pendingGroupRequest=null;groupBooking=emptyGroup();activePage="appointments";await loadAppointments();requireCurrent(epoch);renderApp();setNotice("Todos os serviços foram agendados com sucesso.","success");
     } else if (action === "create-hold") {
+      if(activePage!=="booking"||bookingRecipient.kind==="guest")throw new Error("Agendamento para outra pessoa ainda está em homologação.");
       if(pendingGroupRequest)throw new Error("Confira a solicitação anterior na agenda antes de marcar outro horário.");
       if(groupBooking.enabled)throw new Error("Conclua ou limpe a seleção de múltiplos serviços.");
       const rawIndex=button?.dataset.slotIndex;
       const index=rawIndex==null||rawIndex.trim()===""?NaN:Number(rawIndex);
       const serviceCard=slotsState.serviceId?root.querySelector('[data-service-card="'+CSS.escape(slotsState.serviceId)+'"]'):null;
-      const {slot,couponCode}=validateBookingSelection({index,slotsState,date:serviceCard?.querySelector('input[name="date"]')?.value,professionalId:serviceCard?.querySelector('select[name="professionalId"]')?.value,enteredCode:serviceCard?.querySelector('input[name="couponCode"]')?.value.trim().toUpperCase()||"",couponState});
+      const {slot,couponCode}=validateBookingSelection({index,slotsState,date:serviceCard?.querySelector('[name="date"]')?.value,professionalId:serviceCard?.querySelector('[name="professionalId"]')?.value,enteredCode:serviceCard?.querySelector('input[name="couponCode"]')?.value.trim().toUpperCase()||"",couponState});
       if (holdState?.holdId) { await cancelAppointmentHold(holdState.holdId); requireCurrent(epoch);holdState=null; }
       const createdHold = await createAppointmentHold({
         orgId: salonDetailState.salon.org_id, branchId: salonDetailState.salon.branch_id,
@@ -744,6 +798,7 @@ async function runAction(action, button = null) {
       renderApp();
       setNotice("Horário reservado temporariamente. Confirme antes do vencimento.", "success");
     } else if (action === "confirm-booking") {
+      if(bookingRecipient.kind==="guest")throw new Error("Agendamento para outra pessoa ainda está em homologação.");
       if (!holdState?.holdId) throw new Error("A reserva temporária não está mais disponível.");
       if(isHoldExpired(holdState)){
         holdState=null;renderApp();throw new Error("Sua reserva expirou. Consulte os horários novamente.");

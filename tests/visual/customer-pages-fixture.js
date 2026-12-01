@@ -5,6 +5,7 @@ import {renderCustomerProfileView} from "../../cliente/ui/customerProfileView.js
 import {renderCustomerSecurityView} from "../../cliente/ui/customerSecurityView.js";
 import {renderCustomerSettings,renderCustomerPrivacy} from "../../cliente/ui/customerSettingsView.js";
 import {renderHomeView} from "../../cliente/ui/homeView.js";
+import {renderCustomerBookingView} from "../../cliente/ui/customerBookingView.js";
 import {renderSalonDetailView} from "../../cliente/ui/salonDetailView.js";
 import {renderAppointmentsView} from "../../cliente/ui/appointmentsView.js";
 import {renderFavoritesView} from "../../cliente/ui/favoritesView.js";
@@ -26,6 +27,7 @@ const routes={
  login:()=>renderLoginView(),retry:()=>renderCustomerSessionRetryView("Confira a conexão."),registration:()=>renderCustomerRegistrationView({profile}),
  home:()=>renderHomeView({fullName:profile.fullName,salons:[salon],highlights:{next:ap,favorites:[salon]}}),
  "salon-detail":()=>renderSalonDetailView({salon,profile:salon,catalog:[row],slots:{serviceId:row.service_id,date:starts.slice(0,10),items:[{starts_at:starts,professional_name:row.professional_name}]},groupBooking:{available:true,enabled:true,items:[{serviceName:row.service_name,professionalName:row.professional_name,starts_at:starts,expected_duration:60,expected_price:100}]}}),
+ booking:()=>renderCustomerBookingView({salon,catalog:[row],slots:{serviceId:row.service_id,professionalId:row.professional_id,date:starts.slice(0,10),items:[{starts_at:starts}]},hold:{startsAt:starts,expiresAt:ends,finalAmount:100}}),
  appointments:()=>renderAppointmentsView({appointments:[ap,{...ap,appointment_id:"ap-2",status:"completed"}],changeOptions:[{appointment_id:ap.appointment_id,can_confirm:true,can_cancel:true,can_reschedule:true}],filters:{tab:"all"}}),
  favorites:()=>renderFavoritesView({items:[salon,{...salon,branch_id:"branch-2",branch_name:"Unidade Sul"}]}),
  profile:()=>renderCustomerProfileView({profile}),
