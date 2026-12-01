@@ -40,6 +40,25 @@ try{
    assert.ok(fixed&&Math.abs(fixed.y-bottom.y)<3,label+" menu persistente");
    await page.evaluate(()=>{document.documentElement.style.removeProperty("--safe-area-inset-top");document.documentElement.style.removeProperty("--safe-area-inset-bottom");window.scrollTo(0,0);});
   }
+  if(route==="home"&&viewport.width<481){
+   // Simula recorte/status bar e navegação Android mesmo no Chromium desktop.
+   await page.evaluate(()=>{
+    document.documentElement.style.setProperty("--safe-area-inset-top","32px");
+    document.documentElement.style.setProperty("--safe-area-inset-bottom","24px");
+    const spacer=document.createElement("div");spacer.dataset.safeAreaTest="";spacer.style.height="1200px";document.querySelector(".client-app-shell main").append(spacer);
+    window.scrollTo(0,0);
+   });
+   const header=page.locator(".app-header"),nav=page.locator(".client-bottom-nav");
+   const before=await header.boundingBox();
+   await page.evaluate(()=>window.scrollTo(0,500));
+   await page.waitForFunction(()=>window.scrollY>100);
+   const after=await header.boundingBox(),footer=await nav.boundingBox(),brand=await header.locator(".compact-brand").boundingBox(),bell=await header.locator(".client-notification-bell").boundingBox(),navItem=await nav.locator(".nav-item").first().boundingBox();
+   assert.ok(before&&after&&Math.abs(before.y-after.y)<2&&Math.abs(after.y)<2,label+" cabeçalho fixo");
+   assert.ok(brand&&bell&&brand.y>=32&&bell.y>=32,label+" status bar livre");
+   assert.ok(footer&&Math.abs(footer.y+footer.height-viewport.height)<2,label+" menu fixo");
+   assert.ok(navItem&&navItem.y+navItem.height<=viewport.height-24,label+" barra Android livre");
+   await page.evaluate(()=>{document.querySelector("[data-safe-area-test]")?.remove();document.documentElement.style.removeProperty("--safe-area-inset-top");document.documentElement.style.removeProperty("--safe-area-inset-bottom");window.scrollTo(0,0);});
+  }
   if(route==="booking"){
    const footer=page.locator(".booking-fixed-footer");
    assert.equal(await footer.count(),1,label+" confirmação única");
