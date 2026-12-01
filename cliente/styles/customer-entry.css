@@ -19,3 +19,7 @@
  #cliente-app:has(.customer-entry){display:grid;place-items:start center;min-height:100dvh;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:var(--color-surface)}
  #cliente-app .customer-entry{width:100%;padding:16px 4px;border:0;border-radius:0;box-shadow:none}
 }
+
+/* PIN de cadastro: quatro áreas de toque iguais, sem deslocar a tela com teclado. */
+#cliente-app .customer-entry input.customer-pin-slot{height:54px;min-height:54px;text-align:center;padding:8px 0;font-size:22px;font-variant-numeric:tabular-nums}
+#cliente-app .customer-entry button:disabled{opacity:.55;cursor:not-allowed}
