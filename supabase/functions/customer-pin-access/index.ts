@@ -1,0 +1,138 @@
+/**
+ * Autenticação experimental de novas identidades cliente em QA.
+ * PIN + credencial aleatória do aparelho, validação e limitação no servidor.
+ * O Supabase Auth emite as sessões. O contato informado NÃO verifica o telefone.
+ * Não faz vínculo automático com usuários Google, profissionais ou históricos existentes.
+ */
+import {createClient} from "npm:@supabase/supabase-js@2.119.0";
+const QA="https://eaiutjqvyesboldcznyr.supabase.co";
+const url=Deno.env.get("SUPABASE_URL")||"";
+const adminKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"";
+const publicKey=Deno.env.get("SUPABASE_ANON_KEY")||"";
+const encoder=new TextEncoder();
+const hex=(bytes:Uint8Array)=>Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
+const unhex=(value:string)=>Uint8Array.from(value.match(/../g)||[],x=>parseInt(x,16));
+const b64=(bytes:Uint8Array)=>btoa(String.fromCharCode(...bytes)).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
+const same=(a:string,b:string)=>{if(a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0;};
+const deviceFormat=/^[A-Za-z0-9_-]{43}$/;
+const phoneFormat=/^\+55[1-9][0-9]9[0-9]{8}$/;
+const pinFormat=/^[0-9]{4}$/;
+const aliasFormat=/^sp-[a-f0-9]{40}@customer\.invalid$/;
+const denied=()=>new Error("ACCESS_DENIED");
+function acceptableOrigin(origin:string){
+ if(["http://127.0.0.1:4173","http://localhost:4173","capacitor://localhost","https://localhost"].includes(origin))return true;
+ return /^https:\/\/salao-premium--professional-qa-[a-z0-9-]+\.web\.app$/.test(origin);
+}
+function birthValid(value:string){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(value)||value<"1900-01-01"||value>new Date().toISOString().slice(0,10))return false;
+ const date=new Date(value+"T00:00:00.000Z");return Number.isFinite(date.valueOf())&&date.toISOString().slice(0,10)===value;
+}
+Deno.serve(async req=>{
+ const origin=req.headers.get("origin")||"";
+ const headers={"Content-Type":"application/json","Cache-Control":"no-store","Vary":"Origin",
+  "Access-Control-Allow-Origin":acceptableOrigin(origin)?origin:"null",
+  "Access-Control-Allow-Headers":"content-type,apikey,authorization,x-client-info",
+  "Access-Control-Allow-Methods":"POST, OPTIONS"};
+ const reply=(status:number,body:unknown)=>new Response(JSON.stringify(body),{status,headers});
+ if(url!==QA||!adminKey||!publicKey)return reply(503,{error:"Acesso indisponível."});
+ if(!acceptableOrigin(origin))return reply(403,{error:"Acesso indisponível."});
+ if(req.method==="OPTIONS")return new Response(null,{status:204,headers});
+ if(req.method!=="POST")return reply(405,{error:"Método indisponível."});
+ try{
+  if(Number(req.headers.get("content-length")||0)>4096)return reply(413,{error:"Solicitação inválida."});
+  const raw=await req.text();if(raw.length>4096)throw denied();
+  const input=JSON.parse(raw);
+  if(!input||!["enroll","login","recover"].includes(input.kind)||typeof input.phone!=="string"||!phoneFormat.test(input.phone)||typeof input.pin!=="string"||!pinFormat.test(input.pin)||typeof input.device!=="string"||!deviceFormat.test(input.device))throw denied();
+  const {kind,phone,pin,device}=input;
+  const opts={auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}};
+  const admin=createClient(url,adminKey,opts),client=createClient(url,publicKey,opts);
+  async function rpc(name:string,args:Record<string,unknown>={}){
+   const {data,error}=await admin.rpc(name,args);if(error)throw new Error("SERVICE_ERROR");return data;
+  }
+  const pepper=await rpc("customer_pin_service_secret");
+  if(typeof pepper!=="string"||!/^[a-f0-9]{64}$/.test(pepper))throw denied();
+  const key=await crypto.subtle.importKey("raw",unhex(pepper),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+  async function digest(...values:string[]){return new Uint8Array(await crypto.subtle.sign("HMAC",key,encoder.encode(JSON.stringify(values))));}
+  async function hash(...values:string[]){return hex(await digest(...values));}
+  const deviceDigest=await hash("device",device);
+  const accountDigest=await hash("phone",phone);
+  // Orçamento global conservador no QA; produção requer origem confiável do gateway.
+  if(await rpc("customer_pin_service_attempt",{p_account:accountDigest,p_device:deviceDigest,p_origin:await hash("qa-global")})!==true)return reply(429,{error:"Não foi possível acessar. Tente novamente mais tarde."});
+  async function pinVerifier(salt:string){
+   const material=await crypto.subtle.importKey("raw",await digest("pin",device,phone,pin),"PBKDF2",false,["deriveBits"]);
+   return hex(new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:unhex(salt),iterations:100000},material,256)));
+  }
+  async function getDevice(){return await rpc("customer_pin_service_device",{p_device:deviceDigest});}
+  async function verifiedDevice(){
+   const row=await getDevice();
+   if(!row||row.revoked||typeof row.salt!=="string"||!same(await pinVerifier(row.salt),row.verifier))throw denied();
+   return row;
+  }
+  async function customer(userId:string){
+   const {data,error}=await admin.auth.admin.getUserById(userId);
+   const user=data?.user;
+   if(error||!user||user.app_metadata?.account_type!=="customer"||user.app_metadata?.customer_pin_only!==true||!aliasFormat.test(user.email||""))throw denied();
+   const checks=await Promise.all([
+    admin.from("org_memberships").select("user_id").eq("user_id",userId).limit(1),
+    admin.from("branch_memberships").select("user_id").eq("user_id",userId).limit(1),
+    admin.from("professionals").select("id").eq("profile_id",userId).limit(1)
+   ]);
+   if(checks.some(x=>x.error||x.data?.length))throw denied();
+   return user;
+  }
+  async function issue(userId:string,revokeOld=false){
+   const user=await customer(userId);
+   const email=user.email!;
+   const password=await hash("auth-password",email);
+   let auth=await client.auth.signInWithPassword({email,password});
+   if(auth.error||!auth.data.session||auth.data.user?.id!==userId)throw denied();
+   if(revokeOld){
+    const out=await client.auth.signOut({scope:"global"});if(out.error)throw denied();
+    auth=await client.auth.signInWithPassword({email,password});
+   }
+   if(auth.error||!auth.data.session||auth.data.user?.id!==userId)throw denied();
+   const active=await getDevice();
+   if(!active||active.revoked||active.userId!==userId){await client.auth.signOut({scope:"local"});throw denied();}
+   return {userId,session:{access_token:auth.data.session.access_token,refresh_token:auth.data.session.refresh_token}};
+  }
+  if(kind==="login"){
+   const row=await verifiedDevice();return reply(200,await issue(row.userId));
+  }
+  const salt=hex(crypto.getRandomValues(new Uint8Array(16)));
+  const verifier=await pinVerifier(salt);
+  const recoveryCode=b64(await digest("recovery-code",device));
+  const recoveryDigest=await hash("recovery-key",recoveryCode);
+  if(kind==="recover"){
+   if(typeof input.proof!=="string"||!deviceFormat.test(input.proof))throw denied();
+   const old=await hash("recovery-key",input.proof);
+   const userId=await rpc("customer_pin_service_recovery_owner",{p_recovery:old});
+   if(typeof userId!=="string")throw denied();
+   await customer(userId);
+   const profile=await admin.from("customer_profiles").select("phone_e164").eq("auth_user_id",userId).maybeSingle();
+   if(profile.error||profile.data?.phone_e164!==phone)throw denied();
+   if(await rpc("customer_pin_service_recover",{p_user:userId,p_old:old,p_device:deviceDigest,p_verifier:verifier,p_salt:salt,p_new:recoveryDigest})!==true)throw denied();
+   return reply(200,{...await issue(userId,true),device,recoveryCode});
+  }
+  const fullName=typeof input.fullName==="string"?input.fullName.trim().replace(/\s+/g," "):"";
+  if(fullName.length<2||fullName.length>120||fullName.toLowerCase()==="cliente"||typeof input.birthDate!=="string"||!birthValid(input.birthDate))throw denied();
+  const existing=await getDevice();
+  if(existing){
+   const row=await verifiedDevice();return reply(200,{...await issue(row.userId),device,recoveryCode});
+  }
+  // Alias técnico por aparelho, sem correspondência com o telefone informado.
+  const email="sp-"+(await hash("alias",device)).slice(0,40)+"@customer.invalid";
+  const password=await hash("auth-password",email);
+  const created=await admin.auth.admin.createUser({email,password,email_confirm:true,
+   app_metadata:{account_type:"customer",customer_pin_only:true},user_metadata:{full_name:fullName}});
+  if(created.error||!created.data.user?.id)throw denied();
+  const userId=created.data.user.id;
+  await customer(userId);
+  const profile=await admin.from("customer_profiles").insert({auth_user_id:userId,full_name:fullName,phone_e164:phone,birth_date:input.birthDate,email:null});
+  if(profile.error)throw denied();
+  if(await rpc("customer_pin_service_enroll",{p_user:userId,p_device:deviceDigest,p_verifier:verifier,p_salt:salt,p_recovery:recoveryDigest})!==true)throw denied();
+  return reply(200,{...await issue(userId),device,recoveryCode});
+ }catch{
+  // Não retornar erros internos, códigos, credenciais ou existência de conta.
+  return reply(400,{error:"Não foi possível concluir o acesso. Confira seus dados."});
+ }
+});
