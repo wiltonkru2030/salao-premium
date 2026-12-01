@@ -23,7 +23,10 @@ import { validatePublicCoupon } from "./services/couponService.js";
 import {fetchCouponWallet} from "./services/couponWalletService.js";
 import {renderCouponWallet} from "./ui/couponWalletView.js";
 import {renderClientShell,updateCustomerBell} from "./ui/clientShell.js";
-import {renderCustomerEnrollmentView} from "./ui/customerEnrollmentView.js";
+import {createQaPinAccess} from "./services/customer-pin-access-qa.js";
+import {renderCustomerPinRecoveryView,readCustomerPinRecovery} from "./ui/customerPinRecoveryView.js";
+import {readPinInputs} from "./ui/customerPinInputs.js";
+import {renderCustomerEnrollmentView,readCustomerEnrollment} from "./ui/customerEnrollmentView.js";
 import {bindPinInputs} from "./ui/customerPinInputs.js";
 import {bindClientEvents} from "./ui/clientEvents.js";
 import { renderBottomNavigation } from "./ui/bottomNavigation.js";
@@ -93,6 +96,21 @@ let loyaltyRequest=0;
 let couponState = { serviceId: null, code: "", preview: null, loading: false, error: "" };
 let sessionEpoch=0;
 let currentUserId=null;
+let pendingRecoveryKey=null;
+const pinAccess=createQaPinAccess({auth:supabase.auth,onRecoveryCode:(code,userId)=>{pendingRecoveryKey={code,userId};presentRecoveryKey();}});
+/** Apresenta a chave uma única vez em memória, apenas para a identidade autenticada. */
+function presentRecoveryKey(){
+ if(!pendingRecoveryKey||!sessionVerified||pendingRecoveryKey.userId!==currentUserId)return;
+ const code=pendingRecoveryKey.code;pendingRecoveryKey=null;
+ const dialog=document.createElement("dialog");dialog.className="customer-recovery-dialog";
+ const title=document.createElement("h2");title.textContent="Guarde sua chave de recuperação";
+ const note=document.createElement("p");note.textContent="Você precisará desta chave para recuperar o PIN ou trocar de aparelho. Não compartilhe com ninguém.";
+ const value=document.createElement("code");value.textContent=code;
+ const copy=document.createElement("button");copy.type="button";copy.className="client-button";copy.textContent="Copiar chave";copy.onclick=async()=>{try{await navigator.clipboard.writeText(code);copy.textContent="Copiada";}catch{copy.textContent="Selecione e copie a chave";}};
+ const done=document.createElement("button");done.type="button";done.className="client-button primary";done.textContent="Guardei a chave";done.onclick=()=>dialog.close();
+ dialog.addEventListener("cancel",event=>event.preventDefault());dialog.addEventListener("close",()=>dialog.remove(),{once:true});
+ dialog.append(title,note,value,copy,done);document.body.append(dialog);dialog.showModal();
+}
 let focusedAppointment=null,notifiedCoupon=null;
 const customerPush=createCustomerPush({client:supabase,onMessage:()=>{if(currentUserId)void loadNotifications();}});
 let directoryRequest=0;
@@ -145,7 +163,7 @@ function setNotice(message, type = "info") {
 function renderLogin(notice = "") {
   const failure=customerOAuthFailure(window.location.href);
   if(failure){const url=new URL(window.location.href);for(const key of ["error","error_code","error_description"])url.searchParams.delete(key);url.hash="";history.replaceState(null,"",url.pathname+url.search);}
-  root.innerHTML = renderLoginView(notice||failure||lockNotice||"");
+  root.innerHTML = renderLoginView(notice||failure||lockNotice||"",{pinAvailable:pinAccess.configured});
   lockNotice="";
 }
 
@@ -428,12 +446,16 @@ async function runAction(action, button = null) {
   if(groupBooking.uncertain&&!["appointment-history-tab","apply-appointment-filters","clear-appointment-filters","show-all-appointments","check-group-request","abandon-group-request","confirm-group-booking","toggle-platform-theme","home-appointments","resume-group-booking","reload-appointments","sign-out","lock-customer-access"].includes(action)){setNotice("Confirme novamente a seleção pendente antes de sair da vitrine.","error");return;}
   if(action==="retry-customer-session"){await clientSession.retry();return;}
   if(!sessionVerified&&currentUserId&&action!=="sign-out")return;
-  if(!currentUserId&&!["google","passkey","create-customer-account","back-to-customer-login"].includes(action))return;
+  if(!currentUserId&&!["google","passkey","create-customer-account","back-to-customer-login","recover-customer-pin","customer-pin-login","customer-pin-enroll","customer-pin-recover"].includes(action))return;
   const epoch=sessionEpoch,userId=currentUserId;
   busy = true;
   if (button) button.disabled = true;
   try {
-    if(action==="create-customer-account"){root.innerHTML=renderCustomerEnrollmentView();}
+    if(action==="create-customer-account"){root.innerHTML=renderCustomerEnrollmentView({available:pinAccess.configured});}
+    else if(action==="recover-customer-pin"){root.innerHTML=renderCustomerPinRecoveryView({available:pinAccess.configured});}
+    else if(action==="customer-pin-login"){const form=root.querySelector("[data-pin-login-form]");if(!form||!pinAccess.configured)return;await pinAccess.login({phone:form.elements.phone.value,pin:readPinInputs(form,"pin")});}
+    else if(action==="customer-pin-enroll"){const form=root.querySelector("[data-enrollment-form]");if(!form||!pinAccess.configured)return;await pinAccess.enroll(readCustomerEnrollment(form));}
+    else if(action==="customer-pin-recover"){const form=root.querySelector("[data-pin-recovery-form]");if(!form||!pinAccess.configured)return;await pinAccess.recover(readCustomerPinRecovery(form));}
     else if(action==="back-to-customer-login"){renderLogin();}
     else if (action === "google") await signInWithGoogle();
     else if(action==="retry-customer-registration"){await loadProfile();requireCurrent(epoch);root.innerHTML="";renderApp();}
@@ -515,7 +537,7 @@ async function runAction(action, button = null) {
       const phone = form?.elements.phone.value || "";
       const birthDate=form?.elements.birthDate.value||"";
       const wasRegistration=activePage==="registration";
-      const updatedProfile=await updateMyProfile({ fullName, phone, birthDate,requireRegistration:true,email: profileState?.email || currentSession?.user?.email || null, avatarUrl: profileState?.avatarUrl || null },userId);
+      const updatedProfile=await updateMyProfile({ fullName, phone, birthDate,requireRegistration:true,email: profileState?.email || (currentSession?.user?.app_metadata?.customer_pin_only?null:currentSession?.user?.email) || null, avatarUrl: profileState?.avatarUrl || null },userId);
       requireCurrent(epoch);profileState=updatedProfile;
       renderApp();if(wasRegistration){void loadHomeOverview();void loadPublicSalons();}
       setNotice(wasRegistration?"Cadastro concluído com sucesso.":"Seus dados foram atualizados.", "success");
@@ -812,7 +834,7 @@ async function runAction(action, button = null) {
   } catch (error) {
     if(!isCurrent(epoch))return;
     const message = error?.message || "Não foi possível concluir esta ação. Tente novamente.";
-    if (!currentSession) renderLogin(message);
+    if (!currentSession){if(["customer-pin-login","customer-pin-enroll","customer-pin-recover"].includes(action))setNotice(message,"error");else renderLogin(message);}
     else {
       // Mantém nome, WhatsApp e nascimento digitados após falha de validação.
       if(action!=="save-profile")renderApp();
