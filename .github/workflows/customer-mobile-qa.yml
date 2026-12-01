@@ -107,3 +107,56 @@ jobs:
           path: mobile/ios/App/cliente-ios-simulador.zip
           if-no-files-found: error
           retention-days: 7
+  preview:
+    # Reutiliza exclusivamente o canal QA existente, previsto no fluxo de hospedagem.
+    # Não promove main, não publica no live e não altera permissões da API.
+    needs: web
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    concurrency:
+      group: professional-qa-hosting
+      cancel-in-progress: false
+    env:
+      VITE_CUSTOMER_PIN_QA: 'true'
+      VITE_PROFESSIONAL_APPOINTMENT_STATUS: 'true'
+      VITE_PROFESSIONAL_RESCHEDULE: 'true'
+      VITE_PROFESSIONAL_BOOKING: 'true'
+      VITE_PROFESSIONAL_CUSTOMER_REGISTRATION: 'true'
+      VITE_PROFESSIONAL_NOTIFICATIONS: 'true'
+      VITE_PROFESSIONAL_PROFILE_PREFERENCES: 'true'
+      VITE_PROFESSIONAL_ORDER_MANAGEMENT: 'true'
+      VITE_PROFESSIONAL_ATTENDANCE: 'true'
+      VITE_PROFESSIONAL_SERVICE_MANAGEMENT: 'true'
+      VITE_PROFESSIONAL_UNIT_BOOKING: 'true'
+      VITE_PROFESSIONAL_EXPLICIT_BRANCH: 'true'
+      VITE_PROFESSIONAL_PUSH: 'true'
+      VITE_CUSTOMER_PUSH: 'true'
+      VITE_CUSTOMER_FIREBASE_CONFIG: ${{ vars.CUSTOMER_FIREBASE_CONFIG }}
+      VITE_CUSTOMER_FIREBASE_VAPID_KEY: ${{ vars.CUSTOMER_FIREBASE_VAPID_KEY }}
+      VITE_PROFESSIONAL_WORKING_HOURS: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm run build
+      - name: Conferir isolamento do pacote
+        run: |
+          test -f dist/index.html && test -f dist/cliente/index.html && test -f dist/professional/index.html
+          grep -r -q 'eaiutjqvyesboldcznyr.supabase.co' dist/assets
+          if grep -r -q 'vlifbvzlyzoncefvfgol.supabase.co' dist/assets; then
+            echo 'Pacote QA contém referência de produção.'; exit 1
+          fi
+      - name: Publicar canal de homologação existente
+        id: deploy
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: salao-premium
+          channelId: professional-qa
+          expires: 7d
+          disableComment: true
+      - name: Confirmar publicação do aplicativo QA
+        env:
+          QA_PREVIEW_URL: ${{ steps.deploy.outputs.details_url }}
+        run: node tests/integration/professional-hosting-smoke.mjs
