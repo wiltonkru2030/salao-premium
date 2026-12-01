@@ -27,6 +27,16 @@ try{
     return {overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+1,controls:controls.filter(e=>{const css=getComputedStyle(e);return (!e.readOnly&&css.backgroundColor!==surface)||css.color!==ink||e.getBoundingClientRect().height<44;}).map(e=>e.name||e.id),small:buttons.filter(e=>e.getBoundingClientRect().height<43.5).map(e=>e.textContent||e.getAttribute("aria-label"))};
   });
   assert.equal(metrics.overflow,false,label+" overflow");assert.deepEqual(metrics.controls,[],label+" superfícies");assert.deepEqual(metrics.small,[],label+" alvo de toque");assert.deepEqual(errors,[],label+" JS");
+  if(route==="booking"){
+   const footer=page.locator(".booking-fixed-footer");
+   assert.equal(await footer.count(),1,label+" confirmação única");
+   await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+   const bounds=await footer.boundingBox();
+   assert.ok(bounds&&Math.abs(bounds.y+bounds.height-viewport.height)<3,label+" rodapé fixo");
+  }
+  if(route==="salon-detail")assert.equal(await page.locator("[data-action=create-hold]").count(),0,label+" vitrine sem reserva");
+  if(route==="booking-guest-details"){assert.equal(await page.locator('[name=guestPhone]').count(),1);assert.equal(await page.locator(".booking-step").count(),0);}
+  if(route==="booking-guest-ready")assert.equal(await page.locator(".booking-fixed-footer").count(),0,label+" confirmação somente após selecionar horário");
   if(viewport.width===390)await page.screenshot({path:folder+"/"+route+"-"+theme+".png",fullPage:true});
   cases++;
  }

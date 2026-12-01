@@ -27,3 +27,7 @@ const header=renderSalonProfileHeader({salon:{display_name:"Studio",logo_url:"ht
 const {renderGroupBooking}=await import("./groupBookingView.js");
 assert.match(renderGroupBooking({available:true}),/Selecionar vários serviços/);assert.equal(renderGroupBooking({available:false}),"");
 assert.match(renderGroupBooking({available:true,enabled:true,items:[{serviceName:"Corte",professionalName:"Ana",starts_at:"2026-12-01T12:00:00Z",expected_duration:30,expected_price:50}]}),/50,00/);
+
+const guest=renderCustomerBookingView({salon,catalog,slots,now,recipient:{kind:"guest",ready:true,name:"<Convidada>",phone:"+5567999991234"},guestAvailable:true});
+assert.match(guest,/&lt;Convidada&gt;/);assert.match(guest,/data-action="create-hold" data-slot-index="0" aria-pressed="false"/);
+assert.doesNotMatch(guest,/booking-fixed-footer/);

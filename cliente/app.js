@@ -39,7 +39,7 @@ import { renderHomeView,renderHomeDirectory,renderHomeHighlights } from "./ui/ho
 import {createHomeSearch} from "./ui/homeSearch.js";
 import {renderCustomerBookingView} from "./ui/customerBookingView.js";
 import {bookingToday,shiftBookingMonth,bookingMonthDays} from "./utils/booking-calendar.js";
-import {validateAccessPhone} from "./utils/customer-pin-fields.js";
+import {guestBookingAvailable,validateGuestRecipient,confirmGuestBooking,listGuestBookings} from "./services/guestBookingService.js";
 import { renderSalonDetailView } from "./ui/salonDetailView.js";
 import { searchPublicSalons, getPublicSalonCatalog,getPublicSalonProfile } from "./services/salonDirectoryService.js";
 import { getCustomerAvailableSlots, createAppointmentHold, confirmAppointmentHold, cancelAppointmentHold } from "./services/appointmentHoldService.js";
@@ -206,7 +206,7 @@ function renderApp() {
   else if (activePage === "notifications") page = renderNotificationsView({...notificationsState,pushConfigured:customerPush.configured,pushEnabled:customerPush.enabled(),unreadCount,preferences:notificationPreferences});
   else if(activePage==="notified-coupon")page=renderNotifiedCouponView(notifiedCoupon);
   else if (activePage === "loyalty") page = renderLoyaltyView(loyaltyState);
-  else if (activePage === "booking") page=renderCustomerBookingView({salon:salonDetailState.profile||salonDetailState.salon||{},catalog:salonDetailState.catalog,slots:slotsState,hold:holdState,couponState,recipient:bookingRecipient,groupBooking:{...groupBooking,available:groupBookingAvailable}});
+  else if (activePage === "booking") page=renderCustomerBookingView({salon:salonDetailState.profile||salonDetailState.salon||{},catalog:salonDetailState.catalog,slots:slotsState,hold:holdState,couponState,recipient:bookingRecipient,guestAvailable:guestBookingAvailable,groupBooking:{...groupBooking,available:groupBookingAvailable}});
   else if (activePage === "salon-detail") page = renderSalonDetailView({ ...salonDetailState, slots: slotsState, hold: holdState, isFavorite: favoriteOrgIds.has(salonDetailState.salon?.org_id), couponState,groupBooking:{...groupBooking,available:groupBookingAvailable} });
   else {const settings=getLocalSettings();page=renderHomeView({locationLabel,salons:directoryState.items,loading:directoryState.loading,error:directoryState.error,query:directoryState.query,fullName:profileState?.fullName,nearby:!!locationCoordinates,city:settings.defaultCity||"",neighborhood:settings.defaultNeighborhood||"",highlights:homeHighlights()});}
 
@@ -422,7 +422,8 @@ async function loadAppointments() {
   appointmentsState={...appointmentsState,loading:true,error:""};
   if(activePage==="appointments")renderApp();
   try{
-    const items=await fetchMyCustomerAppointments({client:supabase,details:true});
+    const [own,guests]=await Promise.all([fetchMyCustomerAppointments({client:supabase,details:true}),listGuestBookings({client:supabase})]);
+    const items=[...new Map([...own,...guests].map(row=>[row.appointment_id,row])).values()].sort((a,b)=>Date.parse(b.starts_at)-Date.parse(a.starts_at));
     if(!current())return;
     appointmentsState.items=items;
     // Falha nas opções de alteração não impede a leitura do histórico.
@@ -658,10 +659,7 @@ async function runAction(action, button = null) {
       else if(action==="booking-guest"){if(groupBooking.enabled)return;bookingRecipient={kind:"guest",ready:false};}
       else if(action==="booking-edit-guest")bookingRecipient={...bookingRecipient,ready:false};
       else {
-       const name=String(root.querySelector('[name="guestName"]')?.value||"").trim().replace(/\s+/g," ");
-       if(name.length<2||name.length>120)throw new Error("Informe o nome completo da pessoa.");
-       const phone=validateAccessPhone(root.querySelector('[name="guestPhone"]')?.value);
-       bookingRecipient={kind:"guest",name,phone,ready:true};
+       bookingRecipient=validateGuestRecipient({name:root.querySelector('[name="guestName"]')?.value,phone:root.querySelector('[name="guestPhone"]')?.value});
       }
       renderApp();
     } else if(action==="booking-pick-service"){
@@ -774,7 +772,8 @@ async function runAction(action, button = null) {
       }catch(error){if(isCurrent(epoch)){groupBooking.uncertain=!!error.uncertain;if(!error.uncertain){try{forgetGroupRequest(userId,requestId);}catch{}pendingGroupRequest=null;groupBooking.requestId=null;}}throw error;}
       try{forgetGroupRequest(userId,requestId);}catch{}pendingGroupRequest=null;groupBooking=emptyGroup();activePage="appointments";await loadAppointments();requireCurrent(epoch);renderApp();setNotice("Todos os serviços foram agendados com sucesso.","success");
     } else if (action === "create-hold") {
-      if(activePage!=="booking"||bookingRecipient.kind==="guest")throw new Error("Agendamento para outra pessoa ainda está em homologação.");
+      if(activePage!=="booking")return;
+      if(bookingRecipient.kind==="guest"&&(!guestBookingAvailable||!bookingRecipient.ready))throw new Error("Complete os dados da pessoa que será atendida.");
       if(pendingGroupRequest)throw new Error("Confira a solicitação anterior na agenda antes de marcar outro horário.");
       if(groupBooking.enabled)throw new Error("Conclua ou limpe a seleção de múltiplos serviços.");
       const rawIndex=button?.dataset.slotIndex;
@@ -793,12 +792,11 @@ async function runAction(action, button = null) {
         startsAt:slot.starts_at,professionalName:slot.professional_name,
         orgId: salonDetailState.salon.org_id,
         branchId: salonDetailState.salon.branch_id,
-        serviceId: slotsState.serviceId
+        serviceId: slotsState.serviceId,recipient:{...bookingRecipient}
       };
       renderApp();
       setNotice("Horário reservado temporariamente. Confirme antes do vencimento.", "success");
     } else if (action === "confirm-booking") {
-      if(bookingRecipient.kind==="guest")throw new Error("Agendamento para outra pessoa ainda está em homologação.");
       if (!holdState?.holdId) throw new Error("A reserva temporária não está mais disponível.");
       if(isHoldExpired(holdState)){
         holdState=null;renderApp();throw new Error("Sua reserva expirou. Consulte os horários novamente.");
@@ -811,9 +809,10 @@ async function runAction(action, button = null) {
         setNotice("Complete seu nome no perfil antes de confirmar o agendamento.", "info");
         return;
       }
-      await confirmAppointmentHold(holdState.holdId);
+      if(holdState.recipient?.kind==="guest")await confirmGuestBooking({client:supabase,holdId:holdState.holdId,recipient:holdState.recipient});
+      else await confirmAppointmentHold(holdState.holdId);
       requireCurrent(epoch);
-      holdState = null;
+      holdState = null;bookingRecipient={kind:"self"};
       activePage = "appointments";
       await loadAppointments();
       requireCurrent(epoch);
