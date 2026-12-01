@@ -1,0 +1,21 @@
+# Contrato de autenticação cliente — WhatsApp e PIN
+
+## Requisitos aprovados
+WhatsApp + PIN de quatro dígitos como entrada principal; Google como alternativa. Cadastro com nome, WhatsApp, data de nascimento, PIN e confirmação. Sem OTP pago por WhatsApp. Mesma identidade global em web, Android e iOS.
+
+## Limites identificados em QA
+customer_profiles é indexado pela identidade Auth (auth_user_id); phone_e164 é contato e phone_verified_at registra verificação. Informar número ou nascimento não prova identidade. Não converter contato existente em credencial automaticamente, não modificar a política global de senhas do Supabase e não expor service role.
+
+## Arquitetura proposta para homologação
+- Primeiro vínculo: prova de identidade pelo Google ou ativação presencial assistida pelo salão, com código de uso único de alta entropia, expirável e vinculado ao cadastro correto. Não obrigar Google se ativação presencial estiver disponível. Não vincular históricos pelo número digitado.
+- Após vínculo, WhatsApp e PIN desbloqueiam um aparelho autorizado. Credencial de dispositivo aleatória, revogável e independente do PIN. Armazenamento nativo seguro; no navegador exigir solução equivalente com proteção contra XSS e CSRF antes de liberar.
+- Servidor valida PIN com proteção contra tentativas automatizadas por identidade, aparelho e origem, em operação atômica. Resposta de falha genérica, sem revelar existência de conta; jamais registrar PIN ou token em logs. Não usar PIN de quatro dígitos como senha Supabase direta.
+- Sessão Auth legítima associada ao auth_user_id original, com tokens de curta duração, renovação e revogação conforme os contratos Auth homologados. Não fabricar JWT no frontend.
+- Perda do aparelho ou PIN: revalidar identidade; revogar credencial anterior. Mudança de telefone não transfere identidade. Google permanece opção secundária.
+- Nenhum vínculo de cliente, autenticação ou sessão de produção será modificado até implementar e testar o contrato em QA.
+
+## Critérios de aceite
+Cadastro novo e existente; zero inicial no PIN; erro de confirmação e data inválida; tentativas concorrentes, bloqueio e recuperação; credencial revogada; troca de aparelho; número reutilizado; acesso entre salões; sessão válida sem Google após ativação; ausência de segredos no bundle; fluxo nativo Android/iOS e navegador. Testar com identidades fictícias e remover registros de teste.
+
+## Estado atual
+Validação de formato adicionada em cliente/utils/customer-pin-fields.js, testes incluídos em test:customer-auth. Layout anterior contém campos desativados; não há login PIN funcional. A proposta de ativação presencial é uma decisão técnica provisória que requer validação de produto e implementação completa. Nenhuma alteração de banco ou deploy nesta etapa.
