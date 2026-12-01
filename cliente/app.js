@@ -17,6 +17,8 @@ import {renderCustomerSettings,renderCustomerPrivacy,PRIVACY_KINDS} from "./ui/c
 import {listPrivacyRequests,requestPrivacy} from "./services/customerPrivacyService.js";
 import { getLocalSettings, saveLocalSettings, getRemoteSettings, saveRemoteSettings, setSettingsAccount,clearTemporaryCache } from "./services/settingsService.js";
 import { listFavorites, addFavorite, removeFavorite } from "./services/favoritesService.js";
+import {nativeRuntime} from "./services/native-runtime.js";
+import {createNativeCustomerPush} from "./services/customer-native-push.js";
 import {createCustomerPush,validNoticeId} from "./services/customer-push.js";
 import { listNotifications, markNotificationRead, markAllNotificationsRead,getMyNotification,countUnreadNotifications,getMyNotifiedCoupon } from "./services/notificationService.js";
 import { validatePublicCoupon } from "./services/couponService.js";
@@ -119,7 +121,11 @@ function presentRecoveryKey(){
  try{dialog.showModal();pendingRecoveryKey=null;}catch{dialog.remove();setNotice("Não foi possível exibir a chave de recuperação. Tente novamente.","error");}
 }
 let focusedAppointment=null,notifiedCoupon=null;
-const customerPush=createCustomerPush({client:supabase,onMessage:()=>{if(currentUserId)void loadNotifications();}});
+const pushMessage=()=>{if(sessionVerified&&currentUserId)void loadNotifications();};
+const customerPush=nativeRuntime?createNativeCustomerPush({
+ client:supabase,messaging:nativeRuntime.messaging,storage:nativeRuntime.storage,configured:!!nativeRuntime.messaging,
+ onMessage:pushMessage,onOpen:id=>{if(sessionVerified&&currentUserId&&validNoticeId(id))void openCustomerNotice(id).catch(()=>{});}
+}):createCustomerPush({client:supabase,onMessage:pushMessage});
 let directoryRequest=0;
 let homeRevision=0,homeOverview={};
 const homeSearch=createHomeSearch({onInput:query=>{directoryRequest++;directoryState={...directoryState,query,items:[],loading:true,error:""};updateHomeDirectory();},onSearch:()=>{if(currentUserId&&activePage==="home")void loadPublicSalons();}});

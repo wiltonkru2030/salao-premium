@@ -1,5 +1,5 @@
 /** Bridge exclusivo do pacote Capacitor. Nunca usa o fallback web do cofre nativo. */
-import {Capacitor} from "@capacitor/core";
+import {Capacitor,registerPlugin} from "@capacitor/core";
 import {SecureStorage} from "@aparajita/capacitor-secure-storage";
 const native=Capacitor.isNativePlatform()&&Capacitor.isPluginAvailable("SecureStorage");
 const format=/^[A-Za-z0-9_-]{43}$/;
@@ -34,4 +34,6 @@ const deviceVault={
  }),
  remove:()=>locked(async()=>{for(const key of ["device-active","device-pending-enroll","device-pending-recover"])await storage.removeItem(key);})
 };
-export const nativeRuntime=native?{storage,deviceVault}:null;
+// O plugin é opcional: não ativa FCM sem configuração nativa válida.
+const messaging=native&&Capacitor.isPluginAvailable("FirebaseMessaging")?registerPlugin("FirebaseMessaging"):null;
+export const nativeRuntime=native?{storage,deviceVault,messaging}:null;
