@@ -1,20 +1,24 @@
-/**
- * Tela de entrada da cliente.
- * Responsabilidade: apresentar os provedores de autenticação habilitados sem solicitar PIN inseguro.
- */
-import { renderPlatformMark } from "../../src/components/platform-mark.js";
-import { escapeClientHtml } from "./view-utils.js";
-export function renderLoginView(notice = "") {
-  return '<section class="client-panel login-panel">' +
-    '<div class="client-brand">' + renderPlatformMark() + '<div><strong>SALÃO PREMIUM</strong><small>ÁREA DA CLIENTE</small></div></div>' +
-    '<span class="eyebrow">SEU MOMENTO, DO SEU JEITO</span>' +
-    '<h1 class="client-title">Encontre seu próximo momento de cuidado.</h1>' +
-    '<p class="client-description">Uma única conta para descobrir salões, acompanhar seus horários e cuidar da sua rotina.</p>' +
-    '<div class="client-alert" data-notice role="status" ' + (notice ? "" : "hidden") + '>' + escapeClientHtml(notice) + '</div>' +
-    '<div class="client-actions"><button class="client-button primary" data-action="google">Continuar com Google</button><button class="client-button" data-action="passkey">Entrar com chave de acesso</button><button class="client-button" data-action="create-customer-account">Criar cadastro</button></div><p class="client-note">No primeiro acesso, confirme sua identidade com Google e preencha nome, WhatsApp e data de nascimento.</p>' +
-    '<details class="client-note"><summary>Não consigo entrar</summary><p>Use a mesma conta Google do seu cadastro para recuperar o acesso. Se perdeu o aparelho, recupere a conta Google primeiro. Não crie outra conta só porque perdeu a chave de acesso.</p><button type="button" class="client-button" data-action="google">Recuperar acesso com Google</button></details>' +
-    '<p class="client-note">Sua conta é global. Seus agendamentos e dados de cada salão permanecem separados e protegidos.</p>' +
-    '<div class="client-foot">SALÃO PREMIUM · Acesso simples e protegido</div></section>';
+/** Entrada mobile-first. A autenticação por PIN permanece indisponível até a integração segura do servidor. */
+import {renderPlatformMark} from "../../src/components/platform-mark.js";
+import {escapeClientHtml} from "./view-utils.js";
+
+/** Layout aprovado: WhatsApp e quatro posições de PIN antes da alternativa Google. */
+export function renderLoginView(notice=""){
+ const slots=Array.from({length:4},()=>'<span class="customer-pin-slot" aria-hidden="true">–</span>').join("");
+ return '<section class="client-panel login-panel customer-entry">'+
+ '<div class="client-brand customer-entry-brand">'+renderPlatformMark()+'<div><strong>SALÃO PREMIUM</strong><small>ÁREA DA CLIENTE</small></div></div>'+
+ '<h1 class="client-title">Login</h1><p class="client-description">Acesse sua conta</p>'+
+ '<div class="client-alert" data-notice role="status" '+(notice?"":"hidden")+'>'+escapeClientHtml(notice)+'</div>'+
+ '<div class="customer-entry-fields" aria-describedby="customer-pin-status">'+
+ '<label for="customer-entry-phone">WhatsApp com DDD</label><input id="customer-entry-phone" type="tel" placeholder="(67) 99999-9999" disabled>'+
+ '<p class="customer-pin-label">Digite seu PIN de 4 dígitos</p><div class="customer-pin-slots" role="img" aria-label="Quatro posições do PIN">'+slots+'</div>'+
+ '<p id="customer-pin-status" class="client-note">Acesso por PIN em implantação. Por enquanto, utilize a opção Google.</p>'+
+ '<button type="button" class="client-button primary" disabled>Entrar</button></div>'+
+ '<div class="customer-entry-divider"><span>ou</span></div>'+
+ '<div class="client-actions"><button type="button" class="client-button" data-action="google"><span aria-hidden="true" class="customer-google-mark">G</span>Continuar com Google</button>'+
+ '<button type="button" class="client-button customer-create-account" data-action="create-customer-account">Criar cadastro</button></div>'+
+ '<details class="client-note"><summary>Não consigo entrar</summary><p>Use a conta Google já vinculada ao seu cadastro. A recuperação de PIN estará disponível após sua implantação.</p></details>'+
+ '<div class="client-foot">SALÃO PREMIUM · Área da Cliente</div></section>';
 }
 
 /** Tela de recuperação temporária: não mostra dados privados antes de verificar a sessão. */
