@@ -1,0 +1,32 @@
+do $qa$
+declare o uuid:=gen_random_uuid();b uuid:=gen_random_uuid();p uuid:=gen_random_uuid();s uuid:=gen_random_uuid();u uuid:=gen_random_uuid();v uuid:=gen_random_uuid();t date:=current_date+2;slug text:='qa-'||gen_random_uuid(); h uuid; a uuid; start_at timestamptz;
+begin
+ insert into auth.users(id,email,raw_app_meta_data) values(u,'qa-'||u||'@example.invalid','{"account_type":"customer"}'),(v,'qa-'||v||'@example.invalid','{"account_type":"customer"}');
+ insert into public.customer_profiles(auth_user_id,full_name,phone_e164,birth_date) values(u,'Cliente QA','+5567999990001','2000-01-01'),(v,'Outra QA','+5567999990002','2000-01-01') on conflict(auth_user_id) do nothing;
+ insert into public.organizations(id,name,timezone) values(o,'QA convidado','America/Campo_Grande');
+ insert into public.branches(id,org_id,name,is_main) values(b,o,'QA matriz',true);
+ insert into public.professionals(id,org_id,branch_id,name,active,access_enabled) values(p,o,b,'QA profissional',true,false);
+ insert into public.services(id,org_id,name,duration_minutes,price) values(s,o,'QA serviço',30,100);
+ insert into public.professional_services(org_id,professional_id,service_id) values(o,p,s);
+ insert into public.branch_business_hours(org_id,branch_id,weekday,opens_at,closes_at) values(o,b,extract(dow from t)::int,'08:00','18:00');
+ insert into public.professional_working_hours(org_id,professional_id,weekday,starts_at,ends_at) values(o,p,extract(dow from t)::int,'08:00','18:00');
+ insert into public.salon_public_profiles(org_id,slug,display_name,is_published) values(o,slug,'QA convidado',true);
+ insert into public.branch_public_profiles(org_id,branch_id,city,state,is_published) values(o,b,'Três Lagoas','MS',true);
+ perform set_config('request.jwt.claim.sub',u::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated')::text,true);
+ execute 'set local role authenticated';
+ select x.starts_at into start_at from public.get_customer_available_slots(o,b,s,t,p,15) x limit 1;
+ if start_at is null then raise exception 'Fixture sem horário';end if;
+ select x.hold_id into h from public.create_customer_appointment_hold_with_coupon(o,b,p,s,start_at,null) x;
+ a:=public.confirm_customer_guest_booking(h,'Pessoa convidada QA','+5567999991234');
+ if a is null or public.confirm_customer_guest_booking(h,'Pessoa convidada QA','+5567999991234') is distinct from a then raise exception 'Confirmação/idempotência falhou';end if;
+ if not exists(select 1 from public.get_my_guest_bookings() x where x.appointment_id=a and x.guest_name='Pessoa convidada QA') then raise exception 'Histórico do organizador ausente';end if;
+ execute 'reset role';
+ if not exists(select 1 from public.appointments x where x.id=a and x.customer_name='Pessoa convidada QA' and x.customer_phone='+5567999991234' and x.created_by=u and x.price=100) then raise exception 'Dados do atendimento incorretos';end if;
+ if exists(select 1 from public.customer_account_customers x where x.org_id=o and x.auth_user_id=u) then raise exception 'Vínculo indevido da conta';end if;
+ perform set_config('request.jwt.claim.sub',v::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',v,'role','authenticated')::text,true);
+ execute 'set local role authenticated';
+ if exists(select 1 from public.get_my_guest_bookings() x where x.appointment_id=a) then raise exception 'Vazamento entre contas';end if;
+ begin perform public.confirm_customer_guest_booking(h,'Outra pessoa','+5567999991234');raise exception 'Reserva de outra conta aceita';exception when insufficient_privilege then null;end;
+ execute 'reset role';
+ if has_function_privilege('anon','public.confirm_customer_guest_booking(uuid,text,text)','EXECUTE') or has_function_privilege('anon','public.get_my_guest_bookings()','EXECUTE') then raise exception 'Acesso anônimo';end if;
+end;$qa$;
