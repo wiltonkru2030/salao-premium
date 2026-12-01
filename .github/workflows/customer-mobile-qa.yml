@@ -7,6 +7,7 @@ on:
     paths:
       - 'cliente/**'
       - 'mobile/**'
+      - 'tests/integration/customer-pin-browser-qa.mjs'
       - '.github/workflows/customer-mobile-qa.yml'
 permissions:
   contents: read
@@ -39,6 +40,18 @@ jobs:
             sleep 1
           done
           npm run test:customer-browser
+      - name: Homologar PIN no navegador isolado
+        env:
+          VITE_CUSTOMER_PIN_QA: 'true'
+        run: |
+          npx --yes vite@6 --host 127.0.0.1 --port 4173 --strictPort >/tmp/cliente-pin-vite.log 2>&1 &
+          PID=$!
+          trap 'kill "$PID" || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:4173/cliente/ >/dev/null; then break; fi
+            sleep 1
+          done
+          node tests/integration/customer-pin-browser-qa.mjs
   android:
     needs: web
     runs-on: ubuntu-24.04
