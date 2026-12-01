@@ -8,6 +8,8 @@ export function createCustomerPinAccess({transport,deviceVault,auth}={}){
  const configured=!!(transport?.request&&deviceVault?.read&&deviceVault?.write&&deviceVault?.remove&&auth?.setSession&&auth?.getUser&&auth?.signOut);
  async function complete(result){
   if(!result?.session?.access_token||!result.session.refresh_token||typeof result.userId!=="string")throw generic();
+  const verified=await auth.getUser(result.session.access_token);
+  if(verified.error||verified.data?.user?.id!==result.userId)throw generic();
   const {error}=await auth.setSession({access_token:result.session.access_token,refresh_token:result.session.refresh_token});
   if(error)throw generic();
   try{
@@ -33,8 +35,8 @@ export function createCustomerPinAccess({transport,deviceVault,auth}={}){
    throw generic();
   }
  }
- return {configured,login:input=>request("login",validateCustomerAccess(input)),
-  enroll:input=>request("enroll",validateCustomerEnrollment(input)),
+ return {configured,login:async input=>request("login",validateCustomerAccess(input)),
+  enroll:async input=>request("enroll",validateCustomerEnrollment(input)),
   recover:async input=>{
    const access=validateCustomerAccess(input);
    if(typeof input.proof!=="string"||input.proof.length<32)throw generic();
