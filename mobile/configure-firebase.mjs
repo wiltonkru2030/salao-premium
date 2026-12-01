@@ -3,7 +3,7 @@
  * Não modifica IAM, faturamento, apps existentes ou configurações de produção.
  */
 import {writeFile,mkdir,readFile} from "node:fs/promises";
-const project="salao-premium",bundle="br.com.nexoio.salaopremium.cliente";
+const project="salao-premium",bundle="br.com.salaopremium.cliente";
 const kind=process.argv[2];
 if(!["android","ios"].includes(kind))throw Error("Plataforma inválida.");
 const token=process.env.FIREBASE_ACCESS_TOKEN;
