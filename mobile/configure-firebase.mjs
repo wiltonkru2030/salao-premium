@@ -7,6 +7,12 @@ const project="salao-premium",bundle="br.com.nexoio.salaopremium.cliente";
 const kind=process.argv[2];
 if(!["android","ios"].includes(kind))throw Error("Plataforma inválida.");
 const token=process.env.FIREBASE_ACCESS_TOKEN;
+const supplied=process.env.FIREBASE_SDK_CONFIG_B64;
+let bytes;
+if(supplied){
+ if(supplied.length>262144||!/^[A-Za-z0-9+/=\s]+$/.test(supplied))throw Error("Arquivo SDK inválido.");
+ bytes=Buffer.from(supplied,"base64");
+}else{
 if(!token)throw Error("Credencial Firebase indisponível.");
 const api="https://firebase.googleapis.com/v1beta1/",collection="projects/"+project+"/"+(kind==="android"?"androidApps":"iosApps"),field=kind==="android"?"packageName":"bundleId",listKey=kind==="android"?"apps":"apps";
 async function request(path,body){
@@ -29,7 +35,8 @@ if(!app){
 if(app[field]!==bundle||typeof app.appId!=="string")throw Error("App Firebase divergente.");
 const config=await request(collection+"/"+encodeURIComponent(app.appId)+"/config");
 if(typeof config.configFileContents!=="string")throw Error("Configuração SDK ausente.");
-const bytes=Buffer.from(config.configFileContents,"base64");
+bytes=Buffer.from(config.configFileContents,"base64");
+}
 if(kind==="android"){
  const json=JSON.parse(bytes.toString("utf8"));
  if(json.project_info?.project_id!==project||!json.client?.some(c=>c.client_info?.android_client_info?.package_name===bundle))throw Error("SDK Android divergente.");
