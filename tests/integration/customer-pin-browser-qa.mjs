@@ -10,8 +10,14 @@ const name="QA PIN Browser "+run;
 const pin="0123",newPin="9876";
 const browser=await chromium.launch({headless:true});
 const ctx=await browser.newContext({viewport:{width:390,height:844},locale:"pt-BR"});
-let errors=[];
-const page=await ctx.newPage();page.on("pageerror",e=>errors.push(e.name));
+let errors=[],http=[];
+const page=await ctx.newPage();
+function observe(p){
+ p.on("pageerror",e=>errors.push(e.name));
+ p.on("response",response=>{const u=new URL(response.url());if(u.hostname==="eaiutjqvyesboldcznyr.supabase.co")http.push({path:u.pathname,status:response.status()});});
+ p.on("requestfailed",request=>{const u=new URL(request.url());if(u.hostname==="eaiutjqvyesboldcznyr.supabase.co")http.push({path:u.pathname,status:"failed"});});
+}
+observe(page);
 const form=()=>page.locator("form[data-pin-login-form]");
 async function fillPin(p,kind,value){const fields=p.locator('[data-pin-group="'+kind+'"] input');assert.equal(await fields.count(),4);for(let i=0;i<4;i++)await fields.nth(i).fill(value[i]);}
 async function login(p,code){await p.locator("[data-pin-login-form] [name=phone]").fill(phone);await fillPin(p,"pin",code);await p.getByRole("button",{name:"Entrar",exact:true}).click();}
@@ -46,4 +52,9 @@ try{
  }finally{await other.close();}
  assert.deepEqual(errors,[]);
  console.log("QA navegador: cadastro, sessão após reload, saída, login PIN e recuperação em outro contexto aprovados.");
+}catch(error){
+ // Diagnóstico sanitizado: não ler campos, tokens, chaves, URLs completas ou conteúdo de respostas.
+ const state=await page.evaluate(()=>({login:!!document.querySelector("[data-pin-login-form]"),enroll:!!document.querySelector("[data-enrollment-form]"),registration:!!document.querySelector("[data-registration-form]"),sessionRetry:!!document.querySelector('[data-action="retry-customer-session"]'),nav:!!document.querySelector(".client-bottom-nav"),dialog:!!document.querySelector(".customer-recovery-dialog"),noticeVisible:[...document.querySelectorAll("[data-notice]")].some(e=>!e.hidden&&!!e.textContent.trim())})).catch(()=>null);
+ console.log("QA diagnóstico",JSON.stringify({state,http,errors}));
+ throw error;
 }finally{await ctx.close();await browser.close();}
