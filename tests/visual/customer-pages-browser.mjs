@@ -27,6 +27,19 @@ try{
     return {overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+1,controls:controls.filter(e=>{const css=getComputedStyle(e);return (!e.readOnly&&css.backgroundColor!==surface)||css.color!==ink||e.getBoundingClientRect().height<44;}).map(e=>e.name||e.id),small:buttons.filter(e=>e.getBoundingClientRect().height<43.5).map(e=>e.textContent||e.getAttribute("aria-label"))};
   });
   assert.equal(metrics.overflow,false,label+" overflow");assert.deepEqual(metrics.controls,[],label+" superfícies");assert.deepEqual(metrics.small,[],label+" alvo de toque");assert.deepEqual(errors,[],label+" JS");
+  if(route==="home"){
+   // Simula os insets do Android injetados pelo SystemBars em WebViews antigas.
+   await page.evaluate(()=>{document.documentElement.style.setProperty("--safe-area-inset-top","32px");document.documentElement.style.setProperty("--safe-area-inset-bottom","24px");});
+   const header=page.locator(".app-header"),nav=page.locator(".client-bottom-nav");
+   const first=await header.boundingBox(),bottom=await nav.boundingBox();
+   assert.ok(first&&first.y===0&&first.height>=100,label+" cabeçalho respeita status bar");
+   assert.ok(bottom&&Math.abs(bottom.y+bottom.height-viewport.height)<3&&bottom.height>=90,label+" menu respeita barra inferior");
+   await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+   const scrolled=await header.boundingBox(),fixed=await nav.boundingBox();
+   assert.ok(scrolled&&Math.abs(scrolled.y-first.y)<3,label+" cabeçalho persistente");
+   assert.ok(fixed&&Math.abs(fixed.y-bottom.y)<3,label+" menu persistente");
+   await page.evaluate(()=>{document.documentElement.style.removeProperty("--safe-area-inset-top");document.documentElement.style.removeProperty("--safe-area-inset-bottom");window.scrollTo(0,0);});
+  }
   if(route==="booking"){
    const footer=page.locator(".booking-fixed-footer");
    assert.equal(await footer.count(),1,label+" confirmação única");
