@@ -8,8 +8,9 @@ export function createQaPinAccess({auth,onRecoveryCode}={}){
  if(env.VITE_QA_BUILD!=="true"||env.VITE_CUSTOMER_PIN_QA!=="true"||SUPABASE_URL!=="https://eaiutjqvyesboldcznyr.supabase.co")return createCustomerPinAccess();
  const deviceVault=nativeRuntime?.deviceVault||createQaDeviceVault();if(!deviceVault)return createCustomerPinAccess();
  const transport={request:async(kind,input)=>{
-  const result=await fetch(SUPABASE_URL+"/functions/v1/customer-pin-access",{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_PUBLISHABLE_KEY},cache:"no-store",credentials:"omit",body:JSON.stringify({kind,...input})});
-  if(!result.ok)throw new Error("Não foi possível acessar a conta. Confira os dados e tente novamente.");
+  let result;
+  try{result=await fetch(SUPABASE_URL+"/functions/v1/customer-pin-access",{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_PUBLISHABLE_KEY},cache:"no-store",credentials:"omit",body:JSON.stringify({kind,...input})});}catch{throw Object.assign(new Error("Conexão indisponível"),{code:"PIN_NETWORK"});}
+  if(!result.ok)throw Object.assign(new Error("Acesso recusado"),{code:result.status===429?"PIN_RATE_LIMIT":result.status===409&&kind==="enroll"?"PIN_ENROLL_CONFLICT":""});
   return result.json();
  }};
  return createCustomerPinAccess({auth,deviceVault,transport,onRecoveryCode});

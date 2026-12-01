@@ -204,7 +204,7 @@ function renderApp() {
   else if (activePage === "identity-links") page = renderIdentityLinkRequestsView({requests: identityLinkRequests,linkCode:identityLinkCode});
   else if (activePage === "profile") {
     page = renderCustomerProfileView({profile: profileState, session: currentSession});
-  } else if(activePage==="security")page=renderCustomerSecurityView();
+  } else if(activePage==="security")page=renderCustomerSecurityView({pinAvailable:pinAccess.configured});
   else if(activePage==="customer-settings")page=renderCustomerSettings({settings:getLocalSettings(),hasLocation:!!locationCoordinates});
   else if(activePage==="privacy")page=renderCustomerPrivacy({...privacyState,available:privacyAvailable});
   else if (activePage === "favorites") page = renderFavoritesView(favoritesState);
@@ -474,7 +474,7 @@ async function runAction(action, button = null) {
   try {
     if(action==="create-customer-account"){root.innerHTML=renderCustomerEnrollmentView({available:pinAccess.configured});}
     else if(action==="recover-customer-pin"){root.innerHTML=renderCustomerPinRecoveryView({available:pinAccess.configured});}
-    else if(action==="customer-pin-login"){const form=root.querySelector("[data-pin-login-form]");if(!form||!pinAccess.configured)return;await pinAccess.login({phone:form.elements.phone.value,pin:readPinInputs(form,"pin")});}
+    else if(action==="customer-pin-login"){const form=root.querySelector("[data-pin-login-form]");if(!form||!pinAccess.configured)return;await pinAccess.login({phone:form.elements.phone.value,pin:readPinInputs(form,"pin"),showRecovery:form.elements.showRecovery?.checked===true});}
     else if(action==="customer-pin-enroll"){const form=root.querySelector("[data-enrollment-form]");if(!form||!pinAccess.configured)return;await pinAccess.enroll(readCustomerEnrollment(form));}
     else if(action==="customer-pin-recover"){const form=root.querySelector("[data-pin-recovery-form]");if(!form||!pinAccess.configured)return;await pinAccess.recover(readCustomerPinRecovery(form));}
     else if(action==="back-to-customer-login"){renderLogin();}
@@ -513,7 +513,7 @@ async function runAction(action, button = null) {
     } else if(action==="clear-appointment-filters"){appointmentFilters={...emptyAppointmentFilters(),tab:appointmentFilters.tab};appointmentChange=null;renderApp();
     } else if(action==="lock-customer-access"){
       // O bloqueio é encerramento real da sessão web, não um PIN que apenas esconde o DOM.
-      lockNotice="Acesso bloqueado. Entre novamente com Google ou sua chave de acesso.";
+      lockNotice=pinAccess.configured?"Acesso bloqueado. Entre novamente com WhatsApp e PIN no aparelho autorizado.":"Acesso bloqueado. Entre novamente com Google ou sua chave de acesso.";
       try{
         await lockCustomerAccess({signOut:async()=>{await customerPush.disable().catch(()=>{});requireCurrent(epoch);await signOut();},releaseHold:holdState?.holdId?()=>cancelAppointmentHold(holdState.holdId):null,isCurrent:()=>isCurrent(epoch)});
         if(isCurrent(epoch)){currentSession=null;resetAccountState(null);renderLogin();}

@@ -96,7 +96,10 @@ Deno.serve(async req=>{
    return {userId,session:{access_token:auth.data.session.access_token,refresh_token:auth.data.session.refresh_token}};
   }
   if(kind==="login"){
-   const row=await verifiedDevice();return reply(200,await issue(row.userId));
+   const row=await verifiedDevice();
+   const result=await issue(row.userId);
+   // Exportação só depois da prova do PIN e da credencial do aparelho ativo.
+   return reply(200,input.showRecovery===true?{...result,recoveryCode:b64(await digest("recovery-code",device))}:result);
   }
   const salt=hex(crypto.getRandomValues(new Uint8Array(16)));
   const verifier=await pinVerifier(salt);
@@ -119,6 +122,10 @@ Deno.serve(async req=>{
   if(existing){
    const row=await verifiedDevice();return reply(200,{...await issue(row.userId),device,recoveryCode});
   }
+  // Pré-verificação evita criar identidade órfã. O trigger no banco protege concorrência.
+  const duplicate=await admin.from("customer_profiles").select("auth_user_id").eq("phone_e164",phone).limit(1);
+  if(duplicate.error)throw denied();
+  if(duplicate.data?.length)return reply(409,{error:"Não foi possível cadastrar. Se já possui conta, utilize a recuperação de acesso."});
   // Alias técnico por aparelho, sem correspondência com o telefone informado.
   const email="sp-"+(await hash("alias",device)).slice(0,40)+"@customer.invalid";
   const password=await hash("auth-password",email);
@@ -129,7 +136,12 @@ Deno.serve(async req=>{
   const userId=created.data.user.id;
   await customer(userId);
   const profile=await admin.from("customer_profiles").insert({auth_user_id:userId,full_name:fullName,phone_e164:phone,birth_date:input.birthDate,email:null});
-  if(profile.error)throw denied();
+  if(profile.error){
+   // Exclusivamente a identidade recém-criada nesta requisição, nunca contas existentes.
+   await admin.auth.admin.deleteUser(userId);
+   if(profile.error.code==="23505")return reply(409,{error:"Não foi possível cadastrar. Se já possui conta, utilize a recuperação de acesso."});
+   throw denied();
+  }
   if(await rpc("customer_pin_service_enroll",{p_user:userId,p_device:deviceDigest,p_verifier:verifier,p_salt:salt,p_recovery:recoveryDigest})!==true)throw denied();
   return reply(200,{...await issue(userId),device,recoveryCode});
  }catch{

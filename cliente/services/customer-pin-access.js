@@ -3,6 +3,7 @@
  * Nenhum PIN ou token é salvo pelo módulo.
  */
 import {validateCustomerAccess,validateCustomerEnrollment} from "../utils/customer-pin-fields.js";
+class AccessNotice extends Error {}
 const generic=()=>new Error("Não foi possível acessar a conta. Confira os dados ou recupere seu acesso.");
 export function createCustomerPinAccess({transport,deviceVault,auth,onRecoveryCode=()=>{}}={}){
  const configured=!!(transport?.request&&deviceVault?.read&&deviceVault?.write&&deviceVault?.remove&&auth?.setSession&&auth?.getUser&&auth?.signOut);
@@ -24,23 +25,27 @@ export function createCustomerPinAccess({transport,deviceVault,auth,onRecoveryCo
   let result;
   try{
    const device=kind!=="login"&&deviceVault.prepare?await deviceVault.prepare(kind):await deviceVault.read();
-   if(kind==="login"&&!device)throw generic();
+   if(kind==="login"&&!device)throw new AccessNotice("Este aparelho ainda não está autorizado. Recupere seu acesso com a chave de recuperação ou entre no aparelho anterior.");
    result=await transport.request(kind,{...input,device});
    if(kind!=="login"){
     if(typeof result?.device!=="string"||result.device.length<43)throw generic();
     if(deviceVault.prepare&&result.device!==device)throw generic();
    }
    const accepted=await complete(result,kind!=="login"?()=>deviceVault.write(result.device):deviceVault.prepare?()=>deviceVault.write(device):null);
-   if(kind!=="login"&&typeof result.recoveryCode==="string"&&/^[A-Za-z0-9_-]{43}$/.test(result.recoveryCode)){
+   if((kind!=="login"||input.showRecovery===true)&&typeof result.recoveryCode==="string"&&/^[A-Za-z0-9_-]{43}$/.test(result.recoveryCode)){
     try{onRecoveryCode(result.recoveryCode,result.userId);}catch{/* a sessão válida não é descartada por falha de apresentação */}
    }
    return accepted;
-  }catch{
+  }catch(error){
    if(!deviceVault.prepare&&kind!=="login"&&result?.device)await deviceVault.remove().catch(()=>{});
+   if(error instanceof AccessNotice)throw error;
+   if(error?.code==="PIN_ENROLL_CONFLICT")throw new Error("Não foi possível cadastrar. Se já possui conta, use Esqueci meu PIN.");
+   if(error?.code==="PIN_RATE_LIMIT")throw new Error("Muitas tentativas. Aguarde alguns minutos antes de tentar novamente.");
+   if(error?.code==="PIN_NETWORK")throw new Error("Não foi possível conectar. Confira sua internet e tente novamente.");
    throw generic();
   }
  }
- return {configured,login:async input=>request("login",validateCustomerAccess(input)),
+ return {configured,login:async input=>request("login",{...validateCustomerAccess(input),showRecovery:input.showRecovery===true}),
   enroll:async input=>request("enroll",validateCustomerEnrollment(input)),
   recover:async input=>{
    const access=validateCustomerAccess(input);
