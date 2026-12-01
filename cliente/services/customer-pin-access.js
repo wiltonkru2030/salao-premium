@@ -1,0 +1,43 @@
+/** Contrato de acesso: só aceita sessão real emitida pelo servidor e validada pelo Auth.
+ * O transporte e o cofre de dispositivo são injetados; sem ambos o fluxo falha fechado.
+ * Nenhum PIN ou token é salvo pelo módulo.
+ */
+import {validateCustomerAccess,validateCustomerEnrollment} from "../utils/customer-pin-fields.js";
+const generic=()=>new Error("Não foi possível acessar a conta. Confira os dados ou recupere seu acesso.");
+export function createCustomerPinAccess({transport,deviceVault,auth}={}){
+ const configured=!!(transport?.request&&deviceVault?.read&&deviceVault?.write&&deviceVault?.remove&&auth?.setSession&&auth?.getUser&&auth?.signOut);
+ async function complete(result){
+  if(!result?.session?.access_token||!result.session.refresh_token||typeof result.userId!=="string")throw generic();
+  const {error}=await auth.setSession({access_token:result.session.access_token,refresh_token:result.session.refresh_token});
+  if(error)throw generic();
+  try{
+   const actual=await auth.getUser();
+   if(actual.error||actual.data?.user?.id!==result.userId)throw generic();
+  }catch{await auth.signOut({scope:"local"});throw generic();}
+  return true;
+ }
+ async function request(kind,input){
+  if(!configured)throw new Error("Acesso por PIN indisponível neste aparelho.");
+  let result;
+  try{
+   const device=await deviceVault.read();
+   if(kind==="login"&&!device)throw generic();
+   result=await transport.request(kind,{...input,device});
+   if(kind!=="login"){
+    if(typeof result?.device!=="string"||result.device.length<43)throw generic();
+    await deviceVault.write(result.device);
+   }
+   return await complete(result);
+  }catch{
+   if(kind!=="login"&&result?.device)await deviceVault.remove().catch(()=>{});
+   throw generic();
+  }
+ }
+ return {configured,login:input=>request("login",validateCustomerAccess(input)),
+  enroll:input=>request("enroll",validateCustomerEnrollment(input)),
+  recover:async input=>{
+   const access=validateCustomerAccess(input);
+   if(typeof input.proof!=="string"||input.proof.length<32)throw generic();
+   return request("recover",{...access,proof:input.proof});
+  }};
+}
