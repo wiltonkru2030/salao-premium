@@ -33,4 +33,4 @@ assert.equal(await authUser(await call({kind:"login",phone,pin,device:first})),u
 const recovered=await call({kind:"recover",phone,pin:newPin,device:second,proof:enrolled.recoveryCode});
 assert.equal(await authUser(recovered),userId);assert.notEqual(recovered.recoveryCode,enrolled.recoveryCode);
 await call({kind:"login",phone,pin,device:first},false);
-console.log("Cadastro, sessão Auth, perfil, PIN inválido, recuperação e revogação HTTP QA aprovados.");
+console.log("Cadastro, sessão Auth, perfil, PIN inválido, recuperação e revogação HTTP QA aprovados após correção de provisionamento.");
