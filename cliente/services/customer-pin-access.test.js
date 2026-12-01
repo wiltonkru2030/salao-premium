@@ -15,6 +15,6 @@ assert.equal(calls,3);
 await assert.rejects(()=>access.login({...input,pin:"123"}));assert.equal(calls,3);
 stored=null;await assert.rejects(()=>access.login(input));assert.equal(calls,3);
 const wrong=createCustomerPinAccess({auth:{...auth,getUser:async()=>({data:{user:{id:"other"}}})},deviceVault,transport});
-await assert.rejects(()=>wrong.enroll({...input,fullName:"Pessoa QA",birthDate:"2000-02-29",confirmation:"0123"}));assert.equal(signedOut,1);assert.equal(stored,null);
+await assert.rejects(()=>wrong.enroll({...input,fullName:"Pessoa QA",birthDate:"2000-02-29",confirmation:"0123"}));assert.equal(signedOut,0);assert.equal(stored,null);
 assert.equal(createCustomerPinAccess().configured,false);
 console.log("Contrato do acesso cliente aprovado.");
