@@ -25,6 +25,8 @@ as $$
 declare v_id uuid;
 begin
  if p_verifier is null or octet_length(p_verifier)<>32 or p_salt is null or octet_length(p_salt)<>16 then return null; end if;
+ perform 1 from public.customer_profiles where auth_user_id=p_user for update;
+ if not found then return null; end if;
  if not customer_access_private.consume_activation(p_user,p_activation,p_device,'enroll') then return null; end if;
  insert into customer_access_private.devices(auth_user_id,device_digest,pin_verifier,pin_salt)
  values(p_user,p_device,p_verifier,p_salt) returning id into v_id;
