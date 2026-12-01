@@ -20,5 +20,6 @@ export function renderCustomerEnrollmentView({available=false}={}){
 
 /** Entrega dados normalizados somente ao serviço confiável, nunca ao localStorage. */
 export function readCustomerEnrollment(form){
- return validateCustomerEnrollment({fullName:form.elements.fullName.value,phone:form.elements.phone.value,birthDate:form.elements.birthDate.value,pin:readPinInputs(form,"pin"),confirmation:readPinInputs(form,"confirmation")});
+ const confirmation=readPinInputs(form,"confirmation");
+ return {...validateCustomerEnrollment({fullName:form.elements.fullName.value,phone:form.elements.phone.value,birthDate:form.elements.birthDate.value,pin:readPinInputs(form,"pin"),confirmation}),confirmation};
 }
