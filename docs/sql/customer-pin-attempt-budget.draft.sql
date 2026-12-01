@@ -35,7 +35,7 @@ begin
   return false;
  end if;
  for v_scope,v_digest,v_limit in
-  select * from (values ('account',p_account,5),('device',p_device,5),('origin',p_origin,30)) s(scope,digest,lim)
+  select * from (values ('account',p_account,5),('device',p_device,5),('origin',p_origin,30)) s(scope,digest,lim) order by scope
  loop
   insert into customer_access_private.attempt_windows as w(scope,subject_digest,window_started_at,attempts)
   values(v_scope,v_digest,v_now,1)
