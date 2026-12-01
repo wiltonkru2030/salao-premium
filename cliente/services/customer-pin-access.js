@@ -4,12 +4,13 @@
  */
 import {validateCustomerAccess,validateCustomerEnrollment} from "../utils/customer-pin-fields.js";
 const generic=()=>new Error("Não foi possível acessar a conta. Confira os dados ou recupere seu acesso.");
-export function createCustomerPinAccess({transport,deviceVault,auth}={}){
+export function createCustomerPinAccess({transport,deviceVault,auth,onRecoveryCode=()=>{}}={}){
  const configured=!!(transport?.request&&deviceVault?.read&&deviceVault?.write&&deviceVault?.remove&&auth?.setSession&&auth?.getUser&&auth?.signOut);
- async function complete(result){
+ async function complete(result,beforeSession){
   if(!result?.session?.access_token||!result.session.refresh_token||typeof result.userId!=="string")throw generic();
   const verified=await auth.getUser(result.session.access_token);
   if(verified.error||verified.data?.user?.id!==result.userId)throw generic();
+  if(beforeSession)await beforeSession();
   const {error}=await auth.setSession({access_token:result.session.access_token,refresh_token:result.session.refresh_token});
   if(error)throw generic();
   try{
@@ -22,16 +23,20 @@ export function createCustomerPinAccess({transport,deviceVault,auth}={}){
   if(!configured)throw new Error("Acesso por PIN indisponível neste aparelho.");
   let result;
   try{
-   const device=await deviceVault.read();
+   const device=kind!=="login"&&deviceVault.prepare?await deviceVault.prepare(kind):await deviceVault.read();
    if(kind==="login"&&!device)throw generic();
    result=await transport.request(kind,{...input,device});
    if(kind!=="login"){
     if(typeof result?.device!=="string"||result.device.length<43)throw generic();
-    await deviceVault.write(result.device);
+    if(deviceVault.prepare&&result.device!==device)throw generic();
    }
-   return await complete(result);
+   const accepted=await complete(result,kind!=="login"?()=>deviceVault.write(result.device):deviceVault.prepare?()=>deviceVault.write(device):null);
+   if(kind!=="login"&&typeof result.recoveryCode==="string"&&/^[A-Za-z0-9_-]{43}$/.test(result.recoveryCode)){
+    try{onRecoveryCode(result.recoveryCode,result.userId);}catch{/* a sessão válida não é descartada por falha de apresentação */}
+   }
+   return accepted;
   }catch{
-   if(kind!=="login"&&result?.device)await deviceVault.remove().catch(()=>{});
+   if(!deviceVault.prepare&&kind!=="login"&&result?.device)await deviceVault.remove().catch(()=>{});
    throw generic();
   }
  }
