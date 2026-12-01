@@ -59,7 +59,7 @@ export function renderAppointmentsView({ appointments = [], loading = false, err
       '<div class="appointment-card-heading"><strong>' + escapeClientHtml(service) + '</strong><span class="tag" data-status="'+escapeClientHtml(Object.hasOwn(STATUS_LABELS,item.status)?item.status:"unknown")+'">' + escapeClientHtml(status) + '</span></div>' +
       '<p class="appointment-salon">' + escapeClientHtml(salon) + (branch ? ' · ' + escapeClientHtml(branch) : '') + '</p>' +
       '<p class="appointment-meta">' + escapeClientHtml(dateTime(item.starts_at,item.timezone)) + '</p>' +
-      '<p class="appointment-meta">Com ' + escapeClientHtml(professional) + '</p>' + (item.guest_name?'<p class="appointment-meta"><strong>Para:</strong> '+escapeClientHtml(item.guest_name)+'</p><p class="client-note">Para alterar este atendimento, fale com o salão.</p>':'') +
+      '<p class="appointment-meta">Com ' + escapeClientHtml(professional) + '</p>' + (item.guest_name?'<p class="appointment-meta"><strong>Para:</strong> '+escapeClientHtml(item.guest_name)+'</p><p class="client-note">Agendamento realizado para outra pessoa.</p>':'') +
       '<strong class="appointment-price">' + escapeClientHtml(money(item.price)) + '</strong>'+renderAppointmentDetails(item,!!focusedAppointment)+actions+(change?.appointmentId===item.appointment_id?renderChangePanel(change,item):'')+'</article>';
   };
   const cards=groupVisibleAppointments(visible).map(rows=>{
