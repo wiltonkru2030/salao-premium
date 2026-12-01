@@ -14,6 +14,7 @@ concurrency:
   cancel-in-progress: true
 env:
   VITE_QA_BUILD: 'true'
+  HAS_ANDROID_SDK_CONFIG: ${{ secrets.CUSTOMER_ANDROID_FIREBASE_CONFIG_B64 != '' }}
   VITE_CUSTOMER_PIN_QA: 'true'
   VITE_SUPABASE_URL: https://eaiutjqvyesboldcznyr.supabase.co
   VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_wewwCre-CzGgHXLsQtK8fg_qsUpXJmr
@@ -44,6 +45,7 @@ jobs:
           npm run build
           npx cap add android
       - name: Autorizar Firebase com a credencial existente
+        if: env.HAS_ANDROID_SDK_CONFIG != 'true'
         id: firebase
         uses: google-github-actions/auth@v3
         with:
@@ -56,6 +58,7 @@ jobs:
         working-directory: mobile
         env:
           FIREBASE_ACCESS_TOKEN: ${{ steps.firebase.outputs.access_token }}
+          FIREBASE_SDK_CONFIG_B64: ${{ secrets.CUSTOMER_ANDROID_FIREBASE_CONFIG_B64 }}
         run: node configure-firebase.mjs android
       - name: Sincronizar plugin e compilar APK
         working-directory: mobile
