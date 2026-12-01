@@ -19,3 +19,9 @@ Cadastro novo e existente; zero inicial no PIN; erro de confirmação e data inv
 
 ## Estado atual
 Validação de formato adicionada em cliente/utils/customer-pin-fields.js, testes incluídos em test:customer-auth. Layout anterior contém campos desativados; não há login PIN funcional. A proposta de ativação presencial é uma decisão técnica provisória que requer validação de produto e implementação completa. Nenhuma alteração de banco ou deploy nesta etapa.
+
+## Homologação incremental: orçamento e ativação
+- Rascunhos versionados em docs/sql/customer-pin-attempt-budget.draft.sql e docs/sql/customer-pin-activation.draft.sql. Os testes .qa.sql são reproduzíveis em uma transação no QA.
+- Ativação vinculada ao auth_user_id existente, ao dispositivo e à finalidade, com validade máxima de 10 minutos. Armazena digest, não código bruto. Consumo atômico, rejeição de repetição, expiração e revogação.
+- Testes SQL com perfis fictícios no Supabase QA passaram; rollback confirmado. Os objetos não foram instalados permanentemente.
+- Falta serviço autorizado de emissão após prova de identidade, cadastro novo, credencial de dispositivo, sessão Auth e recuperação completa. Nenhuma ação de emissão exposta publicamente. A operação de consumo deverá ocorrer na mesma transação da inscrição de dispositivo. Concorrência real em sessões independentes ainda não testada.
