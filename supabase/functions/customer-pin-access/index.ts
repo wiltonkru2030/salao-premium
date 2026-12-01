@@ -122,6 +122,7 @@ Deno.serve(async req=>{
   // Alias técnico por aparelho, sem correspondência com o telefone informado.
   const email="sp-"+(await hash("alias",device)).slice(0,40)+"@customer.invalid";
   const password=await hash("auth-password",email);
+  if(await rpc("customer_pin_service_reserve_provisioning",{p_email:email})!==true)throw denied();
   const created=await admin.auth.admin.createUser({email,password,email_confirm:true,
    app_metadata:{account_type:"customer",customer_pin_only:true},user_metadata:{full_name:fullName}});
   if(created.error||!created.data.user?.id)throw denied();
