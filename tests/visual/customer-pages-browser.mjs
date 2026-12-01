@@ -59,6 +59,20 @@ try{
    assert.ok(navItem&&navItem.y+navItem.height<=viewport.height-24,label+" barra Android livre");
    await page.evaluate(()=>{document.querySelector("[data-safe-area-test]")?.remove();document.documentElement.style.removeProperty("--safe-area-inset-top");document.documentElement.style.removeProperty("--safe-area-inset-bottom");window.scrollTo(0,0);});
   }
+  if(route==="home"&&viewport.width<481){
+   await page.evaluate(()=>{
+    document.documentElement.dataset.customerNative="android";
+    const main=document.querySelector(".client-app-shell>main");
+    const spacer=document.createElement("div");spacer.style.height="1400px";spacer.dataset.nativeTest="";main.append(spacer);
+   });
+   const before=await page.locator(".app-header").boundingBox(),navBefore=await page.locator(".client-bottom-nav").boundingBox();
+   await page.locator(".client-app-shell>main").evaluate(e=>e.scrollTop=500);
+   assert.ok(await page.locator(".client-app-shell>main").evaluate(e=>e.scrollTop)>100,label+" somente centro rola");
+   assert.equal(await page.evaluate(()=>window.scrollY),0,label+" documento imóvel");
+   assert.deepEqual(await page.locator(".app-header").boundingBox(),before,label+" cabeçalho nativo imóvel");
+   assert.deepEqual(await page.locator(".client-bottom-nav").boundingBox(),navBefore,label+" menu nativo imóvel");
+   await page.evaluate(()=>{delete document.documentElement.dataset.customerNative;document.querySelector("[data-native-test]")?.remove();});
+  }
   if(route==="booking"){
    const footer=page.locator(".booking-fixed-footer");
    assert.equal(await footer.count(),1,label+" confirmação única");

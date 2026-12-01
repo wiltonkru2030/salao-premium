@@ -3,6 +3,9 @@ from pathlib import Path
 from PIL import Image, ImageOps
 import json
 import sys
+import re
+import shutil
+import xml.etree.ElementTree as ET
 
 root = Path(__file__).resolve().parent
 source = root.parent / "brand/identidade-visual/logo/1_20261111_222414_0000.webp"
@@ -20,6 +23,37 @@ def artwork(size, ratio=0.82, transparent=False):
 def android():
     res = root / "android/app/src/main/res"
     counts = {"launcher": 0, "foreground": 0, "splash": 0}
+    # Nomes próprios: nenhuma variante adaptativa ou vetor antigo pode substituir a marca.
+    for density, side in {"mdpi":48,"hdpi":72,"xhdpi":96,"xxhdpi":144,"xxxhdpi":192}.items():
+        folder = res / ("mipmap-" + density)
+        folder.mkdir(parents=True, exist_ok=True)
+        artwork((side, side), 0.90).save(folder / "sp_launcher.png")
+    draw = res / "drawable-nodpi"
+    draw.mkdir(exist_ok=True)
+    artwork((432,432),0.62,True).save(draw / "sp_launcher_foreground.png")
+    adaptive = res / "mipmap-anydpi-v26"
+    adaptive.mkdir(exist_ok=True)
+    (adaptive / "sp_launcher.xml").write_text('<?xml version="1.0" encoding="utf-8"?><adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/sp_launcher_background"/><foreground android:drawable="@drawable/sp_launcher_foreground"/></adaptive-icon>')
+    (res / "values/sp_launcher_colors.xml").write_text('<resources><color name="sp_launcher_background">#151515</color></resources>')
+    manifest = res.parent / "AndroidManifest.xml"
+    xml = manifest.read_text()
+    xml = re.sub(r'android:icon="[^"]+"', 'android:icon="@mipmap/sp_launcher"', xml)
+    xml = re.sub(r'android:roundIcon="[^"]+"', 'android:roundIcon="@mipmap/sp_launcher"', xml)
+    if 'android:icon="@mipmap/sp_launcher"' not in xml:
+        raise RuntimeError("Manifesto não aponta para logo oficial")
+    manifest.write_text(xml)
+    activity = res.parent / "java/br/com/salaopremium/cliente/MainActivity.java"
+    if not activity.exists():
+        raise RuntimeError("MainActivity esperada ausente")
+    shutil.copyfile(root / "android-native/MainActivity.java", activity)
+    gradle = root / "android/app/build.gradle"
+    data = gradle.read_text()
+    data = re.sub(r'versionCode\s+\d+', 'versionCode 103', data)
+    data = re.sub(r'versionName\s+"[^"]+"', 'versionName "1.0.3-qa"', data)
+    if 'versionCode 103' not in data or 'versionName "1.0.3-qa"' not in data:
+        raise RuntimeError("Versão do APK não identificada")
+    gradle.write_text(data)
+    print("Launcher próprio sp_launcher e Activity com insets nativos aplicados.")
     # Densidades nativas já criadas pelo Capacitor.
     for p in res.glob("mipmap-*/ic_launcher*.png"):
         size = Image.open(p).size

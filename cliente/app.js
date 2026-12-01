@@ -219,7 +219,12 @@ function renderApp() {
   if(groupBooking.uncertain&&activePage==="appointments")page='<section class="page-content"><div class="detail-card profile-form"><strong>Confirmação de serviços pendente</strong><p>Confira seus agendamentos. Você pode voltar à seleção para repetir a mesma solicitação sem duplicar os atendimentos.</p><button type="button" class="client-button" data-action="resume-group-booking">Voltar à seleção pendente</button></div></section>'+page;
   if(pendingGroupRequest&&activePage==="appointments")page='<section class="page-content"><div class="detail-card profile-form"><strong>Verificar solicitação de vários serviços</strong><p>Consulte a confirmação anterior. Se não foi concluída, encerre somente a solicitação pendente; agendamentos já confirmados não serão cancelados.</p><button type="button" class="client-button primary" data-action="check-group-request">Verificar confirmação</button><button type="button" class="client-button" data-action="abandon-group-request">Encerrar solicitação pendente</button></div></section>'+page;
   if(pendingGroupRequest&&activePage==="home")page='<section class="page-content"><div class="detail-card profile-form"><strong>Existe uma confirmação a verificar</strong><button type="button" class="client-button" data-action="home-appointments">Conferir na agenda</button></div></section>'+page;
+  // Preserva a rolagem apenas em atualizações da mesma tela; navegação começa no topo.
+  const priorShell=root.querySelector(".client-app-shell");
+  const priorScroll=priorShell?.dataset.page===activePage?priorShell.querySelector("main")?.scrollTop||0:0;
   root.innerHTML=renderClientShell(page,unreadCount);
+  const newShell=root.querySelector(".client-app-shell");
+  newShell.dataset.page=activePage;
 
   const navigation = renderBottomNavigation(activePage, async pageId => {
     if(busy||!currentUserId)return;
@@ -236,6 +241,7 @@ function renderApp() {
     if(isCurrent(epoch)&&activePage===pageId&&pageId!=="home")renderApp();
   });
   root.querySelector("[data-bottom-nav]").append(navigation);
+  newShell.querySelector("main").scrollTop=priorScroll;
   applyTheme();
 }
 

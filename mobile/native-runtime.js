@@ -1,6 +1,8 @@
 /** Bridge exclusivo do pacote Capacitor. Nunca usa o fallback web do cofre nativo. */
 import {Capacitor,registerPlugin} from "@capacitor/core";
 import {SecureStorage} from "@aparajita/capacitor-secure-storage";
+// A Activity Android reserva o espaço das barras antes de entregar o viewport.
+if(Capacitor.getPlatform()==="android")document.documentElement.dataset.customerNative="android";
 const native=Capacitor.isNativePlatform()&&Capacitor.isPluginAvailable("SecureStorage");
 const format=/^[A-Za-z0-9_-]{43}$/;
 const ns="sp-cliente-qa-v1:";

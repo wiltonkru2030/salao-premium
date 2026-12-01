@@ -46,3 +46,33 @@
  #cliente-app .app-header{padding-left:max(22px,var(--client-safe-left));padding-right:max(22px,var(--client-safe-right))}
  #cliente-app .client-app-shell .page-content{padding-left:max(22px,var(--client-safe-left));padding-right:max(22px,var(--client-safe-right))}
 }
+
+/* Android: a Activity desconta as barras físicas; só o painel central tem rolagem.
+ * Sem depender de env() da WebView nem de position:sticky.
+ */
+html[data-customer-native="android"]:has(.client-app-shell),
+html[data-customer-native="android"]:has(.client-app-shell) body,
+html[data-customer-native="android"] #cliente-app:has(.client-app-shell){
+ height:100%;min-height:0;overflow:hidden;
+}
+html[data-customer-native="android"] #cliente-app{
+ --client-safe-top:0px;--client-safe-bottom:0px;--client-safe-left:0px;--client-safe-right:0px;
+}
+html[data-customer-native="android"] #cliente-app .client-app-shell{
+ display:flex;flex-direction:column;height:100%;min-height:0;padding:0;overflow:hidden;
+}
+html[data-customer-native="android"] #cliente-app .app-header{
+ position:relative;top:auto;flex:0 0 auto;z-index:20;padding:12px 16px;
+}
+html[data-customer-native="android"] #cliente-app .client-app-shell>main{
+ flex:1 1 0;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;
+}
+html[data-customer-native="android"] #cliente-app .client-app-shell>.client-alert{
+ flex:0 0 auto;
+}
+html[data-customer-native="android"] #cliente-app .client-app-shell>[data-bottom-nav]{flex:0 0 auto}
+html[data-customer-native="android"] #cliente-app .client-bottom-nav{
+ position:relative;bottom:auto;left:auto;transform:none;width:100%;padding:8px 14px 9px;
+}
+html[data-customer-native="android"] #cliente-app .client-app-shell .page-content{padding-bottom:24px}
+html[data-customer-native="android"] #cliente-app .client-app-shell .customer-booking.has-booking-footer{padding-bottom:220px}
