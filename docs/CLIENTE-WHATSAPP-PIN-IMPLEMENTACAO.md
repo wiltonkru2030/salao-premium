@@ -25,3 +25,8 @@ Validação de formato adicionada em cliente/utils/customer-pin-fields.js, teste
 - Ativação vinculada ao auth_user_id existente, ao dispositivo e à finalidade, com validade máxima de 10 minutos. Armazena digest, não código bruto. Consumo atômico, rejeição de repetição, expiração e revogação.
 - Testes SQL com perfis fictícios no Supabase QA passaram; rollback confirmado. Os objetos não foram instalados permanentemente.
 - Falta serviço autorizado de emissão após prova de identidade, cadastro novo, credencial de dispositivo, sessão Auth e recuperação completa. Nenhuma ação de emissão exposta publicamente. A operação de consumo deverá ocorrer na mesma transação da inscrição de dispositivo. Concorrência real em sessões independentes ainda não testada.
+
+## Inscrição de dispositivo e interface de cadastro
+- Rascunho customer-pin-device-enrollment.draft.sql: inscrição atômica para identidade comprovada; consumo e gravação em uma transação, rejeição de duplicidade, nenhuma sessão emitida. Teste .qa.sql aprovado em QA com rollback confirmado.
+- customerPinInputs.js e customerEnrollmentView.js: quatro campos mascarados para PIN e confirmação, teclado numérico, avanço e colagem, retorno ao dígito anterior, leitura e validação sem persistência; nome, WhatsApp, nascimento. CSS global integrado.
+- Componentes ainda não ligados ao roteamento do app e ao serviço de criação de identidade. Envio desabilitado por padrão. Faltam testes de navegador, criação Auth de conta nova, serviço de emissão de ativação, derivação segura do verificador, sessão legítima e recuperação. Não publicar como cadastro funcional.
