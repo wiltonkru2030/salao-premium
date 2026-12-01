@@ -1,0 +1,23 @@
+# Verifica a API experimental em QA, sem deploy de produção.
+name: Cliente PIN Auth HTTP QA
+on:
+  workflow_dispatch:
+  push:
+    branches: [cliente-whatsapp-pin]
+    paths:
+      - 'tests/integration/customer-pin-auth-qa.mjs'
+      - '.github/workflows/customer-pin-auth-qa.yml'
+permissions:
+  contents: read
+jobs:
+  http-qa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_wewwCre-CzGgHXLsQtK8fg_qsUpXJmr
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tests/integration/customer-pin-auth-qa.mjs
