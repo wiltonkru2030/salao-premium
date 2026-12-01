@@ -53,6 +53,8 @@ jobs:
           done
           node tests/integration/customer-pin-browser-qa.mjs
   android:
+    env:
+      VITE_CUSTOMER_PIN_QA: 'true'
     needs: web
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -85,6 +87,8 @@ jobs:
           if-no-files-found: error
           retention-days: 7
   ios:
+    env:
+      VITE_CUSTOMER_PIN_QA: 'true'
     needs: web
     runs-on: macos-26
     timeout-minutes: 25
