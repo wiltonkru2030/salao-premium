@@ -15,7 +15,7 @@ export function renderCustomerEnrollmentView({available=false}={}){
  '<p class="customer-pin-label">Crie seu PIN de 4 dígitos</p>'+renderPinInputs("pin")+
  '<p class="customer-pin-label">Confirme seu PIN</p>'+renderPinInputs("confirmation")+
  '<button class="client-button primary" type="submit" '+(available?"":"disabled")+'>Criar cadastro</button>'+
- (available?"":'<p class="client-note">Cadastro por PIN em implantação.</p>')+'</form><button type="button" class="client-button" data-action="back-to-customer-login">Voltar ao login</button></section>';
+ (available?"":'<p class="client-note">Cadastro por PIN em implantação.</p>')+'</form><button type="button" class="client-button" data-action="google">Cadastrar com Google</button><button type="button" class="client-button" data-action="back-to-customer-login">Voltar ao login</button></section>';
 }
 
 /** Entrega dados normalizados somente ao serviço confiável, nunca ao localStorage. */
