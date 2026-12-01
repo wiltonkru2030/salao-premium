@@ -75,6 +75,13 @@ jobs:
           npm run build
           npx cap add android
           npx cap sync android
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Aplicar logo oficial Android
+        run: |
+          python -m pip install Pillow==11.3.0
+          python mobile/prepare-brand.py android
       - name: Compilar APK de depuração
         working-directory: mobile/android
         run: bash gradlew assembleDebug
@@ -106,6 +113,13 @@ jobs:
           npm run build
           npx cap add ios
           npx cap sync ios
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Aplicar logo oficial iOS
+        run: |
+          python -m pip install Pillow==11.3.0
+          python mobile/prepare-brand.py ios
       - name: Compilar para simulador sem assinatura
         working-directory: mobile/ios/App
         run: |

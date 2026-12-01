@@ -21,3 +21,6 @@ Ainda não se considera push nativo ativo: registrar o app Android com package b
 
 ## Identidade independente do Salão Premium
 O identificador nativo `br.com.salaopremium.cliente` não depende da compra de domínio. O projeto Firebase continua `salao-premium`. Não utilizar identificadores ou domínios de outros produtos. A troca do identificador do APK QA anterior cria um aplicativo separado no Android; não desinstalar a versão anterior antes de confirmar o acesso na nova instalação e guardar a chave de recuperação. O mesmo identificador será usado no registro iOS.
+
+## Ícone e abertura nativos
+A compilação gera os recursos Android e iOS a partir do mesmo símbolo oficial usado pelo cabeçalho e tela de login. `python mobile/prepare-brand.py android|ios` aplica a marca aos recursos de launcher, ícones adaptativos, AppIcon e imagens de abertura existentes no projeto Capacitor. Os arquivos originais permanecem intactos; Pillow 11.3.0 é instalado no CI. Confirmar a aparência na instalação física, inclusive máscara circular e modo escuro.
