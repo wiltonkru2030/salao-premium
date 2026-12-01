@@ -23,6 +23,8 @@ import { validatePublicCoupon } from "./services/couponService.js";
 import {fetchCouponWallet} from "./services/couponWalletService.js";
 import {renderCouponWallet} from "./ui/couponWalletView.js";
 import {renderClientShell,updateCustomerBell} from "./ui/clientShell.js";
+import {renderCustomerEnrollmentView} from "./ui/customerEnrollmentView.js";
+import {bindPinInputs} from "./ui/customerPinInputs.js";
 import {bindClientEvents} from "./ui/clientEvents.js";
 import { renderBottomNavigation } from "./ui/bottomNavigation.js";
 import { renderLoginView,renderCustomerSessionRetryView } from "./ui/loginView.js";
@@ -426,12 +428,14 @@ async function runAction(action, button = null) {
   if(groupBooking.uncertain&&!["appointment-history-tab","apply-appointment-filters","clear-appointment-filters","show-all-appointments","check-group-request","abandon-group-request","confirm-group-booking","toggle-platform-theme","home-appointments","resume-group-booking","reload-appointments","sign-out","lock-customer-access"].includes(action)){setNotice("Confirme novamente a seleção pendente antes de sair da vitrine.","error");return;}
   if(action==="retry-customer-session"){await clientSession.retry();return;}
   if(!sessionVerified&&currentUserId&&action!=="sign-out")return;
-  if(!currentUserId&&!["google","passkey","create-customer-account"].includes(action))return;
+  if(!currentUserId&&!["google","passkey","create-customer-account","back-to-customer-login"].includes(action))return;
   const epoch=sessionEpoch,userId=currentUserId;
   busy = true;
   if (button) button.disabled = true;
   try {
-    if (action === "google"||action==="create-customer-account") await signInWithGoogle();
+    if(action==="create-customer-account"){root.innerHTML=renderCustomerEnrollmentView();}
+    else if(action==="back-to-customer-login"){renderLogin();}
+    else if (action === "google") await signInWithGoogle();
     else if(action==="retry-customer-registration"){await loadProfile();requireCurrent(epoch);root.innerHTML="";renderApp();}
     else if (action === "passkey") await signInWithPasskey();
     else if(action==="security"){activePage="security";renderApp();}
@@ -820,6 +824,7 @@ async function runAction(action, button = null) {
 }
 
 bindClientEvents(root,runAction);
+bindPinInputs(root);
 root.addEventListener("input",event=>{if(activePage==="home"&&currentUserId&&event.target.matches("[data-salon-search] input[name=query]"))homeSearch.input(event.target.value);});
 
 const clientSession=startClientSession({subscribeToAuthChanges,getCurrentUser,signOut,getUserId:()=>currentUserId,setVerified:value=>{sessionVerified=value;},setSession:session=>{currentSession=session;},resetAccountState,getEpoch:()=>sessionEpoch,isCurrent,requireCurrent,renderLogin,renderRetry:message=>{root.innerHTML=renderCustomerSessionRetryView(message);},renderLoading:()=>{root.innerHTML='<main class="page-content"><div class="empty-state"><span class="spinner"></span><p>Verificando sua conta…</p></div></main>';},loadProfile,loadPublicSalons,loadFavorites,renderApp,afterReady:async()=>{
