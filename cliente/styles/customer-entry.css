@@ -1,0 +1,21 @@
+/* Entrada mobile-first: utiliza somente os tokens globais, inclusive no modo escuro. */
+#cliente-app .customer-entry{max-width:420px;display:grid;gap:14px;text-align:center}
+#cliente-app .customer-entry .customer-entry-brand{flex-direction:column;gap:12px;margin:0 0 8px}
+#cliente-app .customer-entry-brand img{width:64px;height:64px;object-fit:contain}
+#cliente-app .customer-entry .client-title{margin:0;font-family:var(--sp-font-heading)}
+#cliente-app .customer-entry .client-description{margin:0 0 12px}
+#cliente-app .customer-entry-fields{display:grid;gap:12px;text-align:left;min-width:0}
+#cliente-app .customer-entry-fields label{font-size:13px;font-weight:600}
+#cliente-app .customer-pin-label{margin:4px 0 0;text-align:center;font-size:13px;color:var(--color-muted)}
+#cliente-app .customer-pin-slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:min(100%,252px);margin:auto}
+#cliente-app .customer-pin-slot{display:grid;place-items:center;min-height:54px;border:1px solid var(--sp-line-strong);border-radius:var(--client-field-radius);color:var(--color-muted);font-size:22px}
+#cliente-app .customer-entry .client-note{margin:0}
+#cliente-app .customer-entry-divider{display:flex;align-items:center;gap:12px;color:var(--color-muted);font-size:13px}
+#cliente-app .customer-entry-divider::before,#cliente-app .customer-entry-divider::after{content:"";flex:1;height:1px;background:var(--color-border)}
+#cliente-app .customer-entry .customer-create-account{border-color:var(--color-gold);color:var(--color-gold)}
+#cliente-app .customer-google-mark{font-size:20px;font-weight:700}
+#cliente-app .customer-entry .client-foot{margin:6px 0 0}
+@media(max-width:480px){
+ #cliente-app:has(.customer-entry){display:grid;place-items:start center;min-height:100dvh;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:var(--color-surface)}
+ #cliente-app .customer-entry{width:100%;padding:16px 4px;border:0;border-radius:0;box-shadow:none}
+}
