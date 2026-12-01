@@ -101,7 +101,8 @@ const pinAccess=createQaPinAccess({auth:supabase.auth,onRecoveryCode:(code,userI
 /** Apresenta a chave uma única vez em memória, apenas para a identidade autenticada. */
 function presentRecoveryKey(){
  if(!pendingRecoveryKey||!sessionVerified||pendingRecoveryKey.userId!==currentUserId)return;
- const code=pendingRecoveryKey.code;pendingRecoveryKey=null;
+ if(document.querySelector(".customer-recovery-dialog"))return;
+ const code=pendingRecoveryKey.code;
  const dialog=document.createElement("dialog");dialog.className="customer-recovery-dialog";
  const title=document.createElement("h2");title.textContent="Guarde sua chave de recuperação";
  const note=document.createElement("p");note.textContent="Você precisará desta chave para recuperar o PIN ou trocar de aparelho. Não compartilhe com ninguém.";
@@ -109,7 +110,8 @@ function presentRecoveryKey(){
  const copy=document.createElement("button");copy.type="button";copy.className="client-button";copy.textContent="Copiar chave";copy.onclick=async()=>{try{await navigator.clipboard.writeText(code);copy.textContent="Copiada";}catch{copy.textContent="Selecione e copie a chave";}};
  const done=document.createElement("button");done.type="button";done.className="client-button primary";done.textContent="Guardei a chave";done.onclick=()=>dialog.close();
  dialog.addEventListener("cancel",event=>event.preventDefault());dialog.addEventListener("close",()=>dialog.remove(),{once:true});
- dialog.append(title,note,value,copy,done);document.body.append(dialog);dialog.showModal();
+ dialog.append(title,note,value,copy,done);document.body.append(dialog);
+ try{dialog.showModal();pendingRecoveryKey=null;}catch{dialog.remove();setNotice("Não foi possível exibir a chave de recuperação. Tente novamente.","error");}
 }
 let focusedAppointment=null,notifiedCoupon=null;
 const customerPush=createCustomerPush({client:supabase,onMessage:()=>{if(currentUserId)void loadNotifications();}});
@@ -120,7 +122,7 @@ let catalogRequest=0;
 
 /** Invalida respostas antigas e elimina dados de outra identidade antes de mostrar a nova sessão. */
 function resetAccountState(userId){
-  if(currentUserId!==userId)customerPush.detach();
+  if(currentUserId!==userId){customerPush.detach();document.querySelector(".customer-recovery-dialog")?.remove();if(pendingRecoveryKey?.userId!==userId)pendingRecoveryKey=null;}
   focusedAppointment=null;notifiedCoupon=null;
   homeSearch.cancel();homeRevision++;homeOverview={};
   sessionVerified=false;sessionEpoch++; directoryRequest++; catalogRequest++;
@@ -851,6 +853,7 @@ root.addEventListener("input",event=>{if(activePage==="home"&&currentUserId&&eve
 
 const clientSession=startClientSession({subscribeToAuthChanges,getCurrentUser,signOut,getUserId:()=>currentUserId,setVerified:value=>{sessionVerified=value;},setSession:session=>{currentSession=session;},resetAccountState,getEpoch:()=>sessionEpoch,isCurrent,requireCurrent,renderLogin,renderRetry:message=>{root.innerHTML=renderCustomerSessionRetryView(message);},renderLoading:()=>{root.innerHTML='<main class="page-content"><div class="empty-state"><span class="spinner"></span><p>Verificando sua conta…</p></div></main>';},loadProfile,loadPublicSalons,loadFavorites,renderApp,afterReady:async()=>{
  const epoch=sessionEpoch;
+ presentRecoveryKey();
  if(!isCustomerRegistrationComplete(profileState))return;
  if(pendingGroupRequest){activePage="appointments";await loadAppointments();requireCurrent(epoch);renderApp();}
  void refreshUnread({force:true});void loadHomeOverview();
