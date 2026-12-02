@@ -5,6 +5,7 @@ import json
 import sys
 import re
 import shutil
+import plistlib
 import xml.etree.ElementTree as ET
 
 root = Path(__file__).resolve().parent
@@ -42,15 +43,26 @@ def android():
     if 'android:icon="@mipmap/sp_launcher"' not in xml:
         raise RuntimeError("Manifesto não aponta para logo oficial")
     manifest.write_text(xml)
+    # Retorno OAuth restrito ao esquema, host e caminho da Área da Cliente.
+    ns = "{http://schemas.android.com/apk/res/android}"
+    doc = ET.parse(manifest)
+    main = next(a for a in doc.getroot().findall("application/activity") if a.get(ns+"name","").endswith("MainActivity"))
+    filt = ET.SubElement(main,"intent-filter")
+    ET.SubElement(filt,"action",{ns+"name":"android.intent.action.VIEW"})
+    for category in ("DEFAULT","BROWSABLE"):
+        ET.SubElement(filt,"category",{ns+"name":"android.intent.category."+category})
+    ET.SubElement(filt,"data",{ns+"scheme":"br.com.salaopremium.cliente",ns+"host":"auth",ns+"path":"/callback"})
+    ET.register_namespace("android","http://schemas.android.com/apk/res/android")
+    doc.write(manifest,encoding="utf-8",xml_declaration=True)
     activity = res.parent / "java/br/com/salaopremium/cliente/MainActivity.java"
     if not activity.exists():
         raise RuntimeError("MainActivity esperada ausente")
     shutil.copyfile(root / "android-native/MainActivity.java", activity)
     gradle = root / "android/app/build.gradle"
     data = gradle.read_text()
-    data = re.sub(r'versionCode\s+\d+', 'versionCode 110', data)
-    data = re.sub(r'versionName\s+"[^"]+"', 'versionName "1.0.10-qa"', data)
-    if 'versionCode 110' not in data or 'versionName "1.0.10-qa"' not in data:
+    data = re.sub(r'versionCode\s+\d+', 'versionCode 111', data)
+    data = re.sub(r'versionName\s+"[^"]+"', 'versionName "1.0.11-qa"', data)
+    if 'versionCode 111' not in data or 'versionName "1.0.11-qa"' not in data:
         raise RuntimeError("Versão do APK não identificada")
     gradle.write_text(data)
     print("Launcher próprio sp_launcher e Activity com insets nativos aplicados.")
@@ -70,7 +82,6 @@ def android():
     # A cor do plano de fundo adaptativo deve combinar com o símbolo.
     values = res / "values/ic_launcher_background.xml"
     if values.exists():
-        import xml.etree.ElementTree as ET
         doc = ET.parse(values)
         for element in doc.getroot().findall("color"):
             if element.attrib.get("name") == "ic_launcher_background":
@@ -81,6 +92,14 @@ def android():
     print("Marca Android aplicada:", counts)
 
 def ios():
+    plist = root / "ios/App/App/Info.plist"
+    with plist.open("rb") as f:
+        info = plistlib.load(f)
+    types = info.setdefault("CFBundleURLTypes", [])
+    if not any("br.com.salaopremium.cliente" in v.get("CFBundleURLSchemes", []) for v in types):
+        types.append({"CFBundleURLName":"br.com.salaopremium.cliente.auth","CFBundleURLSchemes":["br.com.salaopremium.cliente"]})
+    with plist.open("wb") as f:
+        plistlib.dump(info, f)
     assets = root / "ios/App/App/Assets.xcassets"
     icons = assets / "AppIcon.appiconset"
     config = json.loads((icons / "Contents.json").read_text())

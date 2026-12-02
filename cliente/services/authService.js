@@ -5,6 +5,9 @@
  * autônomo nem recuperação de conta; depende de armazenamento seguro nativo.
  */
 import { supabase } from "../supabase.client.js";
+import {nativeRuntime} from "./native-runtime.js";
+import {SUPABASE_URL} from "../../src/supabase/config.js";
+import {createGoogleNativeFlow} from "./customer-google-native.js";
 import { customerAuthError, safeClientRedirect } from "../auth-utils.js";
 
 function unwrap(result, fallback) {
@@ -16,7 +19,15 @@ function unwrap(result, fallback) {
   return result?.data ?? null;
 }
 
+const googleNative=nativeRuntime?.oauth?createGoogleNativeFlow({auth:supabase.auth,storage:nativeRuntime.storage,origin:new URL(SUPABASE_URL).origin,open:nativeRuntime.oauth.open,close:nativeRuntime.oauth.close}):null;
+export async function bindGoogleNativeReturn(onError=()=>{}){
+ if(!googleNative)return;
+ const receive=url=>googleNative.receive(url).catch(error=>onError(customerAuthError(error)));
+ await nativeRuntime.oauth.listen(receive);
+ const url=await nativeRuntime.oauth.launchUrl();if(url)await receive(url);
+}
 export async function signInWithGoogle() {
+  if(nativeRuntime){if(!googleNative)throw new Error("O acesso Google ainda não está disponível neste aparelho.");return googleNative.start("login");}
   const redirectTo = safeClientRedirect(window.location.origin);
   return unwrap(await supabase.auth.signInWithOAuth({
     provider: "google",
@@ -24,6 +35,15 @@ export async function signInWithGoogle() {
   }), "Não foi possível iniciar o acesso com Google.");
 }
 
+/** Vinculação explícita, liberada somente após homologar preservação do alias PIN. */
+export const googleLinkAvailable=import.meta.env?.VITE_QA_BUILD==="true"&&import.meta.env?.VITE_CUSTOMER_GOOGLE_LINK_QA==="true";
+export async function linkCustomerGoogle(){
+ if(!googleLinkAvailable)throw new Error("A conexão do Google ainda está em homologação.");
+ const user=await getCurrentUser();if(!user?.id)throw new Error("Entre na sua conta antes de conectar o Google.");
+ if(user.identities?.some(i=>i.provider==="google"))return;
+ if(googleNative)return googleNative.start("link");
+ return unwrap(await supabase.auth.linkIdentity({provider:"google",options:{redirectTo:safeClientRedirect(window.location.origin),queryParams:{prompt:"select_account"}}}));
+}
 /** Verifica suporte antes de iniciar a cerimônia WebAuthn; Google permanece disponível. */
 function requirePasskeySupport(method){
  if(!globalThis.isSecureContext||!globalThis.PublicKeyCredential||typeof supabase.auth[method]!=="function")throw new Error(customerAuthError({code:"PASSKEY_UNAVAILABLE"}));

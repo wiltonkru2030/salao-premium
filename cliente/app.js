@@ -10,7 +10,7 @@ import {bookCustomerServiceGroup,resolveCustomerGroupBooking} from "./services/g
 import {readGroupRequest,rememberGroupRequest,forgetGroupRequest} from "./services/groupBookingRecovery.js";
 import {validateBookingSelection,isHoldExpired,prepareAppointmentChange,selectRescheduleStart} from "./utils/booking-rules.js";
 import {startClientSession} from "./services/client-session.js";
-import { getCurrentUser, subscribeToAuthChanges, signInWithGoogle, signInWithPasskey, registerPasskey, signOut } from "./services/authService.js";
+import { getCurrentUser, subscribeToAuthChanges, signInWithGoogle, bindGoogleNativeReturn, linkCustomerGoogle, googleLinkAvailable, signInWithPasskey, registerPasskey, signOut } from "./services/authService.js";
 import { supabase } from "./supabase.client.js";
 import { getCurrentPosition } from "./services/geoSalonService.js";
 import {renderCustomerSettings,renderCustomerPrivacy,PRIVACY_KINDS} from "./ui/customerSettingsView.js";
@@ -205,7 +205,7 @@ function renderApp() {
   else if (activePage === "identity-links") page = renderIdentityLinkRequestsView({requests: identityLinkRequests,linkCode:identityLinkCode});
   else if (activePage === "profile") {
     page = renderCustomerProfileView({profile: profileState, session: currentSession});
-  } else if(activePage==="security")page=renderCustomerSecurityView({pinAvailable:pinAccess.configured});
+  } else if(activePage==="security")page=renderCustomerSecurityView({pinAvailable:pinAccess.configured,googleLinked:currentSession?.user?.identities?.some(i=>i.provider==="google"),googleLinkAvailable});
   else if(activePage==="customer-settings")page=renderCustomerSettings({settings:getLocalSettings(),hasLocation:!!locationCoordinates});
   else if(activePage==="privacy")page=renderCustomerPrivacy({...privacyState,available:privacyAvailable});
   else if (activePage === "favorites") page = renderFavoritesView(favoritesState);
@@ -489,6 +489,7 @@ async function runAction(action, button = null) {
     else if(action==="customer-pin-recover"){const form=root.querySelector("[data-pin-recovery-form]");if(!form||!pinAccess.configured)return;const input=readCustomerPinRecovery(form);if(form.elements.code)await pinAccess.otpRecover(input);else await pinAccess.recover(input);}
     else if(action==="back-to-customer-login"){renderLogin();}
     else if (action === "google") await signInWithGoogle();
+    else if(action==="link-customer-google"){await linkCustomerGoogle();requireCurrent(epoch);}
     else if(action==="retry-customer-registration"){await loadProfile();requireCurrent(epoch);root.innerHTML="";renderApp();}
     else if (action === "passkey") await signInWithPasskey();
     else if(action==="security"){activePage="security";renderApp();}
@@ -964,3 +965,6 @@ if(import.meta.env?.VITE_QA_BUILD==="true")installVisibleSync({root,getContext:(
   if(current()&&revision===loyaltyRequest&&(JSON.stringify(items)!==JSON.stringify(loyaltyState.items)||loyaltyState.error)){loyaltyState={items,loading:false,error:""};renderApp();}
  }
 }});
+
+// Retorno nativo é processado após registrar a coordenação de sessão.
+void bindGoogleNativeReturn(message=>setNotice(message,"error")).catch(()=>setNotice("Não foi possível preparar o acesso Google neste aparelho.","error"));
