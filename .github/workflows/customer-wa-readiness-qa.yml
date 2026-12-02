@@ -1,0 +1,35 @@
+# Diagnóstico sem envio de mensagens ou exposição de Secrets.
+name: Cliente WhatsApp OTP readiness QA
+on:
+  workflow_dispatch:
+  push:
+    branches: [cliente-whatsapp-pin]
+    paths:
+      - '.github/workflows/customer-wa-readiness-qa.yml'
+permissions:
+  contents: read
+jobs:
+  readiness:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Consultar status público da configuração
+        env:
+          QA_URL: https://eaiutjqvyesboldcznyr.supabase.co
+          QA_PUBLISHABLE_KEY: sb_publishable_wewwCre-CzGgHXLsQtK8fg_qsUpXJmr
+        run: |
+          node --input-type=module <<'JS'
+          const response=await fetch(process.env.QA_URL+"/functions/v1/customer-pin-access",{
+            method:"POST",
+            headers:{"Content-Type":"application/json",apikey:process.env.QA_PUBLISHABLE_KEY,Origin:"https://salao-premium--professional-qa-iwl6ur33.web.app"},
+            body:JSON.stringify({kind:"otp_status"}),
+            signal:AbortSignal.timeout(15000)
+          });
+          if(!response.ok)throw new Error("Status HTTP "+response.status);
+          const result=await response.json();
+          if(result.enabled!==true)throw new Error("WhatsApp OTP ainda não habilitado ou configuração incompleta");
+          console.log("OTP_CONFIG_READY=true (não confirma validade do token ou entrega de mensagens)");
+          JS

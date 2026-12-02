@@ -1,0 +1,194 @@
+# Compila pacotes QA, sem assinatura de distribuição ou deploy de produção.
+name: Cliente mobile QA
+on:
+  workflow_dispatch:
+  push:
+    branches: [cliente-whatsapp-pin]
+    paths:
+      - 'cliente/**'
+      - 'mobile/**'
+      - 'tests/integration/customer-pin-browser-qa.mjs'
+      - 'tests/visual/customer-pages*'
+      - '.github/workflows/customer-mobile-qa.yml'
+permissions:
+  contents: read
+concurrency:
+  group: cliente-mobile-qa
+  cancel-in-progress: true
+env:
+  VITE_QA_BUILD: 'true'
+  VITE_SUPABASE_URL: https://eaiutjqvyesboldcznyr.supabase.co
+  VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_wewwCre-CzGgHXLsQtK8fg_qsUpXJmr
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm run test:customer-auth
+      - name: Validar contratos de agendamento da cliente
+        run: npm run test:customer-appointment-changes
+      - name: Diagnóstico público Google OAuth QA (sem segredos)
+        run: node tests/integration/customer-google-settings-qa.mjs
+      - run: npm run build
+      - name: Testes visuais e autenticação (sem disparo de OTP a números fictícios)
+        env:
+          VITE_CUSTOMER_PIN_QA: 'true'
+        run: |
+          npm install --no-save --package-lock=false playwright@1.55.0
+          npx playwright install --with-deps chromium
+          npx --yes vite@6 --host 127.0.0.1 --port 4173 --strictPort >/tmp/cliente-vite.log 2>&1 &
+          PID=$!
+          trap 'kill "$PID" || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:4173/cliente/ >/dev/null; then break; fi
+            sleep 1
+          done
+          npm run test:customer-browser
+          node tests/integration/customer-pin-browser-qa.mjs
+  android:
+    env:
+      VITE_CUSTOMER_PIN_QA: 'true'
+    needs: web
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Preparar Android SDK já instalado no executor
+        run: |
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          MANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$MANAGER"
+          "$MANAGER" --sdk_root="$SDK" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+          test -f "$SDK/platforms/android-36/android.jar"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "$SDK/platform-tools" >> "$GITHUB_PATH"
+      - name: Empacotar assets e criar projeto nativo QA
+        working-directory: mobile
+        run: |
+          npm install
+          npm run build
+          npx cap add android
+          npx cap sync android
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Aplicar logo oficial Android
+        run: |
+          python -m pip install Pillow==11.3.0
+          python mobile/prepare-brand.py android
+      - name: Compilar APK de depuração
+        working-directory: mobile/android
+        run: |
+          bash gradlew assembleDebug
+          python ../verify-android-apk.py app/build/outputs/apk/debug/app-debug.apk
+          cp app/build/outputs/apk/debug/app-debug.apk ../SalaoPremium-1.0.12-basico-QA.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SalaoPremium-1.0.12-basico-QA-${{ github.run_id }}
+          path: mobile/SalaoPremium-1.0.12-basico-QA.apk
+          if-no-files-found: error
+          retention-days: 7
+  ios:
+    env:
+      VITE_CUSTOMER_PIN_QA: 'true'
+    needs: web
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Conferir Xcode e SDK
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks
+      - name: Preparar projeto iOS QA
+        working-directory: mobile
+        run: |
+          npm install
+          npm run build
+          npx cap add ios
+          npx cap sync ios
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Aplicar logo oficial iOS
+        run: |
+          python -m pip install Pillow==11.3.0
+          python mobile/prepare-brand.py ios
+      - name: Compilar para simulador sem assinatura
+        working-directory: mobile/ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+          ditto -c -k --keepParent build/Build/Products/Debug-iphonesimulator/App.app cliente-ios-simulador.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cliente-ios-qa-simulador
+          path: mobile/ios/App/cliente-ios-simulador.zip
+          if-no-files-found: error
+          retention-days: 7
+  preview:
+    # Reutiliza exclusivamente o canal QA existente, previsto no fluxo de hospedagem.
+    # Não promove main, não publica no live e não altera permissões da API.
+    needs: web
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    concurrency:
+      group: professional-qa-hosting
+      cancel-in-progress: false
+    env:
+      VITE_CUSTOMER_PIN_QA: 'true'
+      VITE_PROFESSIONAL_APPOINTMENT_STATUS: 'true'
+      VITE_PROFESSIONAL_RESCHEDULE: 'true'
+      VITE_PROFESSIONAL_BOOKING: 'true'
+      VITE_PROFESSIONAL_CUSTOMER_REGISTRATION: 'true'
+      VITE_PROFESSIONAL_NOTIFICATIONS: 'true'
+      VITE_PROFESSIONAL_PROFILE_PREFERENCES: 'true'
+      VITE_PROFESSIONAL_ORDER_MANAGEMENT: 'true'
+      VITE_PROFESSIONAL_ATTENDANCE: 'true'
+      VITE_PROFESSIONAL_SERVICE_MANAGEMENT: 'true'
+      VITE_PROFESSIONAL_UNIT_BOOKING: 'true'
+      VITE_PROFESSIONAL_EXPLICIT_BRANCH: 'true'
+      VITE_PROFESSIONAL_PUSH: 'true'
+      VITE_CUSTOMER_PUSH: 'true'
+      VITE_CUSTOMER_FIREBASE_CONFIG: ${{ vars.CUSTOMER_FIREBASE_CONFIG }}
+      VITE_CUSTOMER_FIREBASE_VAPID_KEY: ${{ vars.CUSTOMER_FIREBASE_VAPID_KEY }}
+      VITE_PROFESSIONAL_WORKING_HOURS: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm run build
+      - name: Conferir isolamento do pacote
+        run: |
+          test -f dist/index.html && test -f dist/cliente/index.html && test -f dist/professional/index.html
+          grep -r -q 'eaiutjqvyesboldcznyr.supabase.co' dist/assets
+          if grep -r -q 'vlifbvzlyzoncefvfgol.supabase.co' dist/assets; then
+            echo 'Pacote QA contém referência de produção.'; exit 1
+          fi
+      - name: Publicar canal de homologação existente
+        id: deploy
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: salao-premium
+          channelId: professional-qa
+          expires: 7d
+          disableComment: true
+      - name: Confirmar publicação do aplicativo QA
+        env:
+          QA_PREVIEW_URL: ${{ steps.deploy.outputs.details_url }}
+        run: node tests/integration/professional-hosting-smoke.mjs

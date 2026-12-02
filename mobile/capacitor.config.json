@@ -1,0 +1,12 @@
+{
+  "appId": "br.com.salaopremium.cliente",
+  "appName": "Salão Premium",
+  "webDir": "www",
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "disable",
+      "initialViewportFitValueHint": "cover",
+      "hidden": false
+    }
+  }
+}

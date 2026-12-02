@@ -60,13 +60,14 @@ Deno.serve(async(req:Request)=>{
    return json({authenticated:true,transportConfigured:true,oauthValidated:true,fcmValidated:probe.validated,fcmHttpStatus:probe.httpStatus});
   }catch{return json({authenticated:true,transportConfigured:true,oauthValidated:true,fcmValidated:false});}
  }
- if(!configured||!serviceKey)return json({error:"Transporte não configurado."},503);
+ if(!configured||!serviceKey)return json({error:"Transporte não configurado.",code:"FCM_CONFIG_UNAVAILABLE"},503);
  try{
   // Confirma credencial antes de reservar qualquer entrega.
-  const bearer=await accessToken(account);
+  let bearer:string;
+  try{bearer=await accessToken(account);}catch{return json({error:"Autenticação do transporte indisponível.",code:"FCM_OAUTH_UNAVAILABLE"},503);}
   const admin=createClient(url,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
   const {data:jobs,error}=await admin.rpc("claim_professional_push_deliveries");
-  if(error||!Array.isArray(jobs))return json({error:"Fila indisponível."},503);
+  if(error||!Array.isArray(jobs))return json({error:"Fila indisponível.",code:"PUSH_QUEUE_UNAVAILABLE"},503);
   let sent=0,retry=0,invalid=0,unconfirmed=0;
   // Limite de paralelismo protege tempo de execução e quota; cada reserva é confirmada separadamente.
   for(let i=0;i<jobs.length;i+=6)await Promise.all(jobs.slice(i,i+6).map(async job=>{
@@ -92,5 +93,5 @@ Deno.serve(async(req:Request)=>{
   // Produção mantém o comportamento anterior até promoção explícita da fila da cliente.
   const customer=url.replace(/\/$/,"")==="https://eaiutjqvyesboldcznyr.supabase.co"?await dispatchCustomerPush({admin,projectId,bearer}):null;
   return json({sent,retry,invalid,unconfirmed:unconfirmed+(customer?.unconfirmed||0),customer});
- }catch{return json({error:"Não foi possível processar a fila."},503);}
+ }catch{return json({error:"Não foi possível processar a fila.",code:"PUSH_PROCESSING_UNAVAILABLE"},503);}
 });

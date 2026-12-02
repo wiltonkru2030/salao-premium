@@ -27,6 +27,105 @@ try{
     return {overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+1,controls:controls.filter(e=>{const css=getComputedStyle(e);return (!e.readOnly&&css.backgroundColor!==surface)||css.color!==ink||e.getBoundingClientRect().height<44;}).map(e=>e.name||e.id),small:buttons.filter(e=>e.getBoundingClientRect().height<43.5).map(e=>e.textContent||e.getAttribute("aria-label"))};
   });
   assert.equal(metrics.overflow,false,label+" overflow");assert.deepEqual(metrics.controls,[],label+" superfícies");assert.deepEqual(metrics.small,[],label+" alvo de toque");assert.deepEqual(errors,[],label+" JS");
+  if(route==="enrollment"){
+   assert.equal(await page.locator("[data-otp-protected]").isVisible(),false,label+" PIN oculto antes do envio");
+   await page.locator("#enroll-phone").fill("67999991234");
+   await page.evaluate(()=>window.customerOtpFixture.send());
+   assert.equal(await page.locator("[data-otp-protected]").isVisible(),true,label+" PIN após solicitação");
+   assert.equal(await page.locator("[data-otp-send]").isDisabled(),true,label+" bloqueio");
+   assert.match(await page.locator("[data-otp-send]").textContent(),/01:00/);
+   await page.evaluate(()=>window.customerOtpFixture.advance(59000));
+   assert.match(await page.locator("[data-otp-send]").textContent(),/00:01/);
+   await page.evaluate(()=>window.customerOtpFixture.advance(1000));
+   assert.equal(await page.locator("[data-otp-send]").isEnabled(),true,label+" reenvio liberado");
+   await page.evaluate(()=>window.customerOtpFixture.advance(540000));
+   assert.equal(await page.locator("[data-otp-protected]").isVisible(),false,label+" expiração");
+   await page.evaluate(()=>window.customerOtpFixture.reject(1800));
+   assert.match(await page.locator("[data-otp-send]").textContent(),/30:00/);
+   assert.equal(await page.locator("[data-otp-send]").isDisabled(),true);
+   assert.match(await page.locator("[data-otp-wait]").textContent(),/Limite temporário/);
+   await page.evaluate(()=>window.customerOtpFixture.advance(1800000));
+   assert.equal(await page.locator("[data-otp-send]").isEnabled(),true);
+   await page.evaluate(()=>window.customerOtpFixture.send(2400));
+   assert.match(await page.locator("[data-otp-send]").textContent(),/40:00/);
+   await page.evaluate(()=>window.customerOtpFixture.advance(600000));
+   assert.equal(await page.locator("[data-otp-protected]").isVisible(),false);
+   assert.match(await page.locator("[data-otp-send]").textContent(),/30:00/);
+   // O próximo cenário começa com o relógio fora do bloqueio simulado.
+   await page.evaluate(()=>window.customerOtpFixture.advance(1800000));
+  }
+  if(route==="registration-error")assert.equal(await page.locator(".customer-entry-brand").count(),1,label+" identidade na falha de cadastro");
+  if(route==="notifications-error"){assert.match(await page.locator("[role=alert]").textContent(),/temporariamente indisponível/);assert.equal(await page.getByRole("button",{name:"Tentar novamente"}).count(),1);assert.doesNotMatch(await page.locator("[role=alert]").textContent(),/permission denied/);}
+  if(route==="notifications-loading")assert.equal(await page.locator(".empty-state[role=status]").count(),1);
+  if(route==="login"){
+   await page.evaluate(()=>window.customerPagesFixture.notice());
+   assert.match(await page.locator("[data-notice]").textContent(),/Confira o código/);
+   assert.equal(await page.locator("[data-notice]").getAttribute("role"),"alert");
+  }
+  if(route==="profile"){
+   await page.evaluate(()=>{window.confirmResult=null;window.customerPagesFixture.confirm();});
+   const modal=page.locator(".customer-confirm-dialog");await modal.waitFor();
+   assert.equal(await modal.getByRole("button",{name:"Voltar",exact:true}).evaluate(e=>e===document.activeElement),true);
+   await modal.getByRole("button",{name:"Voltar",exact:true}).click();await page.waitForFunction(()=>window.confirmResult===false);
+   await page.evaluate(()=>{window.confirmResult=null;window.customerPagesFixture.confirm();});
+   await modal.getByRole("button",{name:"Cancelar horário",exact:true}).click();await page.waitForFunction(()=>window.confirmResult===true);
+  }
+  if(route==="home"){
+   // Simula os insets do Android injetados pelo SystemBars em WebViews antigas.
+   await page.evaluate(()=>{document.documentElement.style.setProperty("--safe-area-inset-top","32px");document.documentElement.style.setProperty("--safe-area-inset-bottom","24px");});
+   const header=page.locator(".app-header"),nav=page.locator(".client-bottom-nav");
+   const first=await header.boundingBox(),bottom=await nav.boundingBox();
+   assert.ok(first&&first.y===0&&first.height>=100,label+" cabeçalho respeita status bar");
+   assert.ok(bottom&&Math.abs(bottom.y+bottom.height-viewport.height)<3&&bottom.height>=90,label+" menu respeita barra inferior");
+   await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+   const scrolled=await header.boundingBox(),fixed=await nav.boundingBox();
+   assert.ok(scrolled&&Math.abs(scrolled.y-first.y)<3,label+" cabeçalho persistente");
+   assert.ok(fixed&&Math.abs(fixed.y-bottom.y)<3,label+" menu persistente");
+   await page.evaluate(()=>{document.documentElement.style.removeProperty("--safe-area-inset-top");document.documentElement.style.removeProperty("--safe-area-inset-bottom");window.scrollTo(0,0);});
+  }
+  if(route==="home"&&viewport.width<481){
+   // Simula recorte/status bar e navegação Android mesmo no Chromium desktop.
+   await page.evaluate(()=>{
+    document.documentElement.style.setProperty("--safe-area-inset-top","32px");
+    document.documentElement.style.setProperty("--safe-area-inset-bottom","24px");
+    const spacer=document.createElement("div");spacer.dataset.safeAreaTest="";spacer.style.height="1200px";document.querySelector(".client-app-shell main").append(spacer);
+    window.scrollTo(0,0);
+   });
+   const header=page.locator(".app-header"),nav=page.locator(".client-bottom-nav");
+   const before=await header.boundingBox();
+   await page.evaluate(()=>window.scrollTo(0,500));
+   await page.waitForFunction(()=>window.scrollY>100);
+   const after=await header.boundingBox(),footer=await nav.boundingBox(),brand=await header.locator(".compact-brand").boundingBox(),bell=await header.locator(".client-notification-bell").boundingBox(),navItem=await nav.locator(".nav-item").first().boundingBox();
+   assert.ok(before&&after&&Math.abs(before.y-after.y)<2&&Math.abs(after.y)<2,label+" cabeçalho fixo");
+   assert.ok(brand&&bell&&brand.y>=32&&bell.y>=32,label+" status bar livre");
+   assert.ok(footer&&Math.abs(footer.y+footer.height-viewport.height)<2,label+" menu fixo");
+   assert.ok(navItem&&navItem.y+navItem.height<=viewport.height-24,label+" barra Android livre");
+   await page.evaluate(()=>{document.querySelector("[data-safe-area-test]")?.remove();document.documentElement.style.removeProperty("--safe-area-inset-top");document.documentElement.style.removeProperty("--safe-area-inset-bottom");window.scrollTo(0,0);});
+  }
+  if(route==="home"&&viewport.width<481){
+   await page.evaluate(()=>{
+    document.documentElement.dataset.customerNative="android";
+    const main=document.querySelector(".client-app-shell>main");
+    const spacer=document.createElement("div");spacer.style.height="1400px";spacer.dataset.nativeTest="";main.append(spacer);
+   });
+   const before=await page.locator(".app-header").boundingBox(),navBefore=await page.locator(".client-bottom-nav").boundingBox();
+   await page.locator(".client-app-shell>main").evaluate(e=>e.scrollTop=500);
+   assert.ok(await page.locator(".client-app-shell>main").evaluate(e=>e.scrollTop)>100,label+" somente centro rola");
+   assert.equal(await page.evaluate(()=>window.scrollY),0,label+" documento imóvel");
+   assert.deepEqual(await page.locator(".app-header").boundingBox(),before,label+" cabeçalho nativo imóvel");
+   assert.deepEqual(await page.locator(".client-bottom-nav").boundingBox(),navBefore,label+" menu nativo imóvel");
+   await page.evaluate(()=>{delete document.documentElement.dataset.customerNative;document.querySelector("[data-native-test]")?.remove();});
+  }
+  if(route==="booking"){
+   const footer=page.locator(".booking-fixed-footer");
+   assert.equal(await footer.count(),1,label+" confirmação única");
+   await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+   const bounds=await footer.boundingBox();
+   assert.ok(bounds&&Math.abs(bounds.y+bounds.height-viewport.height)<3,label+" rodapé fixo");
+  }
+  if(route==="salon-detail")assert.equal(await page.locator("[data-action=create-hold]").count(),0,label+" vitrine sem reserva");
+  if(route==="booking-guest-details"){assert.equal(await page.locator('[name=guestPhone]').count(),1);assert.equal(await page.locator(".booking-step").count(),0);}
+  if(route==="booking-guest-ready")assert.equal(await page.locator(".booking-fixed-footer").count(),0,label+" confirmação somente após selecionar horário");
   if(viewport.width===390)await page.screenshot({path:folder+"/"+route+"-"+theme+".png",fullPage:true});
   cases++;
  }

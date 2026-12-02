@@ -16,7 +16,7 @@ import { formatCustomerPhoneDisplay,customerToday } from "../customer-profile-ut
 export function renderCustomerProfileView({profile = null, session} = {}) {
   const metadata = session?.user?.user_metadata || {};
   const name = profile?.fullName || metadata.full_name || metadata.name || "";
-  const email = profile?.email || session?.user?.email || "E-mail não informado";
+  const email = profile?.email || (session?.user?.app_metadata?.customer_pin_only?null:session?.user?.email) || "E-mail não informado";
   const phone = formatCustomerPhoneDisplay(profile?.phone);
   return '<section class="page-content"><div class="page-heading"><span class="eyebrow">CONTA GLOBAL</span><h1>Meu perfil</h1><p>Uma identidade para acessar diferentes salões.</p></div>' +
     '<div class="profile-card"><div class="avatar-mark">' + escapeClientHtml(name.slice(0,1).toUpperCase() || "C") + '</div><div><strong>' + escapeClientHtml(name || "Seu perfil") + '</strong><span>' + escapeClientHtml(email) + '</span></div></div>' +

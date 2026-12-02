@@ -1,0 +1,22 @@
+/* Refinamento global da Área da Cliente. Mantém paleta, fontes, marca e barras nativas.
+ * Espaçamento por seção; sem alterar layout funcional do calendário ou modal de reservas.
+ */
+#cliente-app .client-app-shell{--client-radius:14px;--client-gap:12px}
+#cliente-app .client-app-shell .page-heading{margin-top:0;margin-bottom:18px}
+#cliente-app .client-app-shell .page-heading h1{font-size:clamp(26px,6vw,36px);line-height:1.17;letter-spacing:-.65px;margin:4px 0 6px;overflow-wrap:anywhere}
+#cliente-app .client-app-shell .page-heading p{margin:0;font-size:13px;line-height:1.55}
+#cliente-app .client-app-shell .section-heading{margin:22px 0 10px;gap:10px;flex-wrap:wrap}
+#cliente-app .client-app-shell .section-heading h2{font-size:16px;line-height:1.35}
+#cliente-app .client-app-shell :is(.detail-card,.appointment-card,.salon-result-card,.service-result-card,.profile-card,.location-card,.notification-card,.home-summary-card,.home-offers,.home-favorites){padding:14px;border-radius:var(--client-radius);min-width:0}
+#cliente-app .client-app-shell :is(.appointment-list,.service-result-list,.salon-result-list,.client-actions,.profile-form){gap:10px}
+#cliente-app .client-app-shell .client-button{min-height:46px;padding:10px 14px}
+#cliente-app .client-app-shell .client-button.compact{padding:8px 12px;min-height:44px}
+#cliente-app .client-app-shell .empty-state{padding:20px 16px}
+#cliente-app .client-app-shell .settings-row{padding:12px 4px;gap:12px}
+#cliente-app .client-app-shell .home-quick-links{margin:12px 0 18px}
+#cliente-app .client-app-shell .home-quick-links button{min-height:64px;padding:10px 6px}
+#cliente-app .client-app-shell .home-greeting{margin-bottom:16px}
+#cliente-app .client-app-shell .salon-search-form{margin:12px 0}
+#cliente-app .client-app-shell .client-alert:not([hidden]){padding:10px 12px;margin:8px 16px}
+#cliente-app .client-app-shell .nav-item{gap:4px}
+@media(max-width:480px){#cliente-app .client-app-shell .page-content{padding-top:16px}#cliente-app .client-app-shell .appointment-actions{gap:8px}#cliente-app .client-app-shell .appointment-actions>button{flex:1 1 120px}}

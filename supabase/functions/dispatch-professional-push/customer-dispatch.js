@@ -12,7 +12,7 @@ export async function dispatchCustomerPush({admin,projectId,bearer,fetchImpl=fet
    if(result.error||!titles.has(result.data))throw Error("Aviso indisponível");
    const response=await fetchImpl("https://fcm.googleapis.com/v1/projects/"+projectId+"/messages:send",{
     method:"POST",headers:{Authorization:"Bearer "+bearer,"Content-Type":"application/json"},
-    body:JSON.stringify({message:{token:job.token,data:{kind:"customer_update",notification_id:job.notification_id,title:result.data},webpush:{headers:{TTL:"300",Urgency:"normal"}}}}),signal:AbortSignal.timeout(8000)
+    body:JSON.stringify({message:{token:job.token,data:{kind:"customer_update",notification_id:job.notification_id,title:result.data},webpush:{headers:{TTL:"300",Urgency:"normal"}},android:{priority:"HIGH",ttl:"300s",notification:{title:"SALÃO PREMIUM",body:"Você tem uma nova atualização. Abra o aplicativo para conferir.",visibility:"PRIVATE",tag:"sp-customer-"+job.notification_id}},apns:{headers:{"apns-priority":"10","apns-push-type":"alert"},payload:{aps:{alert:{title:"SALÃO PREMIUM",body:"Você tem uma nova atualização. Abra o aplicativo para conferir."},sound:"default"}}}}}),signal:AbortSignal.timeout(8000)
    });
    if(response.ok)outcome="sent";
    else if((await response.json().catch(()=>null))?.error?.details?.some(d=>d.errorCode==="UNREGISTERED"))outcome="invalid";

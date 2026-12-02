@@ -1,0 +1,59 @@
+/** Testes do contrato de sessão, usando somente dependências simuladas. */
+import assert from "node:assert/strict";
+import {createCustomerPinAccess} from "./customer-pin-access.js";
+let calls=0,stored="test-device",signedOut=0;
+const auth={setSession:async()=>({error:null}),getUser:async()=>({data:{user:{id:"test-user"}}}),signOut:async()=>{signedOut++}};
+const deviceVault={read:async()=>stored,write:async v=>{stored=v},remove:async()=>{stored=null}};
+const transport={request:async(kind,input)=>{calls++;assert.equal(input.pin,"028493");assert.equal(input.phone,"+5567999991234");return {userId:"test-user",session:{access_token:"fixture",refresh_token:"fixture"},device:"x".repeat(43)}}};
+const access=createCustomerPinAccess({auth,deviceVault,transport});
+const input={phone:"67999991234",pin:"028493"};
+assert.equal(await access.login(input),true);
+assert.equal(await access.enroll({...input,fullName:"Pessoa QA",birthDate:"2000-02-29",confirmation:"028493"}),true);
+assert.equal(stored,"x".repeat(43));
+assert.equal(await access.recover({...input,proof:"p".repeat(32)}),true);
+assert.equal(calls,3);
+await assert.rejects(()=>access.login({...input,pin:"123"}));assert.equal(calls,3);
+stored=null;await assert.rejects(()=>access.login(input),/aparelho ainda não está autorizado/);assert.equal(calls,3);
+const wrong=createCustomerPinAccess({auth:{...auth,getUser:async()=>({data:{user:{id:"other"}}})},deviceVault,transport});
+await assert.rejects(()=>wrong.enroll({...input,fullName:"Pessoa QA",birthDate:"2000-02-29",confirmation:"028493"}));assert.equal(signedOut,0);assert.equal(stored,null);
+assert.equal(createCustomerPinAccess().configured,false);
+console.log("Contrato do acesso cliente aprovado.");
+
+let displayed=0;stored="test-device";const exportAccess=createCustomerPinAccess({auth,deviceVault,onRecoveryCode:(code,userId)=>{assert.equal(code,"r".repeat(43));assert.equal(userId,"test-user");displayed++},transport:{request:async(kind,input)=>({userId:"test-user",session:{access_token:"fixture",refresh_token:"fixture"},recoveryCode:"r".repeat(43)})}});
+await exportAccess.login(input);assert.equal(displayed,0);await exportAccess.login({...input,showRecovery:true});assert.equal(displayed,1);
+
+
+// Regressões: erros OTP preservam o prazo do servidor e não criam sessão.
+let otpCalls=0;
+const otpVault={...deviceVault,prepare:async()=>"d".repeat(43)};
+const otpAccess=(failure)=>createCustomerPinAccess({auth,deviceVault:otpVault,transport:{
+ request:async(kind,body)=>{otpCalls++;assert.equal(kind,"otp_start");assert.equal(body.phone,"+5567999991234");assert.equal(body.purpose,"enroll");throw failure;}
+}});
+await assert.rejects(()=>otpAccess(Object.assign(new Error("limite"),{code:"PIN_RATE_LIMIT",retryAfter:317})).otpStart(input.phone,"enroll"),error=>error.code==="PIN_RATE_LIMIT"&&error.retryAfter===317);
+await assert.rejects(()=>otpAccess(Object.assign(new Error("transporte"),{code:"OTP_SEND_FAILED",retryAfter:182})).otpStart(input.phone,"enroll"),error=>error.code==="OTP_SEND_FAILED"&&error.retryAfter===182&&error.invalidatesChallenge===true);
+await assert.rejects(()=>otpAccess(Object.assign(new Error("offline"),{code:"PIN_NETWORK"})).otpStart(input.phone,"enroll"),/internet/);
+await assert.rejects(()=>otpAccess(Object.assign(new Error("indisponível"),{code:"OTP_UNAVAILABLE"})).otpStart(input.phone,"enroll"),/não está configurado/);
+assert.equal(otpCalls,4);
+
+// PIN antigo permanece aceito no login; nunca é aceito para criar ou redefinir PIN.
+stored="test-device";
+let legacyCalls=0;
+const legacyAccess=createCustomerPinAccess({auth,deviceVault,transport:{request:async(kind,body)=>{
+ legacyCalls++;assert.equal(kind,"login");assert.equal(body.pin,"0284");return {userId:"test-user",session:{access_token:"fixture",refresh_token:"fixture"}};
+}}});
+assert.equal(await legacyAccess.login({...input,pin:"0284"}),true);
+await assert.rejects(()=>legacyAccess.enroll({...input,pin:"0284",confirmation:"0284",fullName:"Pessoa QA",birthDate:"2000-02-29"}),/seis dígitos/);
+await assert.rejects(()=>legacyAccess.recover({...input,pin:"0284",proof:"p".repeat(43)}),/seis dígitos/);
+await assert.rejects(()=>legacyAccess.otpRecover({...input,challenge:"invalid",code:"123456"}),/Solicite e informe/);
+assert.equal(legacyCalls,1);
+console.log("Regressões OTP, PIN legado e recuperação aprovadas.");
+
+
+// Feedback de autenticação: erros técnicos do OAuth não são exibidos ao cliente.
+const {customerMessage}=await import("../ui/customerFeedback.js");
+assert.match(customerMessage(new Error("Unsupported provider: missing OAuth secret")),/Google ainda não está disponível/);
+assert.match(customerMessage("redirect_uri_mismatch"),/inicie novamente/);
+assert.match(customerMessage("access_denied"),/cancelada/);
+assert.match(customerMessage("Failed to fetch"),/internet/);
+assert.doesNotMatch(customerMessage("SQLSTATE permission denied"),/SQLSTATE|permission denied/);
+console.log("Feedback de autenticação em português: OK");

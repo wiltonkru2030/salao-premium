@@ -11,3 +11,28 @@ assert.equal(isInvalidCustomerSession({status:503}),false);assert.equal(isInvali
 assert.match(customerOAuthFailure("https://example.test/cliente/?error=access_denied&error_description=%3Cscript%3E"),/cancelada/);
 assert.equal(customerOAuthFailure("https://example.test/cliente/?code=secret"),null);
 assert.match(customerAuthError({code:"PASSKEY_UNAVAILABLE"}),/Google/);
+
+// Callback nativo rejeita destinos externos, tokens e duplicidade de code.
+import {parseGoogleCallback,createGoogleNativeFlow,GOOGLE_CALLBACK} from "./services/customer-google-native.js";
+assert.deepEqual(parseGoogleCallback(GOOGLE_CALLBACK+"?code=fixture-code"),{code:"fixture-code"});
+for(const url of ["https://auth/callback?code=x",GOOGLE_CALLBACK+"?code=x&code=y",GOOGLE_CALLBACK+"#access_token=x",GOOGLE_CALLBACK+"?access_token=x&code=y","br.com.salaopremium.cliente://other/callback?code=x"])assert.equal(parseGoogleCallback(url),null);
+let pending=null,exchanges=0,opened=0;
+const user={id:"fixture",identities:[{provider:"google"}]},auth={signInWithOAuth:async()=>({data:{url:"https://qa.example.invalid/auth/v1/authorize?provider=google"}}),getSession:async()=>({data:{session:null}}),exchangeCodeForSession:async()=>{exchanges++;return {data:{session:{user}}}},getUser:async()=>({data:{user}}),signOut:async()=>{}};
+const native=createGoogleNativeFlow({auth,storage:{getItem:async()=>pending,setItem:async(k,v)=>{pending=v},removeItem:async()=>{pending=null}},open:async()=>{opened++},origin:"https://qa.example.invalid",now:()=>1000});
+assert.equal(await native.receive(GOOGLE_CALLBACK+"?code=fixture"),false);await native.start();assert.equal(opened,1);assert.equal(await native.receive(GOOGLE_CALLBACK+"?code=fixture"),true);assert.equal(await native.receive(GOOGLE_CALLBACK+"?code=fixture"),false);assert.equal(exchanges,1);
+console.log("Retorno OAuth nativo: destino, código único, solicitação pendente e identidade verificada aprovados.");
+
+// Um callback de erro/expirado não troca a sessão.
+let clock=0,expired=null,used=0;
+const expiredFlow=createGoogleNativeFlow({auth:{...auth,exchangeCodeForSession:async()=>{used++;return {data:{session:{user}}}}},storage:{getItem:async()=>expired,setItem:async(k,v)=>{expired=v},removeItem:async()=>{expired=null}},open:async()=>{},origin:"https://qa.example.invalid",now:()=>clock});
+await expiredFlow.start();clock=600001;assert.equal(await expiredFlow.receive(GOOGLE_CALLBACK+"?code=fixture"),false);assert.equal(used,0);
+
+// Provedor indisponível não abre navegador nem inicia vinculação.
+import {requireGoogleProvider} from "./services/customer-google-availability.js";
+const config={base:"https://example.invalid",key:"public-fixture"};
+const flags=(google,link)=>async()=>({ok:true,json:async()=>({external:{google},security_manual_linking_enabled:link})});
+await assert.rejects(()=>requireGoogleProvider({...config,fetchImpl:flags(false,false)}),/ainda não está disponível/);
+await assert.rejects(()=>requireGoogleProvider({...config,link:true,fetchImpl:flags(true,false)}),/ainda não foi liberada/);
+await assert.rejects(()=>requireGoogleProvider({...config,fetchImpl:async()=>{throw Error("network")}}),/Confira sua conexão/);
+assert.equal(await requireGoogleProvider({...config,link:true,fetchImpl:flags(true,true)}),true);
+console.log("Google: configuração desativada, vinculação bloqueada e indisponibilidade tratados.");
