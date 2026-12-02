@@ -13,7 +13,10 @@ export function createOtpController(root,{now=Date.now}={}){
   for(const [phone,until] of cooldowns)if(until<=time)cooldowns.delete(phone);
   let active=false;
   for(const form of root.querySelectorAll("form:has([data-otp-panel])")){
-   const phone=number(form),state=states.get(form),button=form.querySelector("[data-otp-send]"),remaining=otpSeconds(cooldowns.get(phone)||0,time);
+   const phone=number(form);let state=states.get(form);
+   // Trocar o telefone invalida o desafio local, inclusive se voltar ao número anterior.
+   if(state&&!state.sending&&state.phone!==phone){states.delete(form);state=undefined;}
+   const button=form.querySelector("[data-otp-send]"),remaining=otpSeconds(cooldowns.get(phone)||0,time);
    const valid=!!state&&state.phone===phone&&state.expires>time&&!state.sending;
    if(!valid&&!state?.sending){form.elements.challenge.value="";form.elements.code.value="";}
    form.querySelector("[data-otp-code-group]").hidden=!valid;
