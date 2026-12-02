@@ -17,6 +17,7 @@ concurrency:
   cancel-in-progress: true
 env:
   VITE_QA_BUILD: 'true'
+  VITE_CUSTOMER_GOOGLE_LINK_QA: 'true'
   HAS_ANDROID_SDK_CONFIG: ${{ secrets.CUSTOMER_ANDROID_FIREBASE_CONFIG_B64 != '' }}
   VITE_CUSTOMER_PIN_QA: 'true'
   VITE_SUPABASE_URL: https://eaiutjqvyesboldcznyr.supabase.co
@@ -89,10 +90,10 @@ jobs:
           done
           test -s app/build/outputs/apk/debug/app-debug.apk
           python ../verify-android-apk.py app/build/outputs/apk/debug/app-debug.apk
-          cp app/build/outputs/apk/debug/app-debug.apk ../SalaoPremium-1.0.12-FCM-QA.apk
+          cp app/build/outputs/apk/debug/app-debug.apk ../SalaoPremium-1.0.12-FCM-GoogleLink-QA.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: SalaoPremium-1.0.12-FCM-QA-${{ github.run_id }}
-          path: mobile/SalaoPremium-1.0.12-FCM-QA.apk
+          name: SalaoPremium-1.0.12-FCM-GoogleLink-QA-${{ github.run_id }}
+          path: mobile/SalaoPremium-1.0.12-FCM-GoogleLink-QA.apk
           if-no-files-found: error
           retention-days: 7
