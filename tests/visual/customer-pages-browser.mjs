@@ -54,6 +54,9 @@ try{
    // O próximo cenário começa com o relógio fora do bloqueio simulado.
    await page.evaluate(()=>window.customerOtpFixture.advance(1800000));
   }
+  if(route==="registration-error")assert.equal(await page.locator(".customer-entry-brand").count(),1,label+" identidade na falha de cadastro");
+  if(route==="notifications-error"){assert.match(await page.locator("[role=alert]").textContent(),/temporariamente indisponível/);assert.equal(await page.getByRole("button",{name:"Tentar novamente"}).count(),1);assert.doesNotMatch(await page.locator("[role=alert]").textContent(),/permission denied/);}
+  if(route==="notifications-loading")assert.equal(await page.locator(".empty-state[role=status]").count(),1);
   if(route==="login"){
    await page.evaluate(()=>window.customerPagesFixture.notice());
    assert.match(await page.locator("[data-notice]").textContent(),/Confira o código/);
