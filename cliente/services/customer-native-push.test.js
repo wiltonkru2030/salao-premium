@@ -25,3 +25,40 @@ assert.equal(await push.disable(),false);assert.equal(deleted,1);assert.equal(st
 permission="denied";await assert.rejects(()=>push.enable("cliente-b"),/Permissão/);
 assert.equal(createNativeCustomerPush().configured,false);
 console.log("Push nativo: consentimento, restauração, isolamento, toque e desativação aprovados em simulação.");
+
+
+// Inicialização pelo toque: o plugin pode entregar o aviso antes de retornar o token.
+permission="granted";
+stored.clear();calls.length=0;opened.length=0;received.length=0;
+const coldMessaging={...messaging,addListener:async(event,callback)=>{
+ const handle=await messaging.addListener(event,callback);
+ if(event==="notificationActionPerformed"){
+  callback({notification:{data:{kind:"customer_update",notification_id:"invalid-id"}}});
+  callback({notification:{data:{kind:"professional_update",notification_id:id}}});
+  callback({notification:{data:{kind:"customer_update",notification_id:id}}});
+ }
+ return handle;
+}};
+const cold=createNativeCustomerPush({client,messaging:coldMessaging,storage,configured:true,onOpen:x=>opened.push(x),onMessage:x=>received.push(x)});
+assert.equal(await cold.enable("cliente-a"),true);
+assert.deepEqual(opened,[id]);assert.deepEqual(received,[]);
+// O toque de uma sessão invalidada não deve produzir navegação.
+const previousAction=listeners.get("notificationActionPerformed");
+cold.detach();
+previousAction({data:{kind:"customer_update",notification_id:id}});
+assert.deepEqual(opened,[id]);
+// Cancelamento de sessão enquanto a permissão está sendo consultada.
+let current=true;
+const interrupted=createNativeCustomerPush({client,messaging:{...messaging,requestPermissions:async()=>{current=false;return {receive:"granted"};}},storage,configured:true,onOpen:x=>opened.push(x)});
+const before=calls.length;
+assert.equal(await interrupted.enable("cliente-b",()=>current),false);
+assert.equal(calls.length,before);assert.deepEqual(opened,[id]);
+// Rotação do token durante sessão ativa registra o novo destino.
+token="token-b";
+push=make();assert.equal(await push.enable("cliente-a"),true);
+listeners.get("tokenReceived")({token:"token-c"});
+await new Promise(resolve=>setTimeout(resolve,0));
+assert.deepEqual(calls.at(-1),{device_token:"token-c",enabled:true});
+await push.disable();
+assert.deepEqual(calls.at(-1),{device_token:"token-c",enabled:false});
+console.log("Push nativo: abertura a frio, invalidação de sessão e rotação de token aprovadas em simulação.");
