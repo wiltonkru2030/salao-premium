@@ -49,5 +49,5 @@ const routes={
 const guest=new Set(["login","enrollment","recovery","retry","registration"]);
 function show(route,theme){document.documentElement.dataset.theme=theme;root.innerHTML=guest.has(route)?routes[route]():renderClientShell(routes[route](),3);if(!guest.has(route))root.querySelector("[data-bottom-nav]").append(renderBottomNavigation(route==="coupon-history"?"coupon-wallet":route,()=>{}));syncPlatformThemeToggle(document);window.scrollTo(0,0);}
 let otpNow=0;const otp=createOtpController(root,{now:()=>otpNow});
-window.customerOtpFixture={send:()=>otp.send(root.querySelector("[data-enrollment-form]"),"enroll",async()=>({challenge:"00000000-0000-4000-8000-000000000001",expiresIn:600})),advance:ms=>{otpNow+=ms;otp.refresh();}};
+window.customerOtpFixture={send:(retryAfter=60)=>otp.send(root.querySelector("[data-enrollment-form]"),"enroll",async()=>({challenge:"00000000-0000-4000-8000-000000000001",expiresIn:600,retryAfter})),reject:(retryAfter)=>otp.send(root.querySelector("[data-enrollment-form]"),"enroll",async()=>{throw Object.assign(new Error("Limite de solicitações atingido."),{code:"PIN_RATE_LIMIT",retryAfter});}).catch(()=>false),advance:ms=>{otpNow+=ms;otp.refresh();}};
 window.customerPagesFixture={routes:Object.keys(routes),show,guest:[...guest]};

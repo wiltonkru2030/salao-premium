@@ -97,9 +97,16 @@ Deno.serve(async req=>{
    if(!["enroll","recover"].includes(purpose))throw denied();
    const id=crypto.randomUUID(),code=randomOtp();
    const reserved=await rpc("customer_wa_otp_reserve",{p_id:id,p_phone:phone,p_purpose:purpose,p_device:deviceDigest,p_code:await hash("whatsapp-otp",id,phone,purpose,deviceDigest,code)});
-   if(!reserved?.allowed)return reply(429,{error:"Aguarde antes de solicitar outro código."});
-   if(reserved.send){try{await sendOtp(phone,code);}catch{console.warn("CUSTOMER_WHATSAPP_OTP_TRANSPORT_FAILED");}}
-   return reply(200,{challenge:id,expiresIn:600});
+   const retryAfter=Math.min(3600,Math.max(1,Number(reserved?.retryAfter)||60));
+   if(!reserved?.allowed)return reply(429,{error:"Aguarde antes de solicitar outro código.",code:"OTP_RATE_LIMIT",retryAfter});
+   if(reserved.send){
+    let accepted=false;
+    try{accepted=await sendOtp(phone,code);}catch{console.warn("CUSTOMER_WHATSAPP_OTP_TRANSPORT_FAILED");}
+    // Cadastro pode informar falha de transporte. Recuperação mantém resposta neutra
+    // para não expor a existência de conta pelo número consultado.
+    if(!accepted&&purpose==="enroll")return reply(502,{error:"Não foi possível enviar o código pelo WhatsApp.",code:"OTP_SEND_FAILED",retryAfter});
+   }
+   return reply(200,{challenge:id,expiresIn:600,retryAfter});
   }
   async function verifyOtp(purpose:string){
    if(!waReady()||typeof input.challenge!=="string"||!/^[0-9a-f-]{36}$/.test(input.challenge)||typeof input.code!=="string"||!/^[0-9]{6}$/.test(input.code))throw denied();

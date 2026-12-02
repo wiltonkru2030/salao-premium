@@ -54,7 +54,9 @@ export function createCustomerPinAccess({transport,deviceVault,auth,onRecoveryCo
    if(typeof result?.challenge!=="string")throw generic();
    return result;
   }catch(error){
-   if(error?.code==="PIN_RATE_LIMIT")throw new Error("Aguarde antes de solicitar outro código.");
+   if(error?.code==="PIN_RATE_LIMIT")throw Object.assign(new Error("Limite de solicitações atingido. Confira a contagem para reenviar."),{code:error.code,retryAfter:error.retryAfter||60});
+   if(error?.code==="OTP_SEND_FAILED")throw Object.assign(new Error("Não foi possível enviar o código pelo WhatsApp. Tente novamente quando o contador liberar."),{code:error.code,retryAfter:error.retryAfter||60,invalidatesChallenge:true});
+   if(error?.code==="PIN_NETWORK")throw new Error("Confira sua conexão com a internet e tente novamente.");
    if(error?.code==="OTP_UNAVAILABLE")throw new Error("O envio pelo WhatsApp ainda não está configurado.");
    throw new Error("Não foi possível solicitar o código. Tente novamente.");
   }

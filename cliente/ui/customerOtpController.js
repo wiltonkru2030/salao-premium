@@ -24,6 +24,9 @@ export function createOtpController(root,{now=Date.now}={}){
    button.disabled=!!state?.sending||remaining>0;
    button.textContent=state?.sending?"Enviando código…":remaining>0?"Reenviar em "+otpClock(remaining):valid?"Reenviar código":"Enviar código pelo WhatsApp";
    if(valid)form.querySelector("[data-otp-validity]").textContent="Válido por "+otpClock(otpSeconds(state.expires,time));
+   const wait=form.querySelector("[data-otp-wait]");
+   if(wait){wait.hidden=!remaining;wait.textContent=remaining>60?"Limite temporário de envios. Novo código disponível em "+otpClock(remaining)+".":"Aguarde "+otpClock(remaining)+" para solicitar outro código.";}
+   const expired=form.querySelector("[data-otp-expired]");if(expired)expired.hidden=!(state&&!state.sending&&state.expires<=time);
    if(remaining||valid||state?.sending)active=true;
   }
   if(active)timer=setTimeout(refresh,250);
@@ -36,13 +39,16 @@ export function createOtpController(root,{now=Date.now}={}){
   try{
    const result=await transport(phone);
    if(!result?.challenge)throw new Error("Não foi possível solicitar o código.");
-   if(!form.isConnected)return;
+   cooldowns.set(phone,now()+Math.min(3600,Math.max(60,Number(result.retryAfter)||60))*1000);
+   if(!form.isConnected)return result;
    form.elements.challenge.value=result.challenge;form.elements.code.value="";
    states.set(form,{phone,sending:false,expires:now()+Math.min(600,Math.max(1,Number(result.expiresIn)||600))*1000});
-   cooldowns.set(phone,now()+60000);
+   return result;
   }catch(error){
-   if(previous&&previous.phone===phone&&previous.expires>now())states.set(form,previous);else states.delete(form);
-   if(/Aguarde|Muitas tentativas/i.test(error?.message||""))cooldowns.set(phone,now()+60000);
+   if(!error?.invalidatesChallenge&&previous&&previous.phone===phone&&previous.expires>now())states.set(form,previous);else states.delete(form);
+   // Não reiniciar com 60s se o servidor informou bloqueio maior.
+   if(error?.retryAfter>0)cooldowns.set(phone,now()+Math.min(3600,Math.ceil(error.retryAfter))*1000);
+   else if(error?.code==="PIN_RATE_LIMIT")cooldowns.set(phone,now()+60000);
    throw error;
   }finally{form.elements.phone.readOnly=false;refresh();}
  }

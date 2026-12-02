@@ -40,6 +40,17 @@ try{
    assert.equal(await page.locator("[data-otp-send]").isEnabled(),true,label+" reenvio liberado");
    await page.evaluate(()=>window.customerOtpFixture.advance(540000));
    assert.equal(await page.locator("[data-otp-protected]").isVisible(),false,label+" expiração");
+   await page.evaluate(()=>window.customerOtpFixture.reject(1800));
+   assert.match(await page.locator("[data-otp-send]").textContent(),/30:00/);
+   assert.equal(await page.locator("[data-otp-send]").isDisabled(),true);
+   assert.match(await page.locator("[data-otp-wait]").textContent(),/Limite temporário/);
+   await page.evaluate(()=>window.customerOtpFixture.advance(1800000));
+   assert.equal(await page.locator("[data-otp-send]").isEnabled(),true);
+   await page.evaluate(()=>window.customerOtpFixture.send(2400));
+   assert.match(await page.locator("[data-otp-send]").textContent(),/40:00/);
+   await page.evaluate(()=>window.customerOtpFixture.advance(600000));
+   assert.equal(await page.locator("[data-otp-protected]").isVisible(),false);
+   assert.match(await page.locator("[data-otp-send]").textContent(),/30:00/);
   }
   if(route==="home"){
    // Simula os insets do Android injetados pelo SystemBars em WebViews antigas.

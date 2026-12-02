@@ -479,8 +479,8 @@ async function runAction(action, button = null) {
     else if(action==="customer-wa-send-recover"||action==="customer-wa-send-enroll"){
      const purpose=action.endsWith("recover")?"recover":"enroll",form=root.querySelector(purpose==="recover"?"[data-pin-recovery-form]":"[data-enrollment-form]");
      if(!form)return;
-     await otpController.send(form,purpose,phone=>pinAccess.otpStart(phone,purpose));
-     setNotice("Solicitação recebida. Se o número estiver apto, confira seu WhatsApp.","success");
+     const sent=await otpController.send(form,purpose,phone=>pinAccess.otpStart(phone,purpose));
+     if(sent)setNotice("Solicitação recebida. Se o número estiver apto, confira seu WhatsApp. O recebimento depende da entrega da mensagem.","info");
     }
     else if(action==="customer-pin-login"){const form=root.querySelector("[data-pin-login-form]");if(!form||!pinAccess.configured)return;await pinAccess.login({phone:form.elements.phone.value,pin:readPinInputs(form,"pin"),showRecovery:form.elements.showRecovery?.checked===true});}
     else if(action==="customer-pin-enroll"){const form=root.querySelector("[data-enrollment-form]");if(!form||!pinAccess.configured)return;await pinAccess.enroll(readCustomerEnrollment(form));}
