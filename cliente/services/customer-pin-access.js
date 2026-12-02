@@ -48,7 +48,7 @@ export function createCustomerPinAccess({transport,deviceVault,auth,onRecoveryCo
  return {configured,login:async input=>request("login",{...validateCustomerAccess(input),showRecovery:input.showRecovery===true}),
   enroll:async input=>request("enroll",validateCustomerEnrollment(input)),
   recover:async input=>{
-   const access=validateCustomerAccess(input);
+   const access=validateCustomerAccess(input,{newPin:true});
    if(typeof input.proof!=="string"||input.proof.length<32)throw generic();
    return request("recover",{...access,proof:input.proof});
   }};

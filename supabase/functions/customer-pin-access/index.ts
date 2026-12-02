@@ -16,7 +16,9 @@ const b64=(bytes:Uint8Array)=>btoa(String.fromCharCode(...bytes)).replaceAll("+"
 const same=(a:string,b:string)=>{if(a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0;};
 const deviceFormat=/^[A-Za-z0-9_-]{43}$/;
 const phoneFormat=/^\+55[1-9][0-9]9[0-9]{8}$/;
-const pinFormat=/^[0-9]{4}$/;
+const pinFormat=/^(?:[0-9]{4}|[0-9]{6})$/;
+// PINs antigos continuam válidos exclusivamente para login no aparelho autorizado.
+function strongPin(pin:string){return /^[0-9]{6}$/.test(pin)&&!/^([0-9])\1{5}$/.test(pin)&&!["123456","654321","012345","987654","111222","123123","121212","112233","010101","000123"].includes(pin);}
 const aliasFormat=/^sp-[a-f0-9]{40}@customer\.invalid$/;
 const denied=()=>new Error("ACCESS_DENIED");
 function acceptableOrigin(origin:string){
@@ -44,6 +46,7 @@ Deno.serve(async req=>{
   const input=JSON.parse(raw);
   if(!input||!["enroll","login","recover"].includes(input.kind)||typeof input.phone!=="string"||!phoneFormat.test(input.phone)||typeof input.pin!=="string"||!pinFormat.test(input.pin)||typeof input.device!=="string"||!deviceFormat.test(input.device))throw denied();
   const {kind,phone,pin,device}=input;
+  if(kind!=="login"&&!strongPin(pin))return reply(422,{error:"Crie um PIN de seis dígitos que não seja óbvio."});
   const opts={auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}};
   const admin=createClient(url,adminKey,opts),client=createClient(url,publicKey,opts);
   async function rpc(name:string,args:Record<string,unknown>={}){

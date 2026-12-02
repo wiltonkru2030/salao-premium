@@ -12,7 +12,7 @@ export function renderCustomerEnrollmentView({available=false}={}){
  '<form class="customer-entry-fields" data-enrollment-form novalidate><label for="enroll-name">Nome completo</label><input id="enroll-name" name="fullName" autocomplete="name" required maxlength="120">'+
  '<label for="enroll-phone">WhatsApp com DDD</label><input id="enroll-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" data-mask="phone-international" maxlength="32" required placeholder="(67) 99999-9999">'+
  '<label for="enroll-birth">Data de nascimento</label><input id="enroll-birth" name="birthDate" type="date" autocomplete="bday" min="1900-01-01" max="'+customerToday()+'" required>'+
- '<p class="customer-pin-label">Crie seu PIN de 4 dígitos</p>'+renderPinInputs("pin")+
+ '<p class="customer-pin-label">Crie seu PIN de 6 dígitos</p>'+renderPinInputs("pin")+
  '<p class="customer-pin-label">Confirme seu PIN</p>'+renderPinInputs("confirmation")+
  '<button class="client-button primary" type="submit" '+(available?"":"disabled")+'>Criar cadastro</button>'+
  (available?"":'<p class="client-note">Cadastro por PIN em implantação.</p>')+'</form><button type="button" class="client-button" data-action="google">Cadastrar com Google</button><button type="button" class="client-button" data-action="back-to-customer-login">Voltar ao login</button></section>';

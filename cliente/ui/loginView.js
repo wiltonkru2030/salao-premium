@@ -12,7 +12,7 @@ export function renderLoginView(notice="",{pinAvailable=false}={}){
  '<div class="client-alert" data-notice role="status" '+(notice?"":"hidden")+'>'+escapeClientHtml(notice)+'</div>'+
  '<form class="customer-entry-fields" data-pin-login-form aria-describedby="customer-pin-status">'+
  '<label for="customer-entry-phone">WhatsApp com DDD</label><input id="customer-entry-phone" name="phone" type="tel" inputmode="tel" data-mask="phone-international" autocomplete="tel" placeholder="(67) 99999-9999" required>'+
- '<p class="customer-pin-label">Digite seu PIN de 4 dígitos</p>'+renderPinInputs("pin")+''+
+ '<p class="customer-pin-label">Digite seu PIN de 6 dígitos</p>'+renderPinInputs("pin")+'<label class="customer-legacy-pin"><input type="checkbox" data-pin-legacy> Meu PIN antigo tem 4 dígitos</label>'+
  (pinAvailable?'<p id="customer-pin-status" class="client-note">Entre pelo aparelho autorizado. Em outro aparelho, recupere seu acesso.</p><label class="client-note"><input type="checkbox" name="showRecovery"> Mostrar minha chave de recuperação após entrar</label>':'<p id="customer-pin-status" class="client-note">Acesso por PIN em implantação. Por enquanto, utilize a opção Google.</p>')+
  '<button type="submit" class="client-button primary" '+(pinAvailable?"":"disabled")+'>Entrar</button></form>'+
  '<div class="customer-entry-divider"><span>ou</span></div>'+

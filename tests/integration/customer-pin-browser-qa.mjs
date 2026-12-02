@@ -4,10 +4,10 @@ import {chromium} from "playwright";
 import {randomBytes} from "node:crypto";
 const base=process.env.VISUAL_BASE_URL||"http://127.0.0.1:4173";
 assert.equal(base,"http://127.0.0.1:4173");
-const run=String(process.env.GITHUB_RUN_ID||Date.now());
+const run=String(process.env.GITHUB_RUN_ID||Date.now())+String(process.env.GITHUB_RUN_ATTEMPT||"1");
 const phone="999"+String(Number(run.slice(-8))).padStart(8,"0");
 const name="QA PIN Browser "+run;
-const pin="0123",newPin="9876";
+const pin="028493",newPin="684219";
 const browser=await chromium.launch({headless:true});
 const ctx=await browser.newContext({viewport:{width:390,height:844},locale:"pt-BR"});
 let errors=[],http=[];
@@ -19,7 +19,7 @@ function observe(p){
 }
 observe(page);
 const form=()=>page.locator("form[data-pin-login-form]");
-async function fillPin(p,kind,value){const fields=p.locator('[data-pin-group="'+kind+'"] input');assert.equal(await fields.count(),4);for(let i=0;i<4;i++)await fields.nth(i).fill(value[i]);}
+async function fillPin(p,kind,value){const fields=p.locator('[data-pin-group="'+kind+'"] input');assert.equal(await fields.count(),6);for(let i=0;i<6;i++)await fields.nth(i).fill(value[i]);}
 async function login(p,code){await p.locator("[data-pin-login-form] [name=phone]").fill(phone);await fillPin(p,"pin",code);await p.getByRole("button",{name:"Entrar",exact:true}).click();}
 async function signedIn(p){await p.locator(".client-bottom-nav").waitFor({timeout:45000});}
 async function signOut(p){await p.locator(".client-bottom-nav").getByRole("button",{name:"Perfil"}).click();await p.locator('[data-action="sign-out"]').click();await p.locator("[data-pin-login-form]").waitFor({timeout:45000});}
