@@ -33,3 +33,39 @@
 #cliente-app .customer-pin-slots[data-legacy="true"]{grid-template-columns:repeat(4,minmax(0,1fr));max-width:252px}
 #cliente-app .customer-pin-slot[hidden]{display:none!important}
 #cliente-app .customer-legacy-pin{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:400;color:var(--color-muted)}
+
+/* Hierarquia compacta e compartilhada de todas as entradas, sem alterar tokens da marca. */
+#cliente-app:has(.customer-entry){align-content:start;justify-items:center;min-height:100dvh;padding:clamp(12px,3vw,24px);background:var(--color-bg)}
+#cliente-app .customer-entry{width:min(100%,440px);max-width:440px;gap:12px;padding:24px;text-align:left;border-radius:18px}
+#cliente-app .customer-entry .customer-entry-brand{flex-direction:row;justify-content:center;gap:10px;margin:0;text-align:left}
+#cliente-app .customer-entry-brand img{width:44px;height:44px}
+#cliente-app .entry-heading{text-align:center;display:grid;gap:4px;margin:4px 0 2px}
+#cliente-app .customer-entry .client-title{font-size:clamp(26px,7vw,32px);line-height:1.18;letter-spacing:-.7px}
+#cliente-app .customer-entry .client-description{font-size:13px;line-height:1.5;margin:0}
+#cliente-app .customer-entry-fields{gap:12px}
+#cliente-app .entry-group,#cliente-app .entry-field,#cliente-app .entry-pin{display:grid;gap:7px;min-width:0}
+#cliente-app .entry-group{gap:10px}
+#cliente-app .entry-kicker{font-size:11px;letter-spacing:1.1px;text-transform:uppercase;color:var(--color-gold);font-weight:600}
+#cliente-app .entry-pin .customer-pin-label,#cliente-app .entry-group .customer-pin-label{text-align:left;margin:0;color:var(--color-text);font-weight:600}
+#cliente-app .customer-entry .customer-pin-slots{width:100%;max-width:340px;gap:6px}
+#cliente-app .customer-entry input.customer-pin-slot{min-height:46px;height:48px;font-size:20px}
+#cliente-app .customer-entry .client-button{min-height:46px;padding:10px 14px}
+#cliente-app .customer-entry .client-alert:not([hidden]){margin:0;padding:9px 12px;border-radius:10px;text-align:left;font-size:12px}
+#cliente-app .customer-entry .client-note{font-size:12px;line-height:1.5;text-align:left}
+#cliente-app .entry-inline-actions{display:flex;justify-content:flex-end}
+#cliente-app .entry-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:5px 0;background:transparent;border:0;color:var(--color-gold);font-weight:600;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+#cliente-app .entry-legacy{border-top:1px solid var(--color-border);color:var(--color-muted);font-size:12px}
+#cliente-app .entry-legacy summary{min-height:44px;display:flex;align-items:center;cursor:pointer;gap:8px}
+#cliente-app .entry-legacy summary::after{content:"";width:7px;height:7px;border-bottom:1.5px solid currentColor;border-right:1.5px solid currentColor;transform:rotate(45deg);margin-left:auto}
+#cliente-app .entry-legacy[open] summary::after{transform:rotate(225deg)}
+#cliente-app .entry-legacy .customer-legacy-pin{justify-content:flex-start;align-items:center;min-height:44px;gap:10px;font-weight:400;text-align:left}
+#cliente-app .entry-legacy input[type=checkbox]{width:18px;height:18px;min-height:18px;flex:none;accent-color:var(--color-gold)}
+#cliente-app .customer-entry .client-actions{gap:8px}
+#cliente-app .entry-otp{display:grid;gap:8px;padding:12px;border:1px solid var(--color-border);background:var(--color-surface);border-radius:var(--client-radius)}
+#cliente-app .entry-otp .entry-otp-help{font-size:12px;line-height:1.5;color:var(--color-muted);margin:0}
+#cliente-app .entry-otp .entry-otp-code{letter-spacing:.35em;text-align:center;font-variant-numeric:tabular-nums;font-weight:600}
+#cliente-app .entry-otp .entry-otp-time{font-size:12px;color:var(--color-muted);font-variant-numeric:tabular-nums;margin:0}
+#cliente-app .customer-entry [hidden]{display:none!important}
+#cliente-app .customer-entry .profile-form{margin:0;padding:0;border:0}
+#cliente-app .customer-entry .registration-exit{margin:0}
+@media(max-width:480px){#cliente-app:has(.customer-entry){padding:14px 16px;background:var(--color-surface)}#cliente-app .customer-entry{padding:10px 0 18px;border:0;box-shadow:none;gap:10px}}

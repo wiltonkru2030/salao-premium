@@ -27,6 +27,20 @@ try{
     return {overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+1,controls:controls.filter(e=>{const css=getComputedStyle(e);return (!e.readOnly&&css.backgroundColor!==surface)||css.color!==ink||e.getBoundingClientRect().height<44;}).map(e=>e.name||e.id),small:buttons.filter(e=>e.getBoundingClientRect().height<43.5).map(e=>e.textContent||e.getAttribute("aria-label"))};
   });
   assert.equal(metrics.overflow,false,label+" overflow");assert.deepEqual(metrics.controls,[],label+" superfícies");assert.deepEqual(metrics.small,[],label+" alvo de toque");assert.deepEqual(errors,[],label+" JS");
+  if(route==="enrollment"){
+   assert.equal(await page.locator("[data-otp-protected]").isVisible(),false,label+" PIN oculto antes do envio");
+   await page.locator("#enroll-phone").fill("67999991234");
+   await page.evaluate(()=>window.customerOtpFixture.send());
+   assert.equal(await page.locator("[data-otp-protected]").isVisible(),true,label+" PIN após solicitação");
+   assert.equal(await page.locator("[data-otp-send]").isDisabled(),true,label+" bloqueio");
+   assert.match(await page.locator("[data-otp-send]").textContent(),/01:00/);
+   await page.evaluate(()=>window.customerOtpFixture.advance(59000));
+   assert.match(await page.locator("[data-otp-send]").textContent(),/00:01/);
+   await page.evaluate(()=>window.customerOtpFixture.advance(1000));
+   assert.equal(await page.locator("[data-otp-send]").isEnabled(),true,label+" reenvio liberado");
+   await page.evaluate(()=>window.customerOtpFixture.advance(540000));
+   assert.equal(await page.locator("[data-otp-protected]").isVisible(),false,label+" expiração");
+  }
   if(route==="home"){
    // Simula os insets do Android injetados pelo SystemBars em WebViews antigas.
    await page.evaluate(()=>{document.documentElement.style.setProperty("--safe-area-inset-top","32px");document.documentElement.style.setProperty("--safe-area-inset-bottom","24px");});

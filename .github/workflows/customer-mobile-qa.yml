@@ -8,6 +8,7 @@ on:
       - 'cliente/**'
       - 'mobile/**'
       - 'tests/integration/customer-pin-browser-qa.mjs'
+      - 'tests/visual/customer-pages*'
       - '.github/workflows/customer-mobile-qa.yml'
 permissions:
   contents: read
@@ -29,7 +30,7 @@ jobs:
           node-version: 22
       - run: npm run test:customer-auth
       - run: npm run build
-      - name: Testes visuais e autenticação real
+      - name: Testes visuais e autenticação (sem disparo de OTP a números fictícios)
         env:
           VITE_CUSTOMER_PIN_QA: 'true'
         run: |
@@ -87,11 +88,11 @@ jobs:
         run: |
           bash gradlew assembleDebug
           python ../verify-android-apk.py app/build/outputs/apk/debug/app-debug.apk
-          cp app/build/outputs/apk/debug/app-debug.apk ../SalaoPremium-1.0.6-basico-QA.apk
+          cp app/build/outputs/apk/debug/app-debug.apk ../SalaoPremium-1.0.7-basico-QA.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: SalaoPremium-1.0.6-basico-QA-${{ github.run_id }}
-          path: mobile/SalaoPremium-1.0.6-basico-QA.apk
+          name: SalaoPremium-1.0.7-basico-QA-${{ github.run_id }}
+          path: mobile/SalaoPremium-1.0.7-basico-QA.apk
           if-no-files-found: error
           retention-days: 7
   ios:

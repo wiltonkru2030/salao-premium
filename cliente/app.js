@@ -29,6 +29,7 @@ import {createQaPinAccess} from "./services/customer-pin-access-qa.js";
 import {renderCustomerPinRecoveryView,readCustomerPinRecovery} from "./ui/customerPinRecoveryView.js";
 import {readPinInputs} from "./ui/customerPinInputs.js";
 import {renderCustomerEnrollmentView,readCustomerEnrollment} from "./ui/customerEnrollmentView.js";
+import {createOtpController} from "./ui/customerOtpController.js";
 import {bindPinInputs} from "./ui/customerPinInputs.js";
 import {bindClientEvents} from "./ui/clientEvents.js";
 import { renderBottomNavigation } from "./ui/bottomNavigation.js";
@@ -478,10 +479,8 @@ async function runAction(action, button = null) {
     else if(action==="customer-wa-send-recover"||action==="customer-wa-send-enroll"){
      const purpose=action.endsWith("recover")?"recover":"enroll",form=root.querySelector(purpose==="recover"?"[data-pin-recovery-form]":"[data-enrollment-form]");
      if(!form)return;
-     form.elements.challenge.value="";
-     const result=await pinAccess.otpStart(form.elements.phone.value,purpose);
-     form.elements.challenge.value=result.challenge;
-     setNotice("Se o número estiver apto, o código chegará pelo WhatsApp. Ele vale por 10 minutos.","success");
+     await otpController.send(form,purpose,phone=>pinAccess.otpStart(phone,purpose));
+     setNotice("Solicitação recebida. Se o número estiver apto, confira seu WhatsApp.","success");
     }
     else if(action==="customer-pin-login"){const form=root.querySelector("[data-pin-login-form]");if(!form||!pinAccess.configured)return;await pinAccess.login({phone:form.elements.phone.value,pin:readPinInputs(form,"pin"),showRecovery:form.elements.showRecovery?.checked===true});}
     else if(action==="customer-pin-enroll"){const form=root.querySelector("[data-enrollment-form]");if(!form||!pinAccess.configured)return;await pinAccess.enroll(readCustomerEnrollment(form));}
@@ -919,10 +918,11 @@ async function runAction(action, button = null) {
       setNotice(message, "error");
     }
   } finally {
-    if(isCurrent(epoch)){busy=false;if(button?.isConnected)button.disabled=false;}
+    if(isCurrent(epoch)){busy=false;if(button?.isConnected)button.disabled=false;otpController.refresh();}
   }
 }
 
+const otpController=createOtpController(root);
 bindClientEvents(root,runAction);
 bindPinInputs(root);
 root.addEventListener("input",event=>{if(activePage==="home"&&currentUserId&&event.target.matches("[data-salon-search] input[name=query]"))homeSearch.input(event.target.value);});

@@ -8,7 +8,12 @@ const run=String(process.env.GITHUB_RUN_ID||Date.now())+String(process.env.GITHU
 const phone="999"+String(Number(run.slice(-8))).padStart(8,"0");
 const name="QA PIN Browser "+run;
 const pin="028493",newPin="684219";
-const browser=await chromium.launch({headless:true});
+// O teste legado não pode enviar OTP real a números fictícios. Com WhatsApp ativo,
+ // o contrato visual de OTP roda com transporte simulado; entrega real é teste manual.
+ const status=await fetch("https://eaiutjqvyesboldcznyr.supabase.co/functions/v1/customer-pin-access",{method:"POST",headers:{"Content-Type":"application/json",apikey:"sb_publishable_wewwCre-CzGgHXLsQtK8fg_qsUpXJmr",Origin:base},body:JSON.stringify({kind:"otp_status"})});
+ if(!status.ok)throw new Error("Falha ao consultar status de OTP");
+ if((await status.json()).enabled){console.log("OTP ativo: teste real legado não executado; sem envio a número fictício.");process.exit(0);}
+ const browser=await chromium.launch({headless:true});
 const ctx=await browser.newContext({viewport:{width:390,height:844},locale:"pt-BR"});
 let errors=[],http=[];
 const page=await ctx.newPage();

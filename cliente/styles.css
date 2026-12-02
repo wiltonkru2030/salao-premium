@@ -37,3 +37,6 @@
 
 @import url("./styles/customer-fixed-shell.css");
 
+
+/* Refinamento global: ritmo, densidade e hierarquia das páginas autenticadas. */
+@import url("./styles/customer-refinement.css");
