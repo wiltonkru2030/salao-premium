@@ -44,3 +44,12 @@
 .customer-confirm-dialog :focus-visible,.customer-recovery-dialog :focus-visible{outline:2px solid var(--color-gold);outline-offset:3px}
 @media(max-width:350px){#cliente-app .customer-entry{gap:12px}#cliente-app .customer-entry .entry-group{gap:10px}#cliente-app .entry-otp{padding:10px}#cliente-app .customer-entry input.customer-pin-slot{height:48px}#cliente-app .client-header-actions{gap:4px}.customer-dialog-actions{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){#cliente-app .client-button[aria-busy=true]::before{animation:none}}
+
+
+/* Respeita recortes do aparelho, teclado e áreas de toque; mantém os tokens nos dois temas. */
+#cliente-app:has(.customer-entry){padding-block-start:max(clamp(12px,3vw,24px),env(safe-area-inset-top,0px));padding-block-end:max(clamp(12px,3vw,24px),env(safe-area-inset-bottom,0px));padding-inline-start:max(16px,env(safe-area-inset-left,0px));padding-inline-end:max(16px,env(safe-area-inset-right,0px))}
+#cliente-app .client-alert:not([hidden]):focus{scroll-margin-block:16px}
+#cliente-app .client-bottom-nav .nav-item small{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:center}
+.customer-confirm-dialog,.customer-recovery-dialog{max-height:calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overscroll-behavior:contain}
+.customer-dialog-actions>*{min-width:0;overflow-wrap:anywhere}
+@media(max-width:350px){#cliente-app .customer-entry .customer-pin-slots{gap:4px}#cliente-app .customer-entry input.customer-pin-slot{min-width:0;padding-inline:0}#cliente-app .client-bottom-nav .nav-item small{font-size:10px}}
