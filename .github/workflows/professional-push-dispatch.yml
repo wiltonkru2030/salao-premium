@@ -48,7 +48,13 @@ jobs:
           if(!tokenResponse.ok)throw Error("Falha OIDC: HTTP "+tokenResponse.status);
           const {value:token}=await tokenResponse.json();
           const response=await fetch(endpoint,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({mode:process.env.DISPATCH_MODE}),signal:AbortSignal.timeout(100000)});
-          if(!response.ok)throw Error("Dispatcher: HTTP "+response.status);
+          // Diagnóstico seguro: nunca imprimir corpo, credenciais, tokens ou conteúdo de avisos.
+          if(!response.ok){
+           const body=await response.json().catch(()=>null);
+           const known=["FCM_CONFIG_UNAVAILABLE","FCM_OAUTH_UNAVAILABLE","PUSH_QUEUE_UNAVAILABLE","PUSH_PROCESSING_UNAVAILABLE"];
+           const code=known.includes(body?.code)?body.code:"UNKNOWN";
+           throw Error("Dispatcher: HTTP "+response.status+" ["+code+"]");
+          }
           const result=await response.json();
           if(process.env.DISPATCH_MODE==="check"){
            if(result.authenticated!==true)throw Error("Autorização não confirmada");
@@ -84,7 +90,13 @@ jobs:
           if(!tokenResponse.ok)throw Error("Falha OIDC: HTTP "+tokenResponse.status);
           const {value:token}=await tokenResponse.json();
           const response=await fetch(endpoint,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({mode:process.env.DISPATCH_MODE}),signal:AbortSignal.timeout(100000)});
-          if(!response.ok)throw Error("Dispatcher: HTTP "+response.status);
+          // Diagnóstico seguro: nunca imprimir corpo, credenciais, tokens ou conteúdo de avisos.
+          if(!response.ok){
+           const body=await response.json().catch(()=>null);
+           const known=["FCM_CONFIG_UNAVAILABLE","FCM_OAUTH_UNAVAILABLE","PUSH_QUEUE_UNAVAILABLE","PUSH_PROCESSING_UNAVAILABLE"];
+           const code=known.includes(body?.code)?body.code:"UNKNOWN";
+           throw Error("Dispatcher: HTTP "+response.status+" ["+code+"]");
+          }
           const result=await response.json();
           if(process.env.DISPATCH_MODE==="check"){
            console.log("Produção: autenticado:",result.authenticated===true,"credencial:",result.transportConfigured===true,"OAuth:",result.oauthValidated===true,"FCM:",result.fcmValidated===true);
