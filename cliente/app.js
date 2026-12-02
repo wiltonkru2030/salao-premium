@@ -467,16 +467,25 @@ async function runAction(action, button = null) {
   if(groupBooking.uncertain&&!["appointment-history-tab","apply-appointment-filters","clear-appointment-filters","show-all-appointments","check-group-request","abandon-group-request","confirm-group-booking","toggle-platform-theme","home-appointments","resume-group-booking","reload-appointments","sign-out","lock-customer-access"].includes(action)){setNotice("Confirme novamente a seleção pendente antes de sair da vitrine.","error");return;}
   if(action==="retry-customer-session"){await clientSession.retry();return;}
   if(!sessionVerified&&currentUserId&&action!=="sign-out")return;
-  if(!currentUserId&&!["google","passkey","create-customer-account","back-to-customer-login","recover-customer-pin","customer-pin-login","customer-pin-enroll","customer-pin-recover"].includes(action))return;
+  if(!currentUserId&&!["google","passkey","create-customer-account","back-to-customer-login","recover-customer-pin","recover-customer-pin-key","customer-wa-send-recover","customer-wa-send-enroll","customer-pin-login","customer-pin-enroll","customer-pin-recover"].includes(action))return;
   const epoch=sessionEpoch,userId=currentUserId;
   busy = true;
   if (button) button.disabled = true;
   try {
-    if(action==="create-customer-account"){root.innerHTML=renderCustomerEnrollmentView({available:pinAccess.configured});}
-    else if(action==="recover-customer-pin"){root.innerHTML=renderCustomerPinRecoveryView({available:pinAccess.configured});}
+    if(action==="create-customer-account"){root.innerHTML=renderCustomerEnrollmentView({available:pinAccess.configured,otp:await pinAccess.otpStatus()});}
+    else if(action==="recover-customer-pin"){root.innerHTML=renderCustomerPinRecoveryView({available:pinAccess.configured,otp:await pinAccess.otpStatus()});}
+    else if(action==="recover-customer-pin-key"){root.innerHTML=renderCustomerPinRecoveryView({available:pinAccess.configured});}
+    else if(action==="customer-wa-send-recover"||action==="customer-wa-send-enroll"){
+     const purpose=action.endsWith("recover")?"recover":"enroll",form=root.querySelector(purpose==="recover"?"[data-pin-recovery-form]":"[data-enrollment-form]");
+     if(!form)return;
+     form.elements.challenge.value="";
+     const result=await pinAccess.otpStart(form.elements.phone.value,purpose);
+     form.elements.challenge.value=result.challenge;
+     setNotice("Se o número estiver apto, o código chegará pelo WhatsApp. Ele vale por 10 minutos.","success");
+    }
     else if(action==="customer-pin-login"){const form=root.querySelector("[data-pin-login-form]");if(!form||!pinAccess.configured)return;await pinAccess.login({phone:form.elements.phone.value,pin:readPinInputs(form,"pin"),showRecovery:form.elements.showRecovery?.checked===true});}
     else if(action==="customer-pin-enroll"){const form=root.querySelector("[data-enrollment-form]");if(!form||!pinAccess.configured)return;await pinAccess.enroll(readCustomerEnrollment(form));}
-    else if(action==="customer-pin-recover"){const form=root.querySelector("[data-pin-recovery-form]");if(!form||!pinAccess.configured)return;await pinAccess.recover(readCustomerPinRecovery(form));}
+    else if(action==="customer-pin-recover"){const form=root.querySelector("[data-pin-recovery-form]");if(!form||!pinAccess.configured)return;const input=readCustomerPinRecovery(form);if(form.elements.code)await pinAccess.otpRecover(input);else await pinAccess.recover(input);}
     else if(action==="back-to-customer-login"){renderLogin();}
     else if (action === "google") await signInWithGoogle();
     else if(action==="retry-customer-registration"){await loadProfile();requireCurrent(epoch);root.innerHTML="";renderApp();}
@@ -903,7 +912,7 @@ async function runAction(action, button = null) {
   } catch (error) {
     if(!isCurrent(epoch))return;
     const message = error?.message || "Não foi possível concluir esta ação. Tente novamente.";
-    if (!currentSession){if(["customer-pin-login","customer-pin-enroll","customer-pin-recover"].includes(action))setNotice(message,"error");else renderLogin(message);}
+    if (!currentSession){if(["customer-pin-login","customer-pin-enroll","customer-pin-recover","customer-wa-send-recover","customer-wa-send-enroll"].includes(action))setNotice(message,"error");else renderLogin(message);}
     else {
       // Mantém nome, WhatsApp e nascimento digitados após falha de validação.
       if(action!=="save-profile")renderApp();

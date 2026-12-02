@@ -21,6 +21,22 @@ const pinFormat=/^(?:[0-9]{4}|[0-9]{6})$/;
 function strongPin(pin:string){return /^[0-9]{6}$/.test(pin)&&!/^([0-9])\1{5}$/.test(pin)&&!["123456","654321","012345","987654","111222","123123","121212","112233","010101","000123"].includes(pin);}
 const aliasFormat=/^sp-[a-f0-9]{40}@customer\.invalid$/;
 const denied=()=>new Error("ACCESS_DENIED");
+const wa={
+ enabled:Deno.env.get("CUSTOMER_WHATSAPP_OTP_ENABLED")==="true",
+ token:Deno.env.get("CUSTOMER_WHATSAPP_ACCESS_TOKEN")||"",
+ phoneId:Deno.env.get("CUSTOMER_WHATSAPP_PHONE_NUMBER_ID")||"",
+ template:Deno.env.get("CUSTOMER_WHATSAPP_OTP_TEMPLATE")||"salao_premium_codigo",
+ version:Deno.env.get("CUSTOMER_WHATSAPP_GRAPH_VERSION")||"v26.0",
+ language:"pt_BR"
+};
+const waReady=()=>wa.enabled&&!!wa.token&&/^[0-9]{5,25}$/.test(wa.phoneId)&&/^[a-z0-9_]+$/.test(wa.template)&&/^v[0-9]+\.0$/.test(wa.version);
+function randomOtp(){const n=new Uint32Array(1);do{crypto.getRandomValues(n);}while(n[0]>=4294000000);return String(n[0]%1000000).padStart(6,"0");}
+async function sendOtp(phone:string,code:string){
+ const res=await fetch("https://graph.facebook.com/"+wa.version+"/"+wa.phoneId+"/messages",{method:"POST",headers:{Authorization:"Bearer "+wa.token,"Content-Type":"application/json"},signal:AbortSignal.timeout(10000),body:JSON.stringify({messaging_product:"whatsapp",recipient_type:"individual",to:phone.slice(1),type:"template",template:{name:wa.template,language:{code:wa.language},components:[{type:"body",parameters:[{type:"text",text:code}]},{type:"button",sub_type:"url",index:"0",parameters:[{type:"text",text:code}]}]}})});
+ // Nunca imprimir código, número, token ou conteúdo de resposta da Meta.
+ if(!res.ok){console.warn("CUSTOMER_WHATSAPP_OTP_SEND_FAILED",res.status);return false;}
+ return true;
+}
 function acceptableOrigin(origin:string){
  if(["http://127.0.0.1:4173","http://localhost:4173","capacitor://localhost","https://localhost"].includes(origin))return true;
  return /^https:\/\/salao-premium--professional-qa-[a-z0-9-]+\.web\.app$/.test(origin);
@@ -44,9 +60,11 @@ Deno.serve(async req=>{
   if(Number(req.headers.get("content-length")||0)>4096)return reply(413,{error:"Solicitação inválida."});
   const raw=await req.text();if(raw.length>4096)throw denied();
   const input=JSON.parse(raw);
-  if(!input||!["enroll","login","recover"].includes(input.kind)||typeof input.phone!=="string"||!phoneFormat.test(input.phone)||typeof input.pin!=="string"||!pinFormat.test(input.pin)||typeof input.device!=="string"||!deviceFormat.test(input.device))throw denied();
+  if(input?.kind==="otp_status")return reply(200,{enabled:waReady()});
+  if(!input||!["enroll","login","recover","otp_start","otp_recover"].includes(input.kind)||typeof input.phone!=="string"||!phoneFormat.test(input.phone)||typeof input.device!=="string"||!deviceFormat.test(input.device))throw denied();
+  if(input.kind!=="otp_start"&&(typeof input.pin!=="string"||!pinFormat.test(input.pin)))throw denied();
   const {kind,phone,pin,device}=input;
-  if(kind!=="login"&&!strongPin(pin))return reply(422,{error:"Crie um PIN de seis dígitos que não seja óbvio."});
+  if(kind!=="login"&&kind!=="otp_start"&&!strongPin(pin))return reply(422,{error:"Crie um PIN de seis dígitos que não seja óbvio."});
   const opts={auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}};
   const admin=createClient(url,adminKey,opts),client=createClient(url,publicKey,opts);
   async function rpc(name:string,args:Record<string,unknown>={}){
@@ -59,6 +77,20 @@ Deno.serve(async req=>{
   async function hash(...values:string[]){return hex(await digest(...values));}
   const deviceDigest=await hash("device",device);
   const accountDigest=await hash("phone",phone);
+  if(kind==="otp_start"){
+   if(!waReady())return reply(503,{error:"Envio WhatsApp ainda não configurado."});
+   const purpose=input.purpose;
+   if(!["enroll","recover"].includes(purpose))throw denied();
+   const id=crypto.randomUUID(),code=randomOtp();
+   const reserved=await rpc("customer_wa_otp_reserve",{p_id:id,p_phone:phone,p_purpose:purpose,p_device:deviceDigest,p_code:await hash("whatsapp-otp",id,phone,purpose,deviceDigest,code)});
+   if(!reserved?.allowed)return reply(429,{error:"Aguarde antes de solicitar outro código."});
+   if(reserved.send){try{await sendOtp(phone,code);}catch{console.warn("CUSTOMER_WHATSAPP_OTP_TRANSPORT_FAILED");}}
+   return reply(200,{challenge:id,expiresIn:600});
+  }
+  async function verifyOtp(purpose:string){
+   if(!waReady()||typeof input.challenge!=="string"||!/^[0-9a-f-]{36}$/.test(input.challenge)||typeof input.code!=="string"||!/^[0-9]{6}$/.test(input.code))throw denied();
+   if(await rpc("customer_wa_otp_verify",{p_id:input.challenge,p_phone:phone,p_purpose:purpose,p_device:deviceDigest,p_code:await hash("whatsapp-otp",input.challenge,phone,purpose,deviceDigest,input.code)})!==true)throw denied();
+  }
   // Orçamento global conservador no QA; produção requer origem confiável do gateway.
   if(await rpc("customer_pin_service_attempt",{p_account:accountDigest,p_device:deviceDigest,p_origin:await hash("qa-global")})!==true)return reply(429,{error:"Não foi possível acessar. Tente novamente mais tarde."});
   async function pinVerifier(salt:string){
@@ -108,6 +140,12 @@ Deno.serve(async req=>{
   const verifier=await pinVerifier(salt);
   const recoveryCode=b64(await digest("recovery-code",device));
   const recoveryDigest=await hash("recovery-key",recoveryCode);
+  if(kind==="otp_recover"){
+   await verifyOtp("recover");
+   const userId=await rpc("customer_wa_otp_apply_recovery",{p_id:input.challenge,p_phone:phone,p_device:deviceDigest,p_verifier:verifier,p_salt:salt,p_new:recoveryDigest});
+   if(typeof userId!=="string")throw denied();
+   return reply(200,{...await issue(userId,true),device});
+  }
   if(kind==="recover"){
    if(typeof input.proof!=="string"||!deviceFormat.test(input.proof))throw denied();
    const old=await hash("recovery-key",input.proof);
@@ -129,6 +167,7 @@ Deno.serve(async req=>{
   const duplicate=await admin.from("customer_profiles").select("auth_user_id").eq("phone_e164",phone).limit(1);
   if(duplicate.error)throw denied();
   if(duplicate.data?.length)return reply(409,{error:"Não foi possível cadastrar. Se já possui conta, utilize a recuperação de acesso."});
+  if(wa.enabled)await verifyOtp("enroll");
   // Alias técnico por aparelho, sem correspondência com o telefone informado.
   const email="sp-"+(await hash("alias",device)).slice(0,40)+"@customer.invalid";
   const password=await hash("auth-password",email);
@@ -146,7 +185,8 @@ Deno.serve(async req=>{
    throw denied();
   }
   if(await rpc("customer_pin_service_enroll",{p_user:userId,p_device:deviceDigest,p_verifier:verifier,p_salt:salt,p_recovery:recoveryDigest})!==true)throw denied();
-  return reply(200,{...await issue(userId),device,recoveryCode});
+  if(wa.enabled){if(await rpc("customer_wa_otp_bind",{p_id:input.challenge,p_user:userId,p_device:deviceDigest})!==true)throw denied();}
+  return reply(200,{...await issue(userId),device,...(wa.enabled?{}:{recoveryCode})});
  }catch{
   // Não retornar erros internos, códigos, credenciais ou existência de conta.
   return reply(400,{error:"Não foi possível concluir o acesso. Confira seus dados."});

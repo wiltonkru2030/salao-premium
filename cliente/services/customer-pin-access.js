@@ -2,7 +2,7 @@
  * O transporte e o cofre de dispositivo são injetados; sem ambos o fluxo falha fechado.
  * Nenhum PIN ou token é salvo pelo módulo.
  */
-import {validateCustomerAccess,validateCustomerEnrollment} from "../utils/customer-pin-fields.js";
+import {validateCustomerAccess,validateCustomerEnrollment,validateAccessPhone} from "../utils/customer-pin-fields.js";
 class AccessNotice extends Error {}
 const generic=()=>new Error("Não foi possível acessar a conta. Confira os dados ou recupere seu acesso.");
 export function createCustomerPinAccess({transport,deviceVault,auth,onRecoveryCode=()=>{}}={}){
@@ -24,7 +24,7 @@ export function createCustomerPinAccess({transport,deviceVault,auth,onRecoveryCo
   if(!configured)throw new Error("Acesso por PIN indisponível neste aparelho.");
   let result;
   try{
-   const device=kind!=="login"&&deviceVault.prepare?await deviceVault.prepare(kind):await deviceVault.read();
+   const device=kind!=="login"&&deviceVault.prepare?await deviceVault.prepare(kind==="otp_recover"?"recover":kind):await deviceVault.read();
    if(kind==="login"&&!device)throw new AccessNotice("Este aparelho ainda não está autorizado. Recupere seu acesso com a chave de recuperação ou entre no aparelho anterior.");
    result=await transport.request(kind,{...input,device});
    if(kind!=="login"){
@@ -41,12 +41,29 @@ export function createCustomerPinAccess({transport,deviceVault,auth,onRecoveryCo
    if(error instanceof AccessNotice)throw error;
    if(error?.code==="PIN_ENROLL_CONFLICT")throw new Error("Não foi possível cadastrar. Se já possui conta, use Esqueci meu PIN.");
    if(error?.code==="PIN_RATE_LIMIT")throw new Error("Muitas tentativas. Aguarde alguns minutos antes de tentar novamente.");
+   if(error?.code==="OTP_UNAVAILABLE")throw new Error("O envio pelo WhatsApp ainda não está configurado.");
    if(error?.code==="PIN_NETWORK")throw new Error("Não foi possível conectar. Confira sua internet e tente novamente.");
    throw generic();
   }
  }
- return {configured,login:async input=>request("login",{...validateCustomerAccess(input),showRecovery:input.showRecovery===true}),
-  enroll:async input=>request("enroll",validateCustomerEnrollment(input)),
+ async function otpStart(phone,purpose){
+  if(!configured)throw new Error("Acesso indisponível.");
+  const normalized=validateAccessPhone(phone),device=await deviceVault.prepare(purpose==="recover"?"recover":"enroll");
+  try{
+   const result=await transport.request("otp_start",{phone:normalized,purpose,device});
+   if(typeof result?.challenge!=="string")throw generic();
+   return result;
+  }catch(error){
+   if(error?.code==="PIN_RATE_LIMIT")throw new Error("Aguarde antes de solicitar outro código.");
+   if(error?.code==="OTP_UNAVAILABLE")throw new Error("O envio pelo WhatsApp ainda não está configurado.");
+   throw new Error("Não foi possível solicitar o código. Tente novamente.");
+  }
+ }
+ function otpProof(input){if(!/^[0-9a-f-]{36}$/.test(input.challenge||"")||!/^[0-9]{6}$/.test(input.code||""))throw new Error("Solicite e informe o código de seis dígitos.");return {challenge:input.challenge,code:input.code};}
+ return {configured,otpStart,otpStatus:async()=>{try{return !!(await transport.request("otp_status",{})).enabled;}catch{return false;}},
+  otpRecover:async input=>request("otp_recover",{...validateCustomerAccess(input,{newPin:true}),...otpProof(input)}),
+  login:async input=>request("login",{...validateCustomerAccess(input),showRecovery:input.showRecovery===true}),
+  enroll:async input=>request("enroll",{...validateCustomerEnrollment(input),...(input.challenge?otpProof(input):{})}),
   recover:async input=>{
    const access=validateCustomerAccess(input,{newPin:true});
    if(typeof input.proof!=="string"||input.proof.length<32)throw generic();
