@@ -29,6 +29,8 @@ jobs:
         with:
           node-version: 22
       - run: npm run test:customer-auth
+      - name: Diagnóstico público Google OAuth QA (sem segredos)
+        run: node tests/integration/customer-google-settings-qa.mjs
       - run: npm run build
       - name: Testes visuais e autenticação (sem disparo de OTP a números fictícios)
         env:

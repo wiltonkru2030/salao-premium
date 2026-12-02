@@ -21,3 +21,8 @@ const user={id:"fixture",identities:[{provider:"google"}]},auth={signInWithOAuth
 const native=createGoogleNativeFlow({auth,storage:{getItem:async()=>pending,setItem:async(k,v)=>{pending=v},removeItem:async()=>{pending=null}},open:async()=>{opened++},origin:"https://qa.example.invalid",now:()=>1000});
 assert.equal(await native.receive(GOOGLE_CALLBACK+"?code=fixture"),false);await native.start();assert.equal(opened,1);assert.equal(await native.receive(GOOGLE_CALLBACK+"?code=fixture"),true);assert.equal(await native.receive(GOOGLE_CALLBACK+"?code=fixture"),false);assert.equal(exchanges,1);
 console.log("Retorno OAuth nativo: destino, código único, solicitação pendente e identidade verificada aprovados.");
+
+// Um callback de erro/expirado não troca a sessão.
+let clock=0,expired=null,used=0;
+const expiredFlow=createGoogleNativeFlow({auth:{...auth,exchangeCodeForSession:async()=>{used++;return {data:{session:{user}}}}},storage:{getItem:async()=>expired,setItem:async(k,v)=>{expired=v},removeItem:async()=>{expired=null}},open:async()=>{},origin:"https://qa.example.invalid",now:()=>clock});
+await expiredFlow.start();clock=600001;assert.equal(await expiredFlow.receive(GOOGLE_CALLBACK+"?code=fixture"),false);assert.equal(used,0);

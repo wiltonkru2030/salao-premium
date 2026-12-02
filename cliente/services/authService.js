@@ -27,7 +27,7 @@ export async function bindGoogleNativeReturn(onError=()=>{}){
  const url=await nativeRuntime.oauth.launchUrl();if(url)await receive(url);
 }
 export async function signInWithGoogle() {
-  if(nativeRuntime){if(!googleNative)throw new Error("O acesso Google ainda não está disponível neste aparelho.");return googleNative.start("login");}
+  if(globalThis.Capacitor?.isNativePlatform?.()){if(!googleNative)throw new Error("O acesso Google ainda não está disponível neste aparelho.");return googleNative.start("login");}
   const redirectTo = safeClientRedirect(window.location.origin);
   return unwrap(await supabase.auth.signInWithOAuth({
     provider: "google",
