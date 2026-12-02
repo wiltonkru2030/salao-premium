@@ -11,3 +11,14 @@
 .client-preference-row[aria-checked=true] .client-switch{background:var(--sp-action);border-color:var(--sp-action)}
 .client-preference-row[aria-checked=true] .client-switch:before{transform:translateX(18px);background:var(--sp-on-action)}
 @media(max-width:380px){.client-app-shell .app-header{padding-inline:10px;gap:6px}.client-header-actions{gap:6px}.compact-brand{gap:6px;min-width:0}.compact-brand strong{font-size:10px;letter-spacing:.6px}.compact-brand small{font-size:8px;letter-spacing:.5px}}
+
+/* Hierarquia da caixa de entrada e ações com área de toque no celular. */
+.notification-list { gap: 12px; }
+.notification-card { gap: 12px; }
+.notification-card.unread { border-inline-start: 3px solid var(--color-gold); }
+.notification-card .notification-copy strong { display: block; font-size: 15px; line-height: 1.35; }
+.notification-card .notification-copy p { margin: 5px 0 8px; font-size: 14px; }
+.notification-card .notification-copy small,
+.notification-card .notification-read-label { font-size: 12px; }
+.notification-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; }
+.notification-actions .text-button { min-height: 44px; text-align: start; }

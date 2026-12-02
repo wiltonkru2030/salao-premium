@@ -2,6 +2,7 @@
 import {Capacitor,registerPlugin} from "@capacitor/core";
 import {App} from "@capacitor/app";
 import {Browser} from "@capacitor/browser";
+import {Geolocation} from "@capacitor/geolocation";
 import {SecureStorage} from "@aparajita/capacitor-secure-storage";
 // A Activity Android reserva o espaço das barras antes de entregar o viewport.
 if(Capacitor.getPlatform()==="android")document.documentElement.dataset.customerNative="android";
@@ -42,3 +43,4 @@ const deviceVault={
 const messaging=native&&Capacitor.isPluginAvailable("FirebaseMessaging")?registerPlugin("FirebaseMessaging"):null;
 const oauth=native&&Capacitor.isPluginAvailable("App")&&Capacitor.isPluginAvailable("Browser")?{open:url=>Browser.open({url}),close:()=>Browser.close(),listen:handler=>App.addListener("appUrlOpen",event=>handler(event.url)),launchUrl:async()=> (await App.getLaunchUrl())?.url}:null;
 export const nativeRuntime=native?{storage,deviceVault,messaging,oauth}:null;
+export const nativeGeolocation=Capacitor.isNativePlatform()&&Capacitor.isPluginAvailable("Geolocation")?Geolocation:null;

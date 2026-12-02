@@ -18,7 +18,8 @@
     "@capacitor/ios": "8.6.0",
     "@aparajita/capacitor-secure-storage": "8.0.1",
     "@capacitor/app": "8.1.1",
-    "@capacitor/browser": "8.0.5"
+    "@capacitor/browser": "8.0.5",
+    "@capacitor/geolocation": "8.2.6"
   },
   "devDependencies": {
     "@capacitor/cli": "8.6.0"

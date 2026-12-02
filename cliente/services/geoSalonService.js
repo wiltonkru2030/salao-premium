@@ -1,16 +1,41 @@
 import { searchPublicSalons } from "./salonDirectoryService.js";
+import { nativeGeolocation } from "./native-runtime.js";
 
 /**
  * Módulo: geoSalonService.js
  * Responsabilidade: obter localização com consentimento e calcular distâncias.
  * A localização é mantida em memória; não é enviada nem persistida automaticamente.
  */
+async function getNativePosition(geolocation, options) {
+  const alias = globalThis.Capacitor.getPlatform() === "android" ? "coarseLocation" : "location";
+  try {
+    let permissions = await geolocation.checkPermissions();
+    if (permissions[alias] !== "granted") {
+      permissions = await geolocation.requestPermissions({permissions:[alias]});
+    }
+    if (permissions[alias] !== "granted") return null;
+    const {coords} = await geolocation.getCurrentPosition({ ...options, enableHighAccuracy: false });
+    return {...validateCoordinates(coords.latitude, coords.longitude), accuracy:coords.accuracy};
+  } catch (error) {
+    if (error?.code === "OS-PLUG-GLOC-0003") {
+      throw new Error("A permissão de localização foi negada. Você pode escolher sua cidade manualmente.");
+    }
+    throw new Error("Não foi possível obter sua localização. Confira se a localização do aparelho está ativa ou escolha sua cidade.");
+  }
+}
+
 /** Obtém coordenadas somente após ação explícita da cliente e mantém o resultado em memória.
  * @param {object} options Limite de espera e idade máxima do cache do navegador.
  * @returns {Promise<{latitude:number,longitude:number,accuracy:number}>} Posição aproximada.
  * @throws {Error} Quando permissão, dispositivo ou tempo de resposta impedirem a leitura.
  */
 export function getCurrentPosition({ timeout = 12000, maximumAge = 60000 } = {}) {
+  if (nativeGeolocation) {
+    return getNativePosition(nativeGeolocation, {timeout, maximumAge}).then(position => {
+      if (!position) throw new Error("A permissão de localização foi negada. Você pode escolher sua cidade manualmente.");
+      return position;
+    });
+  }
   return new Promise((resolve, reject) => {
     if (!globalThis.navigator?.geolocation) {
       reject(new Error("Este aparelho não disponibiliza localização pelo navegador."));

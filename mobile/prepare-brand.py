@@ -46,6 +46,10 @@ def android():
     # Retorno OAuth restrito ao esquema, host e caminho da Área da Cliente.
     ns = "{http://schemas.android.com/apk/res/android}"
     doc = ET.parse(manifest)
+    for permission in ("ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION"):
+        name = "android.permission." + permission
+        if not any(element.get(ns + "name") == name for element in doc.getroot().findall("uses-permission")):
+            ET.SubElement(doc.getroot(), "uses-permission", {ns + "name": name})
     main = next(a for a in doc.getroot().findall("application/activity") if a.get(ns+"name","").endswith("MainActivity"))
     filt = ET.SubElement(main,"intent-filter")
     ET.SubElement(filt,"action",{ns+"name":"android.intent.action.VIEW"})
@@ -95,6 +99,9 @@ def ios():
     plist = root / "ios/App/App/Info.plist"
     with plist.open("rb") as f:
         info = plistlib.load(f)
+    purpose = "Usamos sua localização quando você solicita salões próximos."
+    info.setdefault("NSLocationWhenInUseUsageDescription", purpose)
+    info.setdefault("NSLocationAlwaysAndWhenInUseUsageDescription", purpose)
     types = info.setdefault("CFBundleURLTypes", [])
     if not any("br.com.salaopremium.cliente" in v.get("CFBundleURLSchemes", []) for v in types):
         types.append({"CFBundleURLName":"br.com.salaopremium.cliente.auth","CFBundleURLSchemes":["br.com.salaopremium.cliente"]})
