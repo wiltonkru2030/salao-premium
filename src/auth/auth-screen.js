@@ -33,7 +33,7 @@ export function authScreen(mode = 'login', notice = '', noticeType = 'info') {
       </form>
       ${!signup && !recoveryRequest && !recoveryUpdate ? `<p class="auth-switch"><button type="button" data-auth-mode="recovery-request">Esqueci minha senha</button></p>` : ''}
       <p class="auth-switch"><button type="button" data-auth-mode="${signup || recoveryRequest || recoveryUpdate ? 'login' : 'signup'}">${signup || recoveryRequest || recoveryUpdate ? 'Voltar ao login' : 'Criar cadastro'}</button></p>
-      <p class="auth-legal">Acesso protegido por autenticação e permissões do SALÃO PREMIUM.</p>
+      <p class="auth-legal"><a href="/">Voltar aos portais</a></p>
     </section>
     <aside class="auth-aside"><div><span>GESTÃO PROFISSIONAL</span><h2>Seu salão.<br>Em perfeita sintonia.</h2><p>Agenda, clientes, equipe e resultados em um só lugar.</p></div></aside>
   </main>`;

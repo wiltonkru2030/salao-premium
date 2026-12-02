@@ -10,6 +10,23 @@ import { state } from "../state.js";
 import { resolveTenantMemberships } from "./tenant-context.js";
 import { createSessionRevision } from "./session-revision.js";
 
+const panelPaths = {
+  login: "/painel/login",
+  signup: "/painel/cadastro-salao",
+  "recovery-request": "/painel/redefinir-senha",
+  "recovery-update": "/painel/redefinir-senha"
+};
+function modeFromPath() {
+  const path = window.location.pathname.replace(/\/$/, "");
+  if (path === panelPaths.signup) return "signup";
+  if (path === panelPaths["recovery-request"]) return "recovery-request";
+  return "login";
+}
+function setPanelPath(path) {
+  if (window.location.pathname !== path) {
+    window.history.replaceState(null, "", path + window.location.search + window.location.hash);
+  }
+}
 let authMode = "login";
 let authNotice = "";
 let authNoticeType = "info";
@@ -55,6 +72,7 @@ export async function getCurrentUserContext(organizationId) {
 
 function showAuth(mode = "login", notice = "", type = "info") {
   authMode = mode;
+  setPanelPath(panelPaths[mode]);
   authNotice = notice;
   authNoticeType = type;
   document.querySelector("#app").innerHTML = authScreen(authMode, authNotice, authNoticeType);
@@ -116,7 +134,10 @@ export function startAuth(onAuthenticated) {
       pendingUser = null;
       // O carregamento de filiais também é assíncrono: aguardar a montagem segura.
       await onAuthenticated(context, isCurrent);
-      if (isCurrent()) activeUserId = user.id;
+      if (isCurrent()) {
+        activeUserId = user.id;
+        setPanelPath("/painel/");
+      }
     } catch (error) {
       if (!isCurrent()) return;
       pendingUser = null;
@@ -162,7 +183,7 @@ export function startAuth(onAuthenticated) {
       if (event === "INITIAL_SESSION") {
         sessionRevision.invalidate();
         clearAccountState();
-        showAuth("login");
+        showAuth(modeFromPath());
       }
       return;
     }
@@ -240,7 +261,7 @@ export function startAuth(onAuthenticated) {
     try {
       if (form.dataset.authForm === "recovery-request") {
         const email = String(values.get("email") || "").trim().toLowerCase();
-        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + window.location.pathname });
+        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + "/" });
         if (error) throw error;
         showAuth("login", "Se o endereço estiver cadastrado, você receberá um link para redefinir sua senha.", "success");
       } else if (form.dataset.authForm === "recovery-update") {
@@ -261,7 +282,7 @@ export function startAuth(onAuthenticated) {
         if (password.length < 8) throw new Error("A senha deve ter pelo menos 8 caracteres.");
         const { data, error } = await supabase.auth.signUp({
           email, password,
-          options: { data: { full_name: fullName, organization_name: organizationName }, emailRedirectTo: window.location.origin + window.location.pathname }
+          options: { data: { full_name: fullName, organization_name: organizationName }, emailRedirectTo: window.location.origin + "/" }
         });
         if (error) throw error;
         if (data.session) return;

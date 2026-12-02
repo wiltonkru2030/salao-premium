@@ -1,0 +1,16 @@
+/* Página pública de entrada dos três portais. */
+:root { color-scheme: light; font-family: system-ui, sans-serif; color: #201b15; background: #f8f4ed; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+.portals { max-width: 72rem; margin: auto; padding: clamp(1.25rem, 6vw, 5rem); }
+.portal-brand { display: flex; align-items: center; gap: .9rem; font-size: 1.15rem; font-weight: 700; }
+.portal-brand img { border-radius: .75rem; background: #191713; }
+h1 { margin: 2.5rem 0 1.5rem; font: 500 clamp(2.3rem, 6vw, 4rem)/1.05 Georgia, serif; }
+.portal-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem; }
+.portal-grid section { display: flex; flex-direction: column; align-items: flex-start; gap: .85rem; padding: 1.35rem; border: 1px solid #e0d3bc; border-radius: 1rem; background: #fffdf8; }
+.portal-grid h2, .portal-grid p { margin: 0; }
+.portal-grid h2 { font: 500 1.7rem/1.1 Georgia, serif; }
+.portal-grid p { flex: 1; color: #514739; line-height: 1.55; }
+.portal-grid a { display: inline-flex; align-items: center; min-height: 44px; color: #503714; }
+.portal-grid .portal-primary { padding: .65rem .9rem; border-radius: .55rem; background: #2d241a; color: #fff9ed; font-weight: 650; text-decoration: none; }
+a:focus-visible { outline: 3px solid #8b5a18; outline-offset: 3px; }

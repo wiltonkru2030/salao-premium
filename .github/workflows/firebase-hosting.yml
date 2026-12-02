@@ -91,7 +91,7 @@ jobs:
           if grep -r -q 'eaiutjqvyesboldcznyr.supabase.co' dist/assets; then
             echo 'Publicação bloqueada: referência QA no pacote live.'; exit 1
           fi
-          test -f dist/index.html && test -f dist/cliente/index.html && test -f dist/cliente/sw.js && test -f dist/professional/index.html && test -f dist/professional/sw.js
+          test -f dist/index.html && test -f dist/painel/index.html && test -f dist/cliente/index.html && test -f dist/cliente/sw.js && test -f dist/professional/index.html && test -f dist/professional/sw.js
           git fetch origin main --depth=1
           test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA" || { echo 'main avançou; promova somente a revisão atual.'; exit 1; }
       - uses: FirebaseExtended/action-hosting-deploy@v0

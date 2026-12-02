@@ -36,7 +36,7 @@ export function renderProfessionalLoginView(notice = "") {
       <label>Senha<input name="password" type="password" autocomplete="current-password" placeholder="Sua senha" required></label>
       <button class="auth-submit" type="submit">Entrar no sistema</button>
     </form>`,
-    footer: '<details class="auth-legal"><summary>Esqueci minha senha</summary><p>Solicite uma senha temporária ao administrador do salão. Não enviamos senha por SMS ou e-mail.</p></details>'
+    footer: '<p class="auth-legal"><a href="/profissional/redefinir-senha">Esqueci minha senha</a></p>'
   });
 }
 
@@ -52,5 +52,14 @@ export function renderProfessionalPasswordChangeView(notice = "", {managed=false
       <label>Confirmar senha<input name="confirm" type="password" minlength="10" maxlength="72" autocomplete="new-password" required></label>
       <button class="auth-submit" type="submit">Salvar nova senha</button>
     </form>`,footer:'<button type="button" class="secondary" data-action="logout">Sair</button>'
+  });
+}
+
+/** Encaminha profissionais à redefinição autorizada pelo administrador do salão. */
+export function renderProfessionalRecoveryView() {
+  return renderProfessionalAuth({
+    title: "Recuperar acesso profissional",
+    description: "Peça ao administrador do seu salão uma senha temporária. Depois, entre com seu CPF ou e-mail e escolha uma nova senha quando o app solicitar.",
+    form: '<p class="auth-switch"><a href="/profissional/">Voltar ao login profissional</a></p>'
   });
 }

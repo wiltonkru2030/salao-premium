@@ -144,7 +144,9 @@ function setNotice(message, type = "info") {
 function renderLogin(notice = "") {
   const failure=customerOAuthFailure(window.location.href);
   if(failure){const url=new URL(window.location.href);for(const key of ["error","error_code","error_description"])url.searchParams.delete(key);url.hash="";history.replaceState(null,"",url.pathname+url.search);}
-  root.innerHTML = renderLoginView(notice||failure||lockNotice||"");
+  const path = window.location.pathname.replace(/\/$/, "");
+  const mode = path === "/cliente/cadastro" ? "signup" : path === "/cliente/redefinir-senha" ? "recovery" : "login";
+  root.innerHTML = renderLoginView(notice||failure||lockNotice||"", {mode});
   lockNotice="";
 }
 
@@ -432,7 +434,10 @@ async function runAction(action, button = null) {
   busy = true;
   if (button) button.disabled = true;
   try {
-    if (action === "google"||action==="create-customer-account") await signInWithGoogle();
+    if (action === "create-customer-account") {
+      if (!globalThis.Capacitor?.isNativePlatform?.()) window.location.assign("/cliente/cadastro");
+      else await signInWithGoogle();
+    } else if (action === "google") await signInWithGoogle();
     else if(action==="retry-customer-registration"){await loadProfile();requireCurrent(epoch);root.innerHTML="";renderApp();}
     else if (action === "passkey") await signInWithPasskey();
     else if(action==="security"){activePage="security";renderApp();}

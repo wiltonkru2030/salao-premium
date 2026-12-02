@@ -8,11 +8,19 @@
     ],
     "rewrites": [
       {
-        "source": "/cliente/**",
+        "source": "/painel{,/**}",
+        "destination": "/painel/index.html"
+      },
+      {
+        "source": "/cliente{,/**}",
         "destination": "/cliente/index.html"
       },
       {
-        "source": "/professional/**",
+        "source": "/profissional{,/**}",
+        "destination": "/professional/index.html"
+      },
+      {
+        "source": "/professional{,/**}",
         "destination": "/professional/index.html"
       },
       {
@@ -21,6 +29,24 @@
       }
     ],
     "headers": [
+      {
+        "source": "/painel{,/**}",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, no-store, must-revalidate"
+          }
+        ]
+      },
+      {
+        "source": "/profissional{,/**}",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, no-store, must-revalidate"
+          }
+        ]
+      },
       {
         "source": "/",
         "headers": [

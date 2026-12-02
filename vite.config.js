@@ -41,12 +41,28 @@ function isolatedSupabaseConfig(){
  };
 }
 
+/** Espelha as rotas do Hosting no servidor local e no preview do Vite. */
+function portalRoutes() {
+ const middleware = (request, _response, next) => {
+  const url = new URL(request.url, "http://localhost");
+  if (/^\/painel(?:\/(?:login|cadastro-salao|redefinir-senha))?\/?$/.test(url.pathname)) request.url = "/painel/index.html" + url.search;
+  else if (/^\/profissional(?:\/redefinir-senha)?\/?$/.test(url.pathname) || /^\/professional\/redefinir-senha\/?$/.test(url.pathname)) request.url = "/professional/index.html" + url.search;
+  else if (/^\/cliente(?:\/(?:cadastro|redefinir-senha))?\/?$/.test(url.pathname)) request.url = "/cliente/index.html" + url.search;
+  next();
+ };
+ return {
+  name:"portal-routes",
+  configureServer(server) { server.middlewares.use(middleware); },
+  configurePreviewServer(server) { server.middlewares.use(middleware); }
+ };
+}
 export default {
-  plugins:[isolatedSupabaseConfig(),professionalPwaAssets()],
+  plugins:[portalRoutes(),isolatedSupabaseConfig(),professionalPwaAssets()],
   build: {
     rollupOptions: {
       input: {
-        admin: "index.html",
+        portals: "index.html",
+        admin: "painel/index.html",
         professional: "professional/index.html",
         cliente: "cliente/index.html"
       }

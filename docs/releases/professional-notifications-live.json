@@ -29,5 +29,10 @@
     "sourceCommit": "b569dacef5aae6ab5ee78eda8f8815e6fc90b698",
     "scope": "customer-splash-only",
     "notes": "Atualiza abertura da cliente com marca oficial e CSS sem promover o login PIN experimental. Vitrine Studio Mãos de Fadas publicada no banco de produção e QA; endereço verificado por CEP. Sem coordenadas geográficas confirmadas."
+  },
+  "portalRoutesRelease": {
+    "date": "2026-12-02",
+    "scope": "portal-navigation-and-account-entry",
+    "notes": "Página inicial, rotas de cada portal, cadastro e recuperação conforme o método de acesso existente."
   }
 }

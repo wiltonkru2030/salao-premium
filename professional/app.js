@@ -26,7 +26,7 @@ import { installGlobalMasks, formatCpf } from "../src/utils/input-masks.js";
 import {escapeHtml as esc} from "./utils/formatters.js";
 import {matchesSearch,matchesPhone} from "./utils/search.js";
 import {updatePixField} from "./utils/pix-fields.js";
-import { renderProfessionalPasswordChangeView, renderProfessionalLoginView } from "./views/auth.views.js";
+import { renderProfessionalPasswordChangeView, renderProfessionalLoginView, renderProfessionalRecoveryView } from "./views/auth.views.js";
 import {ordersView,commissionsView,profileView,settingsView} from "./views/workspace.views.js";
 import { renderProfessionalCustomers } from "./views/customers.views.js";
 import { renderProfessionalServices } from "./views/services.views.js";
@@ -136,7 +136,10 @@ function clearAutocomplete(){disposeAutocomplete?.();disposeAutocomplete=null;}
 // Views de autenticação ficam isoladas do controlador principal do PWA.
 function loginView(){
  clearAutocomplete();
- root.innerHTML=renderProfessionalLoginView(state.notice);
+ const path = window.location.pathname.replace(/\/$/, "");
+ root.innerHTML = ["/profissional/redefinir-senha", "/professional/redefinir-senha"].includes(path)
+  ? renderProfessionalRecoveryView()
+  : renderProfessionalLoginView(state.notice);
 }
 function changePasswordView(){
  root.innerHTML=renderProfessionalPasswordChangeView(state.notice,{managed:state.user?.app_metadata?.professional_password_required===true});
