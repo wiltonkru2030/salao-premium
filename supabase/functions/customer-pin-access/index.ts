@@ -34,8 +34,22 @@ function randomOtp(){const n=new Uint32Array(1);do{crypto.getRandomValues(n);}wh
 async function sendOtp(phone:string,code:string){
  const res=await fetch("https://graph.facebook.com/"+wa.version+"/"+wa.phoneId+"/messages",{method:"POST",headers:{Authorization:"Bearer "+wa.token,"Content-Type":"application/json"},signal:AbortSignal.timeout(10000),body:JSON.stringify({messaging_product:"whatsapp",recipient_type:"individual",to:phone.slice(1),type:"template",template:{name:wa.template,language:{code:wa.language},components:[{type:"body",parameters:[{type:"text",text:code}]},{type:"button",sub_type:"url",index:"0",parameters:[{type:"text",text:code}]}]}})});
  // Nunca imprimir código, número, token ou conteúdo de resposta da Meta.
- if(!res.ok){console.warn("CUSTOMER_WHATSAPP_OTP_SEND_FAILED",res.status);return false;}
- return true;
+ const result=await res.json().catch(()=>null);
+ // Diagnóstico limitado a números de erro e estados conhecidos: não registrar corpo,
+ // identificadores de destinatário, token, código OTP ou ID da mensagem.
+ const safeNumber=(v:unknown)=>typeof v==="number"&&Number.isSafeInteger(v)?v:null;
+ if(!res.ok){
+  console.warn("CUSTOMER_WHATSAPP_OTP_SEND_FAILED",JSON.stringify({http:res.status,code:safeNumber(result?.error?.code),subcode:safeNumber(result?.error?.error_subcode)}));
+  return false;
+ }
+ const message=result?.messages?.[0];
+ if(typeof message?.id!=="string"||!message.id){
+  console.warn("CUSTOMER_WHATSAPP_OTP_NO_MESSAGE_ID",res.status);
+  return false;
+ }
+ const state=["accepted","held_for_quality_assessment","paused"].includes(message.message_status)?message.message_status:"unspecified";
+ console.info("CUSTOMER_WHATSAPP_OTP_API_ACCEPTED",JSON.stringify({http:res.status,state}));
+ return state!=="paused";
 }
 function acceptableOrigin(origin:string){
  if(["http://127.0.0.1:4173","http://localhost:4173","capacitor://localhost","https://localhost"].includes(origin))return true;
