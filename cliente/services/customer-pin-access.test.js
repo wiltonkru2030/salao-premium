@@ -47,3 +47,13 @@ await assert.rejects(()=>legacyAccess.recover({...input,pin:"0284",proof:"p".rep
 await assert.rejects(()=>legacyAccess.otpRecover({...input,challenge:"invalid",code:"123456"}),/Solicite e informe/);
 assert.equal(legacyCalls,1);
 console.log("Regressões OTP, PIN legado e recuperação aprovadas.");
+
+
+// Feedback de autenticação: erros técnicos do OAuth não são exibidos ao cliente.
+const {customerMessage}=await import("../ui/customerFeedback.js");
+assert.match(customerMessage(new Error("Unsupported provider: missing OAuth secret")),/Google ainda não está disponível/);
+assert.match(customerMessage("redirect_uri_mismatch"),/inicie novamente/);
+assert.match(customerMessage("access_denied"),/cancelada/);
+assert.match(customerMessage("Failed to fetch"),/internet/);
+assert.doesNotMatch(customerMessage("SQLSTATE permission denied"),/SQLSTATE|permission denied/);
+console.log("Feedback de autenticação em português: OK");
