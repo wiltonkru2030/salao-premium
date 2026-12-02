@@ -75,7 +75,18 @@ jobs:
           python prepare-brand.py android
           test -s android/app/google-services.json
           cd android
-          bash gradlew assembleDebug
+          # Repetir somente falhas de resolução de dependências, sem mascarar erros de código.
+          set -o pipefail
+          for attempt in 1 2 3; do
+            if bash gradlew assembleDebug --no-daemon 2>&1 | tee /tmp/customer-gradle.log; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ] || ! grep -Eqi 'Could not (find|resolve|GET|HEAD)|Could not download|Read timed out|Connection reset' /tmp/customer-gradle.log; then
+              exit 1
+            fi
+            echo "Falha transitória na resolução de dependências (tentativa $attempt); repetindo."
+            sleep $((attempt * 15))
+          done
           test -s app/build/outputs/apk/debug/app-debug.apk
           python ../verify-android-apk.py app/build/outputs/apk/debug/app-debug.apk
           cp app/build/outputs/apk/debug/app-debug.apk ../SalaoPremium-1.0.12-FCM-QA.apk
