@@ -182,25 +182,37 @@ Deno.serve(async req=>{
   if(duplicate.error)throw denied();
   if(duplicate.data?.length)return reply(409,{error:"Não foi possível cadastrar. Se já possui conta, utilize a recuperação de acesso."});
   if(wa.enabled)await verifyOtp("enroll");
-  // Alias técnico por aparelho, sem correspondência com o telefone informado.
-  const email="sp-"+(await hash("alias",device)).slice(0,40)+"@customer.invalid";
+  // Identidade técnica nova por inscrição: não reutiliza alias consumido de conta excluída.
+  // Login continua pelo dispositivo existente; o alias não depende mais do dispositivo.
+  const email="sp-"+hex(crypto.getRandomValues(new Uint8Array(20)))+"@customer.invalid";
   const password=await hash("auth-password",email);
-  if(await rpc("customer_pin_service_reserve_provisioning",{p_email:email})!==true)throw denied();
+  if(await rpc("customer_pin_service_reserve_provisioning",{p_email:email})!==true){console.warn("CUSTOMER_ENROLL_FAILED","provisioning_reservation");throw denied();}
   const created=await admin.auth.admin.createUser({email,password,email_confirm:true,
    app_metadata:{account_type:"customer",customer_pin_only:true},user_metadata:{full_name:fullName}});
-  if(created.error||!created.data.user?.id)throw denied();
+  if(created.error||!created.data.user?.id){console.warn("CUSTOMER_ENROLL_FAILED","auth_create");throw denied();}
   const userId=created.data.user.id;
   await customer(userId);
   const profile=await admin.from("customer_profiles").insert({auth_user_id:userId,full_name:fullName,phone_e164:phone,birth_date:input.birthDate,email:null});
   if(profile.error){
+   console.warn("CUSTOMER_ENROLL_FAILED","profile_insert");
    // Exclusivamente a identidade recém-criada nesta requisição, nunca contas existentes.
    await admin.auth.admin.deleteUser(userId);
    if(profile.error.code==="23505")return reply(409,{error:"Não foi possível cadastrar. Se já possui conta, utilize a recuperação de acesso."});
    throw denied();
   }
-  if(await rpc("customer_pin_service_enroll",{p_user:userId,p_device:deviceDigest,p_verifier:verifier,p_salt:salt,p_recovery:recoveryDigest})!==true)throw denied();
-  if(wa.enabled){if(await rpc("customer_wa_otp_bind",{p_id:input.challenge,p_user:userId,p_device:deviceDigest})!==true)throw denied();}
-  return reply(200,{...await issue(userId),device,...(wa.enabled?{}:{recoveryCode})});
+  // Se a inscrição falhar antes do vínculo completo, remover só a identidade
+  // criada nesta requisição. Não deixar perfil incompleto bloquear nova tentativa.
+  try{
+   if(await rpc("customer_pin_service_enroll",{p_user:userId,p_device:deviceDigest,p_verifier:verifier,p_salt:salt,p_recovery:recoveryDigest})!==true){console.warn("CUSTOMER_ENROLL_FAILED","device_enroll");throw denied();}
+   if(wa.enabled&&await rpc("customer_wa_otp_bind",{p_id:input.challenge,p_user:userId,p_device:deviceDigest})!==true){console.warn("CUSTOMER_ENROLL_FAILED","otp_bind");throw denied();}
+  }catch(error){
+   const cleanup=await admin.auth.admin.deleteUser(userId);
+   if(cleanup.error)console.warn("CUSTOMER_ENROLL_FAILED","cleanup");
+   throw error;
+  }
+  const session=await issue(userId);
+  console.info("CUSTOMER_ENROLL_COMPLETE");
+  return reply(200,{...session,device,...(wa.enabled?{}:{recoveryCode})});
  }catch{
   // Não retornar erros internos, códigos, credenciais ou existência de conta.
   return reply(400,{error:"Não foi possível concluir o acesso. Confira seus dados."});
