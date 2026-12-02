@@ -25,7 +25,7 @@ export function createCustomerPinAccess({transport,deviceVault,auth,onRecoveryCo
   let result;
   try{
    const device=kind!=="login"&&deviceVault.prepare?await deviceVault.prepare(kind==="otp_recover"?"recover":kind):await deviceVault.read();
-   if(kind==="login"&&!device)throw new AccessNotice("Este aparelho ainda não está autorizado. Recupere seu acesso com a chave de recuperação ou entre no aparelho anterior.");
+   if(kind==="login"&&!device)throw new AccessNotice("Este aparelho ainda não está autorizado. Use Esqueci meu PIN para recuperar o acesso ou entre pelo aparelho anterior.");
    result=await transport.request(kind,{...input,device});
    if(kind!=="login"){
     if(typeof result?.device!=="string"||result.device.length<43)throw generic();

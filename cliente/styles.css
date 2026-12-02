@@ -40,3 +40,6 @@
 
 /* Refinamento global: ritmo, densidade e hierarquia das páginas autenticadas. */
 @import url("./styles/customer-refinement.css");
+
+/* Acabamento compartilhado do app. */
+@import url("./styles/customer-polish.css");

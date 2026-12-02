@@ -30,6 +30,8 @@ import {renderCustomerPinRecoveryView,readCustomerPinRecovery} from "./ui/custom
 import {readPinInputs} from "./ui/customerPinInputs.js";
 import {renderCustomerEnrollmentView,readCustomerEnrollment} from "./ui/customerEnrollmentView.js";
 import {createOtpController} from "./ui/customerOtpController.js";
+import {customerMessage,paintCustomerNotice,beginCustomerAction} from "./ui/customerFeedback.js";
+import {askCustomerConfirmation} from "./ui/customerConfirmation.js";
 import {bindPinInputs} from "./ui/customerPinInputs.js";
 import {bindClientEvents} from "./ui/clientEvents.js";
 import { renderBottomNavigation } from "./ui/bottomNavigation.js";
@@ -168,9 +170,7 @@ function requireCurrent(epoch){
 function setNotice(message, type = "info") {
   const region = root.querySelector("[data-notice]");
   if (!region) return;
-  region.textContent = message || "";
-  region.className = "client-alert " + type;
-  region.hidden = !message;
+  paintCustomerNotice(region,message,type,{reveal:type==="error"});
 }
 
 /** Renderiza a tela de entrada sem duplicar lógica de autenticação. */
@@ -472,6 +472,8 @@ async function runAction(action, button = null) {
   const epoch=sessionEpoch,userId=currentUserId;
   busy = true;
   if (button) button.disabled = true;
+  const finishAction=beginCustomerAction(button,action);
+  if(["customer-pin-login","customer-pin-enroll","customer-pin-recover","customer-wa-send-recover","customer-wa-send-enroll","save-profile"].includes(action))setNotice("");
   try {
     if(action==="create-customer-account"){root.innerHTML=renderCustomerEnrollmentView({available:pinAccess.configured,otp:await pinAccess.otpStatus()});}
     else if(action==="recover-customer-pin"){root.innerHTML=renderCustomerPinRecoveryView({available:pinAccess.configured,otp:await pinAccess.otpStatus()});}
@@ -495,7 +497,7 @@ async function runAction(action, button = null) {
     else if(action==="request-customer-privacy"){
       if(!privacyAvailable||activePage!=="privacy")return;
       const kind=button?.dataset.kind;if(!Object.hasOwn(PRIVACY_KINDS,kind))return;
-      if(!window.confirm(kind==="deletion"?"Registrar uma solicitação de exclusão em homologação? A conta e os agendamentos não serão excluídos automaticamente.":"Registrar esta solicitação de privacidade?"))return;
+      if(!await askCustomerConfirmation({title:kind==="deletion"?"Solicitar exclusão":"Solicitação de privacidade",message:kind==="deletion"?"A conta e os agendamentos não serão excluídos automaticamente.":"Deseja registrar esta solicitação?",confirmLabel:"Registrar",danger:kind==="deletion"}))return;requireCurrent(epoch);
       await requestPrivacy({client:supabase,kind});requireCurrent(epoch);await loadPrivacyRequests();requireCurrent(epoch);setNotice("Solicitação registrada. Consulte o protocolo na lista.","success");
     }else if(action==="clear-customer-location"){
       homeSearch.cancel();directoryRequest++;locationCoordinates=null;locationLabel="Ative a localização ou escolha sua cidade";directoryState={items:[],loading:false,error:"",query:""};
@@ -671,7 +673,7 @@ async function runAction(action, button = null) {
     } else if(action==="back-salon-profile"){
       if(groupBooking.uncertain)return;
       if(holdState?.holdId){await cancelAppointmentHold(holdState.holdId);requireCurrent(epoch);holdState=null;}
-      if(groupBooking.items.length&&!window.confirm("Sair do agendamento e limpar os serviços selecionados?"))return;
+      if(groupBooking.items.length&&!await askCustomerConfirmation({title:"Sair do agendamento?",message:"Os serviços selecionados serão removidos da seleção.",confirmLabel:"Sair",cancelLabel:"Continuar agendando"}))return;requireCurrent(epoch);
       groupBooking=emptyGroup();bookingRecipient={kind:"self"};activePage="salon-detail";renderApp();window.scrollTo(0,0);
     } else if(["booking-self","booking-guest","booking-edit-guest","booking-save-guest"].includes(action)){
       if(activePage!=="booking"||holdState||groupBooking.uncertain)return;
@@ -754,7 +756,7 @@ async function runAction(action, button = null) {
     } else if(action==="check-group-request"||action==="abandon-group-request"){
       if(!pendingGroupRequest)return;
       const abandon=action==="abandon-group-request",requestId=pendingGroupRequest;
-      if(abandon&&!window.confirm("Encerrar esta solicitação caso ainda não esteja confirmada? Se já foi agendada, os serviços serão mantidos."))return;
+      if(abandon&&!await askCustomerConfirmation({title:"Encerrar solicitação?",message:"Se já estiver confirmada, os serviços agendados serão mantidos.",confirmLabel:"Encerrar",danger:true}))return;requireCurrent(epoch);
       const result=await resolveCustomerGroupBooking({client:supabase,requestId,abandon});requireCurrent(epoch);
       if(result.status==="not_found"){setNotice("A confirmação ainda não foi encontrada. Você pode verificar novamente ou encerrar a solicitação pendente.");return;}
       try{forgetGroupRequest(userId,requestId);}catch{/* resultado confirmado; eventual marcador será consultado novamente */}
@@ -764,7 +766,7 @@ async function runAction(action, button = null) {
       if(pendingGroupRequest){activePage="appointments";await loadAppointments();requireCurrent(epoch);renderApp();setNotice("Confira a solicitação anterior antes de iniciar outra.");return;}
       if(!groupBookingAvailable||holdState||groupBooking.uncertain)return;
       if(bookingRecipient.kind==="guest")return;
-      if(groupBooking.enabled&&groupBooking.items.length&&!window.confirm("Limpar a seleção de serviços? Nenhum horário foi reservado."))return;
+      if(groupBooking.enabled&&groupBooking.items.length&&!await askCustomerConfirmation({title:"Limpar seleção?",message:"Nenhum horário foi reservado. Você poderá escolher os serviços novamente.",confirmLabel:"Limpar seleção"}))return;requireCurrent(epoch);
       groupBooking={...emptyGroup(),enabled:!groupBooking.enabled};renderApp();
     } else if(action==="remove-group-service"){
       if(!groupBooking.enabled||groupBooking.uncertain)return;
@@ -910,7 +912,7 @@ async function runAction(action, button = null) {
     }
   } catch (error) {
     if(!isCurrent(epoch))return;
-    const message = error?.message || "Não foi possível concluir esta ação. Tente novamente.";
+    const message = customerMessage(error,action);
     if (!currentSession){if(["customer-pin-login","customer-pin-enroll","customer-pin-recover","customer-wa-send-recover","customer-wa-send-enroll"].includes(action))setNotice(message,"error");else renderLogin(message);}
     else {
       // Mantém nome, WhatsApp e nascimento digitados após falha de validação.
@@ -918,6 +920,7 @@ async function runAction(action, button = null) {
       setNotice(message, "error");
     }
   } finally {
+    finishAction();
     if(isCurrent(epoch)){busy=false;if(button?.isConnected)button.disabled=false;otpController.refresh();}
   }
 }

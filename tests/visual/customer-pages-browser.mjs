@@ -51,6 +51,21 @@ try{
    await page.evaluate(()=>window.customerOtpFixture.advance(600000));
    assert.equal(await page.locator("[data-otp-protected]").isVisible(),false);
    assert.match(await page.locator("[data-otp-send]").textContent(),/30:00/);
+   // O próximo cenário começa com o relógio fora do bloqueio simulado.
+   await page.evaluate(()=>window.customerOtpFixture.advance(1800000));
+  }
+  if(route==="login"){
+   await page.evaluate(()=>window.customerPagesFixture.notice());
+   assert.match(await page.locator("[data-notice]").textContent(),/Confira o código/);
+   assert.equal(await page.locator("[data-notice]").getAttribute("role"),"alert");
+  }
+  if(route==="profile"){
+   await page.evaluate(()=>{window.confirmResult=null;window.customerPagesFixture.confirm();});
+   const modal=page.locator(".customer-confirm-dialog");await modal.waitFor();
+   assert.equal(await modal.getByRole("button",{name:"Voltar",exact:true}).evaluate(e=>e===document.activeElement),true);
+   await modal.getByRole("button",{name:"Voltar",exact:true}).click();await page.waitForFunction(()=>window.confirmResult===false);
+   await page.evaluate(()=>{window.confirmResult=null;window.customerPagesFixture.confirm();});
+   await modal.getByRole("button",{name:"Cancelar horário",exact:true}).click();await page.waitForFunction(()=>window.confirmResult===true);
   }
   if(route==="home"){
    // Simula os insets do Android injetados pelo SystemBars em WebViews antigas.

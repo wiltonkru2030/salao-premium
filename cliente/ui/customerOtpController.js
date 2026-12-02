@@ -23,9 +23,9 @@ export function createOtpController(root,{now=Date.now}={}){
    form.querySelector("[data-otp-protected]").hidden=!valid;
    button.disabled=!!state?.sending||remaining>0;
    button.textContent=state?.sending?"Enviando código…":remaining>0?"Reenviar em "+otpClock(remaining):valid?"Reenviar código":"Enviar código pelo WhatsApp";
-   if(valid)form.querySelector("[data-otp-validity]").textContent="Válido por "+otpClock(otpSeconds(state.expires,time));
+   if(valid){const seconds=otpSeconds(state.expires,time),validity=form.querySelector("[data-otp-validity]");validity.textContent="Válido por "+otpClock(seconds);validity.dataset.expiring=String(seconds<=60);}
    const wait=form.querySelector("[data-otp-wait]");
-   if(wait){wait.hidden=!remaining;wait.textContent=remaining>60?"Limite temporário de envios. Novo código disponível em "+otpClock(remaining)+".":"Aguarde "+otpClock(remaining)+" para solicitar outro código.";}
+   if(wait){wait.hidden=!remaining;wait.dataset.waitKind=remaining>60?"limit":"cooldown";wait.textContent=remaining>60?"Limite temporário de envios. Novo código disponível em "+otpClock(remaining)+".":"Aguarde "+otpClock(remaining)+" para solicitar outro código.";}
    const expired=form.querySelector("[data-otp-expired]");if(expired)expired.hidden=!(state&&!state.sending&&state.expires<=time);
    if(remaining||valid||state?.sending)active=true;
   }

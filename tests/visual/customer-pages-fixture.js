@@ -2,6 +2,8 @@
 import {renderCustomerEnrollmentView} from "../../cliente/ui/customerEnrollmentView.js";
 import {renderCustomerPinRecoveryView} from "../../cliente/ui/customerPinRecoveryView.js";
 import {createOtpController} from "../../cliente/ui/customerOtpController.js";
+import {paintCustomerNotice} from "../../cliente/ui/customerFeedback.js";
+import {askCustomerConfirmation} from "../../cliente/ui/customerConfirmation.js";
 import {renderLoginView,renderCustomerSessionRetryView} from "../../cliente/ui/loginView.js";
 import {renderCustomerRegistrationView} from "../../cliente/ui/customerRegistrationView.js";
 import {renderCustomerProfileView} from "../../cliente/ui/customerProfileView.js";
@@ -50,4 +52,4 @@ const guest=new Set(["login","enrollment","recovery","retry","registration"]);
 function show(route,theme){document.documentElement.dataset.theme=theme;root.innerHTML=guest.has(route)?routes[route]():renderClientShell(routes[route](),3);if(!guest.has(route))root.querySelector("[data-bottom-nav]").append(renderBottomNavigation(route==="coupon-history"?"coupon-wallet":route,()=>{}));syncPlatformThemeToggle(document);window.scrollTo(0,0);}
 let otpNow=0;const otp=createOtpController(root,{now:()=>otpNow});
 window.customerOtpFixture={send:(retryAfter=60)=>otp.send(root.querySelector("[data-enrollment-form]"),"enroll",async()=>({challenge:"00000000-0000-4000-8000-000000000001",expiresIn:600,retryAfter})),reject:(retryAfter)=>otp.send(root.querySelector("[data-enrollment-form]"),"enroll",async()=>{throw Object.assign(new Error("Limite de solicitações atingido."),{code:"PIN_RATE_LIMIT",retryAfter});}).catch(()=>false),advance:ms=>{otpNow+=ms;otp.refresh();}};
-window.customerPagesFixture={routes:Object.keys(routes),show,guest:[...guest]};
+window.customerPagesFixture={routes:Object.keys(routes),show,guest:[...guest],notice:()=>paintCustomerNotice(root.querySelector("[data-notice]"),"Confira o código recebido.","error"),confirm:()=>askCustomerConfirmation({title:"Cancelar horário?",message:"O horário será liberado.",confirmLabel:"Cancelar horário",danger:true}).then(value=>window.confirmResult=value)};

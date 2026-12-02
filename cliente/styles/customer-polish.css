@@ -1,0 +1,46 @@
+/* Acabamento do cliente: identidade original, superfícies e contraste semântico. */
+#cliente-app .customer-entry{--client-radius:16px;--client-field-radius:12px;gap:16px}
+#cliente-app .customer-entry .entry-heading{gap:6px;margin:4px 0}
+#cliente-app .customer-entry .entry-group{gap:12px}
+#cliente-app .customer-entry .entry-field{gap:6px}
+#cliente-app .customer-entry .entry-field label,#cliente-app .customer-entry .customer-pin-label{font-size:13px;line-height:1.4}
+#cliente-app .customer-entry input:not([type=checkbox],[type=hidden]){min-height:48px}
+#cliente-app .customer-entry .customer-pin-slots{margin-inline:auto;gap:6px}
+#cliente-app .customer-entry input.customer-pin-slot{height:50px;padding:6px 0;font-size:21px}
+#cliente-app .customer-entry .entry-inline-actions{margin-top:-4px}
+#cliente-app .customer-entry .client-foot{text-align:center;margin:4px 0 0}
+#cliente-app .entry-otp{padding:14px;gap:10px;border-radius:14px}
+#cliente-app .entry-otp [data-otp-wait][data-wait-kind=limit]{padding:10px 12px;background:var(--color-gold-soft);color:var(--color-gold);border-radius:10px;line-height:1.5}
+#cliente-app .entry-otp [data-otp-expired],#cliente-app .entry-otp [data-otp-validity][data-expiring=true]{color:var(--color-danger)}
+#cliente-app .client-alert:not([hidden]){display:grid;gap:3px;border:1px solid var(--color-border);border-left:3px solid var(--color-gold);font-size:13px;line-height:1.5;overflow-wrap:anywhere;text-align:left}
+#cliente-app .client-alert strong{font-size:13px;line-height:1.35;font-weight:600}
+#cliente-app .client-alert.error:not([hidden]){border-left-color:var(--sp-red)}
+#cliente-app .client-alert.success:not([hidden]){border-left-color:var(--sp-green)}
+#cliente-app .client-alert.warning:not([hidden]){background:var(--color-gold-soft);color:var(--color-gold)}
+#cliente-app .client-error-text{border-radius:10px;padding:10px 12px;background:var(--sp-error-soft);color:var(--sp-red);line-height:1.5;overflow-wrap:anywhere}
+#cliente-app .empty-state{display:grid;justify-items:center;gap:8px;border-radius:16px;padding:24px 16px}
+#cliente-app .empty-state h3,#cliente-app .empty-state p{margin:0}
+#cliente-app .empty-state .client-button{margin-top:6px;min-width:min(100%,160px)}
+#cliente-app .client-button[aria-busy=true]{cursor:progress;opacity:.8}
+#cliente-app .client-button[aria-busy=true]::before{content:"";width:14px;height:14px;flex:none;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:customer-action-spin .75s linear infinite}
+@keyframes customer-action-spin{to{transform:rotate(360deg)}}
+#cliente-app .client-bottom-nav .nav-item{border-radius:12px;gap:3px;min-width:0;padding-inline:3px}
+#cliente-app .client-bottom-nav .nav-item span{display:grid;place-items:center;width:40px;height:30px;border-radius:10px}
+#cliente-app .client-bottom-nav .nav-item.active span{background:var(--color-gold-soft)}
+#cliente-app .client-bottom-nav .nav-item small{font-size:11px;line-height:1.3;white-space:nowrap}
+#cliente-app .client-header-actions{display:flex;align-items:center;gap:8px;flex:none}
+#cliente-app .app-header .icon-button{display:grid;place-items:center;width:44px;min-height:44px;flex:none}
+#cliente-app .appointment-actions{row-gap:10px}
+#cliente-app .booking-confirm-card{border-radius:16px;display:grid;gap:12px}
+#cliente-app .booking-confirm-card>h3,#cliente-app .booking-confirm-card>p{margin:0}
+#cliente-app .booking-confirm-card>.client-button{width:100%}
+.customer-confirm-dialog,.customer-recovery-dialog{box-sizing:border-box;width:min(calc(100% - 32px),420px);max-height:calc(100dvh - 32px);overflow:auto;margin:auto;padding:22px;border:1px solid var(--color-border);border-radius:18px;background:var(--color-surface);color:var(--color-text);box-shadow:var(--shadow-card);font-family:var(--sp-font-ui)}
+.customer-confirm-dialog::backdrop,.customer-recovery-dialog::backdrop{background:rgba(0,0,0,.52)}
+.customer-confirm-dialog h2,.customer-recovery-dialog h2{font-family:var(--sp-font-heading);font-size:21px;line-height:1.25;margin:0 0 10px}
+.customer-confirm-dialog p,.customer-recovery-dialog p{font-size:14px;line-height:1.55;color:var(--color-muted);margin:0 0 18px}
+.customer-dialog-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.customer-confirm-dialog .client-button,.customer-recovery-dialog .client-button{font:600 13px/1.4 var(--sp-font-ui);min-height:46px;border-radius:12px;white-space:normal}
+.customer-confirm-dialog .customer-danger-button{color:var(--sp-red);background:var(--sp-error-soft);border-color:var(--sp-red)}
+.customer-confirm-dialog :focus-visible,.customer-recovery-dialog :focus-visible{outline:2px solid var(--color-gold);outline-offset:3px}
+@media(max-width:350px){#cliente-app .customer-entry{gap:12px}#cliente-app .customer-entry .entry-group{gap:10px}#cliente-app .entry-otp{padding:10px}#cliente-app .customer-entry input.customer-pin-slot{height:48px}#cliente-app .client-header-actions{gap:4px}.customer-dialog-actions{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#cliente-app .client-button[aria-busy=true]::before{animation:none}}
