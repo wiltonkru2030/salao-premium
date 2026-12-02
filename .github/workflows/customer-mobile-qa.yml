@@ -29,6 +29,8 @@ jobs:
         with:
           node-version: 22
       - run: npm run test:customer-auth
+      - name: Validar contratos de agendamento da cliente
+        run: npm run test:customer-appointment-changes
       - name: Diagnóstico público Google OAuth QA (sem segredos)
         run: node tests/integration/customer-google-settings-qa.mjs
       - run: npm run build
