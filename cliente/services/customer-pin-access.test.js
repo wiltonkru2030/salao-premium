@@ -21,3 +21,29 @@ console.log("Contrato do acesso cliente aprovado.");
 
 let displayed=0;stored="test-device";const exportAccess=createCustomerPinAccess({auth,deviceVault,onRecoveryCode:(code,userId)=>{assert.equal(code,"r".repeat(43));assert.equal(userId,"test-user");displayed++},transport:{request:async(kind,input)=>({userId:"test-user",session:{access_token:"fixture",refresh_token:"fixture"},recoveryCode:"r".repeat(43)})}});
 await exportAccess.login(input);assert.equal(displayed,0);await exportAccess.login({...input,showRecovery:true});assert.equal(displayed,1);
+
+
+// Regressões: erros OTP preservam o prazo do servidor e não criam sessão.
+let otpCalls=0;
+const otpVault={...deviceVault,prepare:async()=>"d".repeat(43)};
+const otpAccess=(failure)=>createCustomerPinAccess({auth,deviceVault:otpVault,transport:{
+ request:async(kind,body)=>{otpCalls++;assert.equal(kind,"otp_start");assert.equal(body.phone,"+5567999991234");assert.equal(body.purpose,"enroll");throw failure;}
+}});
+await assert.rejects(()=>otpAccess(Object.assign(new Error("limite"),{code:"PIN_RATE_LIMIT",retryAfter:317})).otpStart(input.phone,"enroll"),error=>error.code==="PIN_RATE_LIMIT"&&error.retryAfter===317);
+await assert.rejects(()=>otpAccess(Object.assign(new Error("transporte"),{code:"OTP_SEND_FAILED",retryAfter:182})).otpStart(input.phone,"enroll"),error=>error.code==="OTP_SEND_FAILED"&&error.retryAfter===182&&error.invalidatesChallenge===true);
+await assert.rejects(()=>otpAccess(Object.assign(new Error("offline"),{code:"PIN_NETWORK"})).otpStart(input.phone,"enroll"),/internet/);
+await assert.rejects(()=>otpAccess(Object.assign(new Error("indisponível"),{code:"OTP_UNAVAILABLE"})).otpStart(input.phone,"enroll"),/não está configurado/);
+assert.equal(otpCalls,4);
+
+// PIN antigo permanece aceito no login; nunca é aceito para criar ou redefinir PIN.
+stored="test-device";
+let legacyCalls=0;
+const legacyAccess=createCustomerPinAccess({auth,deviceVault,transport:{request:async(kind,body)=>{
+ legacyCalls++;assert.equal(kind,"login");assert.equal(body.pin,"0284");return {userId:"test-user",session:{access_token:"fixture",refresh_token:"fixture"}};
+}}});
+assert.equal(await legacyAccess.login({...input,pin:"0284"}),true);
+await assert.rejects(()=>legacyAccess.enroll({...input,pin:"0284",confirmation:"0284",fullName:"Pessoa QA",birthDate:"2000-02-29"}),/seis dígitos/);
+await assert.rejects(()=>legacyAccess.recover({...input,pin:"0284",proof:"p".repeat(43)}),/seis dígitos/);
+await assert.rejects(()=>legacyAccess.otpRecover({...input,challenge:"invalid",code:"123456"}),/Solicite e informe/);
+assert.equal(legacyCalls,1);
+console.log("Regressões OTP, PIN legado e recuperação aprovadas.");
