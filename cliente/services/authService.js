@@ -6,7 +6,8 @@
  */
 import { supabase } from "../supabase.client.js";
 import {nativeRuntime} from "./native-runtime.js";
-import {SUPABASE_URL} from "../../src/supabase/config.js";
+import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from "../../src/supabase/config.js";
+import {requireGoogleProvider} from "./customer-google-availability.js";
 import {createGoogleNativeFlow} from "./customer-google-native.js";
 import { customerAuthError, safeClientRedirect } from "../auth-utils.js";
 
@@ -27,6 +28,7 @@ export async function bindGoogleNativeReturn(onError=()=>{}){
  const url=await nativeRuntime.oauth.launchUrl();if(url)await receive(url);
 }
 export async function signInWithGoogle() {
+  await requireGoogleProvider({base:SUPABASE_URL,key:SUPABASE_PUBLISHABLE_KEY});
   if(globalThis.Capacitor?.isNativePlatform?.()){if(!googleNative)throw new Error("O acesso Google ainda não está disponível neste aparelho.");return googleNative.start("login");}
   const redirectTo = safeClientRedirect(window.location.origin);
   return unwrap(await supabase.auth.signInWithOAuth({
@@ -39,9 +41,10 @@ export async function signInWithGoogle() {
 export const googleLinkAvailable=import.meta.env?.VITE_QA_BUILD==="true"&&import.meta.env?.VITE_CUSTOMER_GOOGLE_LINK_QA==="true";
 export async function linkCustomerGoogle(){
  if(!googleLinkAvailable)throw new Error("A conexão do Google ainda está em homologação.");
+ await requireGoogleProvider({base:SUPABASE_URL,key:SUPABASE_PUBLISHABLE_KEY,link:true});
  const user=await getCurrentUser();if(!user?.id)throw new Error("Entre na sua conta antes de conectar o Google.");
  if(user.identities?.some(i=>i.provider==="google"))return;
- if(googleNative)return googleNative.start("link");
+ if(globalThis.Capacitor?.isNativePlatform?.()){if(!googleNative)throw new Error("A conexão Google ainda não está disponível neste aparelho.");return googleNative.start("link");}
  return unwrap(await supabase.auth.linkIdentity({provider:"google",options:{redirectTo:safeClientRedirect(window.location.origin),queryParams:{prompt:"select_account"}}}));
 }
 /** Verifica suporte antes de iniciar a cerimônia WebAuthn; Google permanece disponível. */

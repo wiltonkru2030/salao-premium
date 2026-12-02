@@ -26,3 +26,13 @@ console.log("Retorno OAuth nativo: destino, código único, solicitação penden
 let clock=0,expired=null,used=0;
 const expiredFlow=createGoogleNativeFlow({auth:{...auth,exchangeCodeForSession:async()=>{used++;return {data:{session:{user}}}}},storage:{getItem:async()=>expired,setItem:async(k,v)=>{expired=v},removeItem:async()=>{expired=null}},open:async()=>{},origin:"https://qa.example.invalid",now:()=>clock});
 await expiredFlow.start();clock=600001;assert.equal(await expiredFlow.receive(GOOGLE_CALLBACK+"?code=fixture"),false);assert.equal(used,0);
+
+// Provedor indisponível não abre navegador nem inicia vinculação.
+import {requireGoogleProvider} from "./services/customer-google-availability.js";
+const config={base:"https://example.invalid",key:"public-fixture"};
+const flags=(google,link)=>async()=>({ok:true,json:async()=>({external:{google},security_manual_linking_enabled:link})});
+await assert.rejects(()=>requireGoogleProvider({...config,fetchImpl:flags(false,false)}),/ainda não está disponível/);
+await assert.rejects(()=>requireGoogleProvider({...config,link:true,fetchImpl:flags(true,false)}),/ainda não foi liberada/);
+await assert.rejects(()=>requireGoogleProvider({...config,fetchImpl:async()=>{throw Error("network")}}),/Confira sua conexão/);
+assert.equal(await requireGoogleProvider({...config,link:true,fetchImpl:flags(true,true)}),true);
+console.log("Google: configuração desativada, vinculação bloqueada e indisponibilidade tratados.");

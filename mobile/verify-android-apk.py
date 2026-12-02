@@ -9,7 +9,7 @@ def dump(*args):
     return subprocess.check_output([str(aapt), "dump", *args, apk], text=True)
 badging = dump("badging")
 assert "name='br.com.salaopremium.cliente'" in badging, "Package incorreto"
-assert "versionName='1.0.11-qa'" in badging, "APK antigo"
+assert "versionName='1.0.12-qa'" in badging, "APK antigo"
 manifest = subprocess.check_output([str(aapt), "dump", "xmltree", apk, "AndroidManifest.xml"], text=True)
 assert "br.com.salaopremium.cliente" in manifest and "/callback" in manifest and "android.intent.category.BROWSABLE" in manifest, "Retorno OAuth ausente"
 resources = dump("resources")
@@ -18,4 +18,4 @@ assert "drawable/sp_launcher_foreground" in resources, "Camada oficial ausente"
 with ZipFile(apk) as z:
     assert any("sp_launcher" in p for p in z.namelist()), "Recursos próprios não empacotados"
     assert any(p.endswith(".css") and b'data-customer-native' in z.read(p) for p in z.namelist() if p.startswith("assets/public/")), "CSS nativo não empacotado"
-print("APK_VERIFIED: br.com.salaopremium.cliente / 1.0.11-qa / logo própria / estrutura nativa")
+print("APK_VERIFIED: br.com.salaopremium.cliente / 1.0.12-qa / logo própria / estrutura nativa")

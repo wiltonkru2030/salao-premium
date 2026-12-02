@@ -60,9 +60,9 @@ def android():
     shutil.copyfile(root / "android-native/MainActivity.java", activity)
     gradle = root / "android/app/build.gradle"
     data = gradle.read_text()
-    data = re.sub(r'versionCode\s+\d+', 'versionCode 111', data)
-    data = re.sub(r'versionName\s+"[^"]+"', 'versionName "1.0.11-qa"', data)
-    if 'versionCode 111' not in data or 'versionName "1.0.11-qa"' not in data:
+    data = re.sub(r'versionCode\s+\d+', 'versionCode 112', data)
+    data = re.sub(r'versionName\s+"[^"]+"', 'versionName "1.0.12-qa"', data)
+    if 'versionCode 112' not in data or 'versionName "1.0.12-qa"' not in data:
         raise RuntimeError("Versão do APK não identificada")
     gradle.write_text(data)
     print("Launcher próprio sp_launcher e Activity com insets nativos aplicados.")
