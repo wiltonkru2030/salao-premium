@@ -28,7 +28,7 @@ export function renderLoginView(notice = "", {mode = "login"} = {}) {
 
   const slots = Array.from({length: 6}, () => '<span class="customer-pin-slot"></span>').join("");
   return '<section class="client-panel login-panel customer-entry customer-login">' +
-    entryHeader("Login", "Entre na Área da Cliente.") +
+    entryHeader("Login", "Entre com seu WhatsApp e PIN ou continue com Google.") +
     entryNotice(notice) +
     '<fieldset class="customer-entry-fields" disabled aria-describedby="customer-pin-status">' +
       '<div class="entry-field"><label for="customer-entry-phone">WhatsApp com DDD</label><input id="customer-entry-phone" type="tel" placeholder="(67) 99999-9999"></div>' +
@@ -36,15 +36,15 @@ export function renderLoginView(notice = "", {mode = "login"} = {}) {
       '<p id="customer-pin-status" class="client-note">O acesso por WhatsApp e PIN está em homologação. Nesta versão, continue com o Google ou com sua chave de acesso.</p>' +
       '<button type="button" class="client-button primary" disabled>Entrar</button>' +
     '</fieldset>' +
-    '<div class="entry-separator"><span>ou</span></div>' +
+    '<div class="entry-separator customer-entry-divider"><span>ou</span></div>' +
     '<div class="client-actions">' +
-      '<button type="button" class="client-button entry-signup" data-action="create-customer-account">Criar cadastro</button>' +
+      '<button type="button" class="client-button entry-signup customer-create-account" data-action="create-customer-account">Criar cadastro</button>' +
       '<button type="button" class="client-button" data-action="google"><span class="customer-google-mark" aria-hidden="true">G</span>Continuar com Google</button>' +
     '</div>' +
     '<details class="entry-legacy"><summary>Outras opções de acesso</summary><div class="client-actions">' +
       '<button type="button" class="client-button" data-action="passkey">Entrar com chave de acesso</button>' +
       '<a class="entry-return" href="/cliente/redefinir-senha">Recuperar acesso</a>' +
-    '</div></details></section>';
+    '</div></details><div class="client-foot">Seu momento de cuidado</div></section>';
 }
 
 /** Oferece nova verificação antes de abrir qualquer página privada. */
