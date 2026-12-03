@@ -62,13 +62,20 @@ export function createCustomerPinAccess({transport,deviceVault,auth,onRecoveryCo
   }
  }
  function otpProof(input){if(!/^[0-9a-f-]{36}$/.test(input.challenge||"")||!/^[0-9]{6}$/.test(input.code||""))throw new Error("Solicite e informe o código de seis dígitos.");return {challenge:input.challenge,code:input.code};}
- return {configured,otpStart,otpStatus:async()=>{try{return !!(await transport.request("otp_status",{})).enabled;}catch{return false;}},
+ // Falha de rede não equivale a OTP desabilitado. Nunca trocar de método silenciosamente.
+ async function otpStatus(){
+  if(!configured)return false;
+  const result=await transport.request("otp_status",{});
+  if(typeof result?.enabled!=="boolean")throw new Error("Não foi possível verificar os métodos de recuperação. Tente novamente.");
+  return result.enabled;
+ }
+ return {configured,otpStart,otpStatus,
   otpRecover:async input=>request("otp_recover",{...validateCustomerAccess(input,{newPin:true}),...otpProof(input)}),
   login:async input=>request("login",{...validateCustomerAccess(input),showRecovery:input.showRecovery===true}),
   enroll:async input=>request("enroll",{...validateCustomerEnrollment(input),...(input.challenge?otpProof(input):{})}),
   recover:async input=>{
    const access=validateCustomerAccess(input,{newPin:true});
-   if(typeof input.proof!=="string"||input.proof.length<32)throw generic();
+   if(typeof input.proof!=="string"||!/^[A-Za-z0-9_-]{43}$/.test(input.proof))throw generic();
    return request("recover",{...access,proof:input.proof});
   }};
 }
