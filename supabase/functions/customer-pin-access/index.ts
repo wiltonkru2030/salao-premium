@@ -21,8 +21,8 @@ const same=(a:string,b:string)=>{if(a.length!==b.length)return false;let d=0;for
 const deviceFormat=/^[A-Za-z0-9_-]{43}$/;
 const phoneFormat=/^\+55[1-9][0-9]9[0-9]{8}$/;
 const pinFormat=/^(?:[0-9]{4}|[0-9]{6})$/;
-// PINs antigos continuam válidos exclusivamente para login no aparelho autorizado.
-function strongPin(pin:string){return /^[0-9]{6}$/.test(pin)&&!/^([0-9])\1{5}$/.test(pin)&&!["123456","654321","012345","987654","111222","123123","121212","112233","010101","000123"].includes(pin);}
+// PINs de seis dígitos anteriores continuam válidos no aparelho autorizado. Quatro dígitos não substituem a credencial aleatória do dispositivo.
+function strongPin(pin:string){return /^[0-9]{4}$/.test(pin)&&!/^([0-9])\1{3}$/.test(pin)&&!["0123","1234","2345","3456","4567","5678","6789","7890","9876","8765","7654","6543","5432","4321","3210","1212","1010","1122"].includes(pin);}
 const aliasFormat=/^sp-[a-f0-9]{40}@customer\.invalid$/;
 const denied=()=>new Error("ACCESS_DENIED");
 const wa={
@@ -84,7 +84,7 @@ Deno.serve(async req=>{
   if(!input||!["enroll","login","recover","otp_start","otp_recover"].includes(input.kind)||typeof input.phone!=="string"||!phoneFormat.test(input.phone)||typeof input.device!=="string"||!deviceFormat.test(input.device))throw denied();
   if(input.kind!=="otp_start"&&(typeof input.pin!=="string"||!pinFormat.test(input.pin)))throw denied();
   const {kind,phone,pin,device}=input;
-  if(kind!=="login"&&kind!=="otp_start"&&!strongPin(pin))return reply(422,{error:"Crie um PIN de seis dígitos que não seja óbvio."});
+  if(kind!=="login"&&kind!=="otp_start"&&!strongPin(pin))return reply(422,{error:"Crie um PIN de quatro dígitos que não seja óbvio."});
   const opts={auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}};
   const admin=createClient(url,adminKey,opts),client=createClient(url,publicKey,opts);
   async function rpc(name:string,args:Record<string,unknown>={}){
