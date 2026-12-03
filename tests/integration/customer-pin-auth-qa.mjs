@@ -21,7 +21,7 @@ const authUser=async result=>{
  assert.equal(user.app_metadata.account_type,"customer");assert.equal(user.app_metadata.customer_pin_only,true);
  return user.id;
 };
-const pin="0123",newPin="9876";
+const pin="0284",newPin="6842";
 const enrolled=await call({kind:"enroll",phone,pin,device:first,fullName,birthDate:"2000-02-29"});
 const userId=await authUser(enrolled);
 console.log("QA_CREATED_USER_ID="+userId);
