@@ -7,7 +7,7 @@ assert.equal(base,"http://127.0.0.1:4173");
 const run=String(process.env.GITHUB_RUN_ID||Date.now())+String(process.env.GITHUB_RUN_ATTEMPT||"1");
 const phone="999"+String(Number(run.slice(-8))).padStart(8,"0");
 const name="QA PIN Browser "+run;
-const pin="028493",newPin="684219";
+const pin="0284",newPin="6842";
 // O teste legado não pode enviar OTP real a números fictícios. Com WhatsApp ativo,
  // o contrato visual de OTP roda com transporte simulado; entrega real é teste manual.
  const status=await fetch("https://eaiutjqvyesboldcznyr.supabase.co/functions/v1/customer-pin-access",{method:"POST",headers:{"Content-Type":"application/json",apikey:"sb_publishable_wewwCre-CzGgHXLsQtK8fg_qsUpXJmr",Origin:base},body:JSON.stringify({kind:"otp_status"})});
@@ -24,7 +24,7 @@ function observe(p){
 }
 observe(page);
 const form=()=>page.locator("form[data-pin-login-form]");
-async function fillPin(p,kind,value){const fields=p.locator('[data-pin-group="'+kind+'"] input');assert.equal(await fields.count(),6);for(let i=0;i<6;i++)await fields.nth(i).fill(value[i]);}
+async function fillPin(p,kind,value){const fields=p.locator('[data-pin-group="'+kind+'"] input:not(:disabled)');assert.equal(await fields.count(),value.length);for(let i=0;i<value.length;i++)await fields.nth(i).fill(value[i]);}
 async function login(p,code){await p.locator("[data-pin-login-form] [name=phone]").fill(phone);await fillPin(p,"pin",code);await p.getByRole("button",{name:"Entrar",exact:true}).click();}
 async function signedIn(p){await p.locator(".client-bottom-nav").waitFor({timeout:45000});}
 async function signOut(p){await p.locator(".client-bottom-nav").getByRole("button",{name:"Perfil"}).click();await p.locator('[data-action="sign-out"]').click();await p.locator("[data-pin-login-form]").waitFor({timeout:45000});}
