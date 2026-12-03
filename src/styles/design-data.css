@@ -7,7 +7,7 @@
 .commission-summary>div:first-child{padding-left:0}
 .commission-summary>div:last-child{padding-right:0;border-right:0}
 .commission-summary h2{
-  margin:7px 0 0;color:var(--sp-ink);font-family:'Body Grotesque Fit','Poppins',sans-serif;
+  margin:7px 0 0;color:var(--sp-ink);font-family:var(--sp-font-heading);
   font-size:25px;font-weight:500;letter-spacing:-.4px
 }
 .commission-group{margin:0 0 12px;overflow:hidden}
