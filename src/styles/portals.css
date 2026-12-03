@@ -24,7 +24,7 @@ body.marketing { margin: 0; background: var(--sp-paper); color: var(--sp-ink); f
 .login-options { position: absolute; inset: calc(100% + .45rem) 0 auto auto; min-width: 188px; padding: .4rem; background: var(--sp-paper); border: 1px solid var(--sp-line); border-radius: 12px; box-shadow: var(--sp-shadow); }
 .login-options a { min-height: 42px; display: flex; align-items: center; padding: .45rem .6rem; text-decoration: none; border-radius: 6px; white-space: nowrap; }
 .login-options a:hover, .login-options a:focus-visible { background: var(--sp-gold-soft); }
-.marketing .site-button { display: inline-flex; align-items: center; justify-content: center; gap: .7rem; padding: .72rem 1.22rem; min-height: 48px; border-radius: var(--sp-radius); background: var(--sp-ink); color: var(--sp-paper); text-decoration: none; font-size: .875rem; font-weight: 600; }
+.marketing .site-button { display: inline-flex; align-items: center; justify-content: center; gap: .7rem; padding: .72rem 1.22rem; min-height: 48px; border-radius: var(--sp-radius); background: var(--sp-action); color: var(--sp-on-action); text-decoration: none; font-size: .875rem; font-weight: 600; }
 .marketing .site-button:hover { background: var(--sp-action-hover); }
 .marketing .header-cta { min-height: 42px; padding: .55rem .9rem; }
 .site-button span { font-size: 1.15rem; line-height: 1; }
@@ -76,3 +76,12 @@ body.marketing { margin: 0; background: var(--sp-paper); color: var(--sp-ink); f
   .final-cta { flex-direction: column; align-items: flex-start; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+/* Alternância global da aparência no cabeçalho comercial. */
+.marketing .sp-theme-toggle { display:grid; place-items:center; width:44px; height:44px; padding:0; border:1px solid var(--sp-line); border-radius:var(--sp-control-radius); background:var(--sp-paper); color:var(--sp-ink); cursor:pointer; }
+.marketing .sp-theme-toggle:focus-visible { outline:2px solid var(--sp-focus-ring); outline-offset:3px; }
+.marketing .sp-theme-toggle:hover { background:var(--sp-soft); }
+.marketing .sp-theme-sun, :root[data-theme="dark"] .marketing .sp-theme-moon { display:none; }
+:root[data-theme="dark"] .marketing .sp-theme-sun { display:block; }
+.marketing .site-brand strong { font-family:var(--sp-font-heading); }
+@media(max-width:560px){ .marketing .site-nav { gap:.5rem; } .marketing .header-content { gap:.5rem; } }
