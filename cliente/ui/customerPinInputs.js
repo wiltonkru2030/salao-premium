@@ -1,11 +1,11 @@
 /** Campos de PIN reutilizáveis, sem persistência. */
 import {distributePinDigits,validateCustomerPin,CUSTOMER_PIN_LENGTH} from "../utils/customer-pin-fields.js";
 
-/** Cria seis campos acessíveis, com teclado numérico e ocultação dos números. */
-export function renderPinInputs(kind="pin"){
+/** Cria quatro campos (ou seis no login de compatibilidade) acessíveis, com teclado numérico e ocultação dos números. */
+export function renderPinInputs(kind="pin",{allowLegacy=false}={}){
  if(!["pin","confirmation"].includes(kind))throw new Error("Campo de PIN inválido.");
  const label=kind==="pin"?"PIN":"Confirmação do PIN";
- return '<div class="customer-pin-slots" data-pin-group="'+kind+'" role="group" aria-label="'+label+'">'+Array.from({length:CUSTOMER_PIN_LENGTH},(_,i)=>'<input class="customer-pin-slot" type="password" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="1" pattern="[0-9]" required aria-label="'+label+' — dígito '+(i+1)+'" data-pin-index="'+i+'">').join("")+'</div>';
+ return '<div class="customer-pin-slots" data-pin-group="'+kind+'" data-legacy="false" role="group" aria-label="'+label+'">'+Array.from({length:allowLegacy?6:CUSTOMER_PIN_LENGTH},(_,i)=>'<input class="customer-pin-slot" type="password" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="1" pattern="[0-9]" '+(i>=CUSTOMER_PIN_LENGTH?'hidden disabled':'required')+' aria-label="'+label+' — dígito '+(i+1)+'" data-pin-index="'+i+'">').join("")+'</div>';
 }
 
 /** Lê os campos ativos apenas quando o formulário for submetido. */
@@ -13,8 +13,8 @@ export function readPinInputs(form,kind){
  if(!["pin","confirmation"].includes(kind))throw new Error("Campo de PIN inválido.");
  const group=form.querySelector('[data-pin-group="'+kind+'"]');
  const fields=Array.from(group?.querySelectorAll("input:not(:disabled)")||[]);
- if(![4,6].includes(fields.length)||fields.some(field=>!(/^[0-9]$/).test(field.value)))return validateCustomerPin("",{legacy:fields.length===4});
- return validateCustomerPin(fields.map(field=>field.value).join(""),{legacy:fields.length===4});
+ if(![4,6].includes(fields.length)||fields.some(field=>!(/^[0-9]$/).test(field.value)))return validateCustomerPin("",{legacy:fields.length===6});
+ return validateCustomerPin(fields.map(field=>field.value).join(""),{legacy:fields.length===6});
 }
 
 /** Eventos delegados: avanço, colagem e retorno, sem guardar PIN fora dos inputs. */
@@ -34,8 +34,8 @@ export function bindPinInputs(root){
  const change=e=>{
   if(!e.target?.matches?.("[data-pin-legacy]"))return;
   const group=e.target.closest("form")?.querySelector('[data-pin-group="pin"]');if(!group)return;
-  const legacy=e.target.checked;group.dataset.legacy=String(legacy);
-  group.querySelectorAll("input").forEach((field,i)=>{field.value="";field.disabled=legacy&&i>=4;field.hidden=field.disabled;field.required=!field.disabled;});
+  const legacy=e.target.checked;group.dataset.legacy=String(legacy);const label=e.target.closest('form')?.querySelector('[data-pin-login-label]');if(label)label.textContent=legacy?'PIN de 6 dígitos':'PIN de 4 dígitos';
+  group.querySelectorAll("input").forEach((field,i)=>{field.value="";field.disabled=!legacy&&i>=4;field.hidden=field.disabled;field.required=!field.disabled;});
   group.querySelector("input")?.focus();
  };
  root.addEventListener("change",change);
