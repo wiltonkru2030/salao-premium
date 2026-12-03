@@ -4,7 +4,7 @@
 - Superfícies brancas e cinzas muito claros.
 - Texto preto/grafite; cinza para informação secundária.
 - Dourado discreto como acento, nunca como fundo dominante.
-- Poppins na interface; Body Grotesque Fit em títulos somente quando a fonte estiver disponível.
+- Poppins na interface; Barlow Semi Condensed em títulos (SIL Open Font License 1.1), carregada pelo CSS global.
 - Bordas suaves, sombras discretas, foco visível e componentes consistentes.
 - Layout responsivo para desktop, tablet e celular.
 
