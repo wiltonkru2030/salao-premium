@@ -10,7 +10,7 @@ const input={phone:"67999991234",pin:"028493"};
 assert.equal(await access.login(input),true);
 assert.equal(await access.enroll({...input,fullName:"Pessoa QA",birthDate:"2000-02-29",confirmation:"028493"}),true);
 assert.equal(stored,"x".repeat(43));
-assert.equal(await access.recover({...input,proof:"p".repeat(32)}),true);
+assert.equal(await access.recover({...input,proof:"p".repeat(43)}),true);
 assert.equal(calls,3);
 await assert.rejects(()=>access.login({...input,pin:"123"}));assert.equal(calls,3);
 stored=null;await assert.rejects(()=>access.login(input),/aparelho ainda não está autorizado/);assert.equal(calls,3);
@@ -57,3 +57,12 @@ assert.match(customerMessage("access_denied"),/cancelada/);
 assert.match(customerMessage("Failed to fetch"),/internet/);
 assert.doesNotMatch(customerMessage("SQLSTATE permission denied"),/SQLSTATE|permission denied/);
 console.log("Feedback de autenticação em português: OK");
+
+// Não confundir indisponibilidade do gateway com ausência de OTP.
+assert.equal(await createCustomerPinAccess().otpStatus(),false);
+const statusAccess=request=>createCustomerPinAccess({auth,deviceVault,transport:{request}});
+assert.equal(await statusAccess(async()=>({enabled:false})).otpStatus(),false);
+assert.equal(await statusAccess(async()=>({enabled:true})).otpStatus(),true);
+await assert.rejects(()=>statusAccess(async()=>({})).otpStatus(),/métodos de recuperação/);
+await assert.rejects(()=>statusAccess(async()=>{throw new Error("offline")}).otpStatus(),/offline/);
+await assert.rejects(()=>access.recover({...input,proof:"p".repeat(32)}));
