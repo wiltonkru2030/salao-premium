@@ -1,14 +1,15 @@
 /**
  * Módulo: authService.js
  * Responsabilidade: encapsular autenticação global da cliente com Supabase Auth.
- * Google e Passkey comprovam a identidade. PIN de quatro dígitos não é login
- * autônomo nem recuperação de conta; depende de armazenamento seguro nativo.
+ * Google e Passkey comprovam a identidade. PIN de seis dígitos não é login
+ * autônomo nem recuperação de conta; depende de uma credencial de dispositivo autorizado.
  */
 import { supabase } from "../supabase.client.js";
 import {nativeRuntime} from "./native-runtime.js";
 import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from "../../src/supabase/config.js";
 import {requireGoogleProvider} from "./customer-google-availability.js";
 import {createGoogleNativeFlow} from "./customer-google-native.js";
+import {createGoogleWebLink} from "./customer-google-web.js";
 import { customerAuthError, safeClientRedirect } from "../auth-utils.js";
 
 function unwrap(result, fallback) {
@@ -21,6 +22,12 @@ function unwrap(result, fallback) {
 }
 
 const googleNative=nativeRuntime?.oauth?createGoogleNativeFlow({auth:supabase.auth,storage:nativeRuntime.storage,origin:new URL(SUPABASE_URL).origin,open:nativeRuntime.oauth.open,close:nativeRuntime.oauth.close}):null;
+// O armazenamento é acessado apenas no navegador quando o vínculo QA está habilitado.
+const googleWeb=!globalThis.Capacitor?.isNativePlatform?.()?createGoogleWebLink({
+ auth:supabase.auth,origin:new URL(SUPABASE_URL).origin,
+ storage:{getItem:key=>sessionStorage.getItem(key),setItem:(key,value)=>sessionStorage.setItem(key,value),removeItem:key=>sessionStorage.removeItem(key)},
+ navigate:url=>window.location.assign(url)
+}):null;
 export async function bindGoogleNativeReturn(onError=()=>{}){
  if(!googleNative)return;
  const receive=url=>googleNative.receive(url).catch(error=>onError(customerAuthError(error)));
@@ -45,7 +52,8 @@ export async function linkCustomerGoogle(){
  const user=await getCurrentUser();if(!user?.id)throw new Error("Entre na sua conta antes de conectar o Google.");
  if(user.identities?.some(i=>i.provider==="google"))return;
  if(globalThis.Capacitor?.isNativePlatform?.()){if(!googleNative)throw new Error("A conexão Google ainda não está disponível neste aparelho.");return googleNative.start("link");}
- return unwrap(await supabase.auth.linkIdentity({provider:"google",options:{redirectTo:safeClientRedirect(window.location.origin),queryParams:{prompt:"select_account"}}}));
+ if(!googleWeb)throw new Error("A conexão Google ainda não está disponível neste navegador.");
+ return googleWeb.start(user.id,safeClientRedirect(window.location.origin));
 }
 /** Verifica suporte antes de iniciar a cerimônia WebAuthn; Google permanece disponível. */
 function requirePasskeySupport(method){
@@ -72,7 +80,7 @@ export async function getCurrentSession() {
 export async function getCurrentUser() {
   const { data, error } = await supabase.auth.getUser();
   if(error){const failure=new Error(customerAuthError(error));failure.code=error.code;failure.status=error.status;failure.name=error.name||"Error";throw failure;}
-  return data.user;
+  return googleLinkAvailable&&googleWeb?googleWeb.verify(data.user):data.user;
 }
 
 // Encerrar somente a Área da Cliente, mantendo painel e aplicativo profissional.
