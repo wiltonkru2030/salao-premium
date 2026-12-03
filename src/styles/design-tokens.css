@@ -1,10 +1,10 @@
 /* SALÃO PREMIUM — tokens compartilhados por painel, app profissional e app cliente.
    Sem seletores de layout. Alterações de marca devem começar neste arquivo.
-   A fonte de título usa fallback até que o arquivo licenciado esteja disponível. */
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
+   Títulos: Barlow Semi Condensed, SIL OFL 1.1; interface: Poppins. */
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700;800&family=Poppins:wght@400;500;600;700&display=swap');
 :root{
  --sp-font-ui:'Poppins',Arial,sans-serif;
- --sp-font-heading:'Body Grotesque Fit','Poppins',Arial,sans-serif;
+ --sp-font-heading:'Barlow Semi Condensed','Poppins',Arial,sans-serif;
  --sp-ink:#242320;
  --sp-muted:#68655f;
  --sp-soft:#f7f6f3;
