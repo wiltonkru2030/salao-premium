@@ -85,3 +85,6 @@ body.marketing { margin: 0; background: var(--sp-paper); color: var(--sp-ink); f
 :root[data-theme="dark"] .marketing .sp-theme-sun { display:block; }
 .marketing .site-brand strong { font-family:var(--sp-font-heading); }
 @media(max-width:560px){ .marketing .site-nav { gap:.5rem; } .marketing .header-content { gap:.5rem; } }
+
+/* Títulos comerciais seguem o mesmo peso da marca dos aplicativos. */
+.marketing :is(h1,h2,h3,.site-brand strong){font-family:var(--sp-font-heading);font-weight:700}
