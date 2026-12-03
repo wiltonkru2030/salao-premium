@@ -6,9 +6,13 @@
  */
 import {createClient} from "npm:@supabase/supabase-js@2.119.0";
 const QA="https://eaiutjqvyesboldcznyr.supabase.co";
+const PRODUCTION="https://vlifbvzlyzoncefvfgol.supabase.co";
 const url=Deno.env.get("SUPABASE_URL")||"";
 const adminKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"";
 const publicKey=Deno.env.get("SUPABASE_ANON_KEY")||"";
+// Produção permanece fechada até configuração explícita e revisão do limite por origem.
+const productionOrigins=(Deno.env.get("CUSTOMER_PIN_ALLOWED_ORIGINS")||"").split(",").map(x=>x.trim()).filter(x=>{try{const u=new URL(x);return u.protocol==="https:"&&u.origin===x;}catch{return false;}});
+const productionEnabled=url===PRODUCTION&&Deno.env.get("CUSTOMER_PIN_PRODUCTION_ENABLED")==="true"&&productionOrigins.length>0;
 const encoder=new TextEncoder();
 const hex=(bytes:Uint8Array)=>Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
 const unhex=(value:string)=>Uint8Array.from(value.match(/../g)||[],x=>parseInt(x,16));
@@ -52,6 +56,8 @@ async function sendOtp(phone:string,code:string){
  return state!=="paused";
 }
 function acceptableOrigin(origin:string){
+ if(url===PRODUCTION)return productionEnabled&&productionOrigins.includes(origin);
+ if(url!==QA)return false;
  if(["http://127.0.0.1:4173","http://localhost:4173","capacitor://localhost","https://localhost"].includes(origin))return true;
  return /^https:\/\/salao-premium--professional-qa-[a-z0-9-]+\.web\.app$/.test(origin);
 }
@@ -66,7 +72,7 @@ Deno.serve(async req=>{
   "Access-Control-Allow-Headers":"content-type,apikey,authorization,x-client-info",
   "Access-Control-Allow-Methods":"POST, OPTIONS"};
  const reply=(status:number,body:unknown)=>new Response(JSON.stringify(body),{status,headers});
- if(url!==QA||!adminKey||!publicKey)return reply(503,{error:"Acesso indisponível."});
+ if((url!==QA&&!productionEnabled)||!adminKey||!publicKey)return reply(503,{error:"Acesso indisponível."});
  if(!acceptableOrigin(origin))return reply(403,{error:"Acesso indisponível."});
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers});
  if(req.method!=="POST")return reply(405,{error:"Método indisponível."});
@@ -112,8 +118,9 @@ Deno.serve(async req=>{
    if(!waReady()||typeof input.challenge!=="string"||!/^[0-9a-f-]{36}$/.test(input.challenge)||typeof input.code!=="string"||!/^[0-9]{6}$/.test(input.code))throw denied();
    if(await rpc("customer_wa_otp_verify",{p_id:input.challenge,p_phone:phone,p_purpose:purpose,p_device:deviceDigest,p_code:await hash("whatsapp-otp",input.challenge,phone,purpose,deviceDigest,input.code)})!==true)throw denied();
   }
-  // Orçamento global conservador no QA; produção requer origem confiável do gateway.
-  if(await rpc("customer_pin_service_attempt",{p_account:accountDigest,p_device:deviceDigest,p_origin:await hash("qa-global")})!==true)return reply(429,{error:"Não foi possível acessar. Tente novamente mais tarde."});
+  // Limite global conservador também em produção; não confiar em cabeçalhos de IP enviados pelo cliente.
+ // Revisar capacidade e mitigação de indisponibilidade antes de habilitar produção.
+  if(await rpc("customer_pin_service_attempt",{p_account:accountDigest,p_device:deviceDigest,p_origin:await hash(url===QA?"qa-global":"production-global")})!==true)return reply(429,{error:"Não foi possível acessar. Tente novamente mais tarde."});
   async function pinVerifier(salt:string){
    const material=await crypto.subtle.importKey("raw",await digest("pin",device,phone,pin),"PBKDF2",false,["deriveBits"]);
    return hex(new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:unhex(salt),iterations:100000},material,256)));
