@@ -96,7 +96,7 @@ justify-content:space-between;
 align-items:center;
 gap:16px;
 margin-bottom:23px}
-.page-head h1{font-family:'Body Grotesque Fit','Poppins',sans-serif;
+.page-head h1{font-family:var(--sp-font-heading);
 font-size:28px;
 line-height:1.2;
 font-weight:500;
