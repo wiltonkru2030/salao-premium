@@ -11,7 +11,7 @@ export function renderCustomerEnrollmentView({available=false,otp=false}={}){
  '<div class="entry-field"><label for="enroll-phone">WhatsApp com DDD</label><input id="enroll-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" data-mask="phone-international" maxlength="32" required placeholder="(67) 99999-9999"></div>'+
  '<div class="entry-field"><label for="enroll-birth">Data de nascimento</label><input id="enroll-birth" name="birthDate" type="date" autocomplete="bday" min="1900-01-01" max="'+customerToday()+'" required></div></div>'+
  (otp?otpFields("enroll"):"")+
- '<div class="entry-group" data-otp-protected '+(otp?"hidden":"")+'><span class="entry-kicker">Segurança da conta</span><p class="customer-pin-label">Crie seu PIN de 4 dígitos</p>'+renderPinInputs("pin")+
+ '<div class="entry-group" data-otp-protected '+(otp?"hidden":"")+'><span class="entry-kicker">Segurança da conta</span><p class="customer-pin-label">Crie seu PIN de 6 dígitos</p>'+renderPinInputs("pin")+
  '<p class="customer-pin-label">Confirme seu PIN</p>'+renderPinInputs("confirmation")+
  '<button class="client-button primary" type="submit" '+(available?"":"disabled")+'>Criar cadastro</button></div>'+
  (available?"":'<p class="client-note">Cadastro por PIN em implantação.</p>')+'</form><div class="customer-entry-divider"><span>ou</span></div><button type="button" class="client-button" data-action="google"><span class="customer-google-mark" aria-hidden="true">G</span>Cadastrar com Google</button><button type="button" class="entry-link" data-action="back-to-customer-login">Já tenho conta · Entrar</button></section>';
