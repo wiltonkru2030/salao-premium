@@ -7,7 +7,7 @@
 #cliente-app .customer-entry-fields{display:grid;gap:12px;text-align:left;min-width:0}
 #cliente-app .customer-entry-fields label{font-size:13px;font-weight:600}
 #cliente-app .customer-pin-label{margin:4px 0 0;text-align:center;font-size:13px;color:var(--color-muted)}
-#cliente-app .customer-pin-slots{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;width:min(100%,336px);margin:auto}
+#cliente-app .customer-pin-slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:min(100%,336px);margin:auto}
 #cliente-app .customer-pin-slot{display:grid;place-items:center;min-height:54px;border:1px solid var(--sp-line-strong);border-radius:var(--client-field-radius);color:var(--color-muted);font-size:22px}
 #cliente-app .customer-entry .client-note{margin:0}
 #cliente-app .customer-entry-divider{display:flex;align-items:center;gap:12px;color:var(--color-muted);font-size:13px}
@@ -30,7 +30,7 @@
 .customer-recovery-dialog code{display:block;overflow-wrap:anywhere;user-select:all;padding:14px;margin:16px 0;border:1px solid var(--color-border);border-radius:8px}
 .customer-recovery-dialog button{width:100%;margin-top:10px}
 
-#cliente-app .customer-pin-slots[data-legacy="true"]{grid-template-columns:repeat(4,minmax(0,1fr));max-width:252px}
+#cliente-app .customer-pin-slots[data-legacy="true"]{grid-template-columns:repeat(6,minmax(0,1fr));max-width:336px}
 #cliente-app .customer-pin-slot[hidden]{display:none!important}
 #cliente-app .customer-legacy-pin{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:400;color:var(--color-muted)}
 
