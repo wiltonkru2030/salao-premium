@@ -34,5 +34,10 @@
     "date": "2026-12-02",
     "scope": "portal-navigation-and-account-entry",
     "notes": "Página inicial, rotas de cada portal, cadastro e recuperação conforme o método de acesso existente."
+  },
+  "portalVisualRelease": {
+    "date": "2026-12-02",
+    "scope": "marketing-home-and-customer-visual",
+    "notes": "Home comercial, menu de entrada dos três portais e atualização visual web da Área da Cliente com os métodos de acesso de produção."
   }
 }

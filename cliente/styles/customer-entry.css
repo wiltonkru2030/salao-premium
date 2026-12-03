@@ -1,0 +1,43 @@
+/* Acesso web da cliente: uma coluna, marca oficial e controles de toque. */
+#cliente-app:has(.customer-entry) {
+  min-height: 100dvh;
+  padding: max(24px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background: var(--color-bg);
+}
+#cliente-app .customer-entry {
+  display: grid;
+  gap: 18px;
+  width: min(100%, 440px);
+  border-radius: 20px;
+  padding: clamp(24px, 6vw, 38px);
+}
+#cliente-app .customer-entry-brand { justify-content: center; gap: 12px; margin: 0; }
+#cliente-app .customer-entry-brand img { width: 54px; height: 54px; }
+#cliente-app .entry-heading { text-align: center; }
+#cliente-app .entry-heading h1 {
+  font-family: var(--sp-font-heading);
+  margin: 0 0 8px;
+  font-size: clamp(25px, 7vw, 33px);
+  line-height: 1.15;
+}
+#cliente-app .entry-heading p { margin: 0; font-size: 13px; }
+#cliente-app .customer-entry .client-actions { gap: 10px; }
+#cliente-app .customer-entry .client-alert { margin: 0; }
+#cliente-app .customer-entry a.client-button { text-decoration: none; }
+#cliente-app .entry-signup { border-color: var(--color-gold); }
+#cliente-app .entry-return {
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-text);
+  font-size: 13px;
+  text-underline-offset: 4px;
+}
+#cliente-app .entry-separator { display: flex; align-items: center; gap: 12px; color: var(--color-muted); font-size: 12px; }
+#cliente-app .entry-separator::before,
+#cliente-app .entry-separator::after { content: ""; height: 1px; flex: 1; background: var(--color-border); }
+@media (max-width: 480px) {
+  #cliente-app .customer-entry { gap: 15px; padding: 24px 18px 16px; }
+}

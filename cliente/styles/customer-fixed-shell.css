@@ -1,0 +1,78 @@
+/* Estrutura fixa e áreas seguras do App Cliente (web, Android e iOS).
+ * Capacitor 8 injeta --safe-area-inset-* no Android; Safari utiliza env().
+ * Mantemos a rolagem no documento para preservar foco, scrollIntoView e navegação existentes.
+ */
+#cliente-app{
+ --client-safe-top:max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px));
+ --client-safe-bottom:max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px));
+ --client-safe-left:max(env(safe-area-inset-left,0px),var(--safe-area-inset-left,0px));
+ --client-safe-right:max(env(safe-area-inset-right,0px),var(--safe-area-inset-right,0px));
+}
+#cliente-app .app-header{
+ position:sticky;top:0;z-index:20;
+ padding-top:calc(12px + var(--client-safe-top));
+ padding-bottom:12px;
+ padding-left:max(10px,var(--client-safe-left));
+ padding-right:max(10px,var(--client-safe-right));
+ background:var(--color-surface);
+}
+#cliente-app .client-app-shell{
+ padding-bottom:calc(90px + var(--client-safe-bottom));
+}
+#cliente-app .client-app-shell .client-bottom-nav{
+ position:fixed;bottom:0;z-index:25;
+ padding-bottom:calc(9px + var(--client-safe-bottom));
+ padding-left:max(14px,var(--client-safe-left));
+ padding-right:max(14px,var(--client-safe-right));
+}
+#cliente-app .client-app-shell .page-content{
+ padding-left:max(17px,var(--client-safe-left));
+ padding-right:max(17px,var(--client-safe-right));
+}
+#cliente-app .client-app-shell:has(.customer-booking){padding-bottom:0}
+#cliente-app .client-app-shell .customer-booking.has-booking-footer{
+ padding-bottom:calc(220px + var(--client-safe-bottom));
+}
+#cliente-app .booking-fixed-footer{
+ padding-bottom:calc(14px + var(--client-safe-bottom));
+ padding-left:max(20px,var(--client-safe-left));
+ padding-right:max(20px,var(--client-safe-right));
+}
+#cliente-app:not(:has(.client-app-shell,.customer-splash)){
+ padding-top:max(14px,var(--client-safe-top));
+ padding-bottom:max(14px,var(--client-safe-bottom));
+}
+@media(min-width:481px){
+ #cliente-app .app-header{padding-left:max(22px,var(--client-safe-left));padding-right:max(22px,var(--client-safe-right))}
+ #cliente-app .client-app-shell .page-content{padding-left:max(22px,var(--client-safe-left));padding-right:max(22px,var(--client-safe-right))}
+}
+
+/* Android: a Activity desconta as barras físicas; só o painel central tem rolagem.
+ * Sem depender de env() da WebView nem de position:sticky.
+ */
+html[data-customer-native="android"]:has(.client-app-shell),
+html[data-customer-native="android"]:has(.client-app-shell) body,
+html[data-customer-native="android"] #cliente-app:has(.client-app-shell){
+ height:100%;min-height:0;overflow:hidden;
+}
+html[data-customer-native="android"] #cliente-app{
+ --client-safe-top:0px;--client-safe-bottom:0px;--client-safe-left:0px;--client-safe-right:0px;
+}
+html[data-customer-native="android"] #cliente-app .client-app-shell{
+ display:flex;flex-direction:column;height:100%;min-height:0;padding:0;overflow:hidden;
+}
+html[data-customer-native="android"] #cliente-app .app-header{
+ position:relative;top:auto;flex:0 0 auto;z-index:20;padding:12px 16px;
+}
+html[data-customer-native="android"] #cliente-app .client-app-shell>main{
+ flex:1 1 0;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;
+}
+html[data-customer-native="android"] #cliente-app .client-app-shell>.client-alert{
+ flex:0 0 auto;
+}
+html[data-customer-native="android"] #cliente-app .client-app-shell>[data-bottom-nav]{flex:0 0 auto}
+html[data-customer-native="android"] #cliente-app .client-bottom-nav{
+ position:relative;bottom:auto;left:auto;transform:none;width:100%;padding:8px 14px 9px;
+}
+html[data-customer-native="android"] #cliente-app .client-app-shell .page-content{padding-bottom:24px}
+html[data-customer-native="android"] #cliente-app .client-app-shell .customer-booking.has-booking-footer{padding-bottom:220px}

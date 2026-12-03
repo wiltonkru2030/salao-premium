@@ -1,31 +1,46 @@
-/**
- * Tela de entrada da cliente.
- * Responsabilidade: apresentar os provedores de autenticação habilitados sem solicitar PIN inseguro.
- */
+/** Visual compacto da Área da Cliente, com os métodos de acesso publicados. */
 import { renderPlatformMark } from "../../src/components/platform-mark.js";
 import { escapeClientHtml } from "./view-utils.js";
-export function renderLoginView(notice = "", {mode = "login"} = {}) {
-  if (mode !== "login") {
-    const signup = mode === "signup";
-    return '<section class="client-panel login-panel"><div class="client-brand">' + renderPlatformMark() + '<strong>SALÃO PREMIUM</strong></div>' +
-      '<h1 class="client-title">' + (signup ? 'Crie seu cadastro' : 'Recupere seu acesso') + '</h1>' +
-      '<p class="client-description">' + (signup ? 'Confirme sua identidade com o Google. Em seguida, informe seu nome, WhatsApp e data de nascimento.' : 'Entre com a mesma conta Google que usou no cadastro. Se esqueceu a senha do Google, recupere sua conta pelo link abaixo.') + '</p>' +
-      '<div class="client-alert" data-notice role="status" ' + (notice ? "" : "hidden") + '>' + escapeClientHtml(notice) + '</div>' +
-      '<div class="client-actions"><button type="button" class="client-button primary" data-action="google">Continuar com Google</button>' +
-      (signup ? '' : '<a class="client-button" href="https://accounts.google.com/signin/recovery">Recuperar minha conta Google</a>') +
-      '<a class="client-button" href="/cliente/">Voltar ao login</a></div></section>';
-  }
-  return '<section class="client-panel login-panel">' +
-    '<div class="client-brand">' + renderPlatformMark() + '<div><strong>SALÃO PREMIUM</strong><small>ÁREA DA CLIENTE</small></div></div>' +
-    '<span class="eyebrow">SEU MOMENTO, DO SEU JEITO</span>' +
-    '<h1 class="client-title">Encontre seu próximo momento de cuidado.</h1>' +
-    '<p class="client-description">Uma única conta para descobrir salões, acompanhar seus horários e cuidar da sua rotina.</p>' +
-    '<div class="client-alert" data-notice role="status" ' + (notice ? "" : "hidden") + '>' + escapeClientHtml(notice) + '</div>' +
-    '<div class="client-actions"><button class="client-button primary" data-action="google">Continuar com Google</button><button class="client-button" data-action="passkey">Entrar com chave de acesso</button><button class="client-button" data-action="create-customer-account">Criar cadastro</button></div><p class="client-note">No primeiro acesso, confirme sua identidade com Google e preencha nome, WhatsApp e data de nascimento.</p>' +
-    '<p class="client-note"><a href="/cliente/redefinir-senha">Recuperar acesso</a></p>' +
-    '<p class="client-note">Sua conta é global. Seus agendamentos e dados de cada salão permanecem separados e protegidos.</p>' +
-    '<div class="client-foot">SALÃO PREMIUM · Acesso simples e protegido</div></section>';
+
+function entryHeader(title, description) {
+  return '<div class="client-brand customer-entry-brand">' + renderPlatformMark() +
+    '<div><strong>SALÃO PREMIUM</strong><small>ÁREA DA CLIENTE</small></div></div>' +
+    '<header class="entry-heading"><h1 class="client-title">' + escapeClientHtml(title) +
+    '</h1><p class="client-description">' + escapeClientHtml(description) + '</p></header>';
 }
 
-/** Tela de recuperação temporária: não mostra dados privados antes de verificar a sessão. */
-export function renderCustomerSessionRetryView(message){return '<section class="client-panel login-panel"><div class="client-brand">'+renderPlatformMark()+'<strong>SALÃO PREMIUM</strong></div><h1>Verificar sua conta</h1><p role="alert" data-notice>'+escapeClientHtml(message)+'</p><div class="client-actions"><button class="client-button primary" data-action="retry-customer-session">Tentar novamente</button><button class="client-button" data-action="sign-out">Sair da conta</button></div></section>';}
+function entryNotice(notice) {
+  return '<div class="client-alert" data-notice role="status" ' + (notice ? "" : "hidden") + '>' + escapeClientHtml(notice) + '</div>';
+}
+
+/** Renderiza a entrada, o cadastro ou a recuperação da conta. */
+export function renderLoginView(notice = "", {mode = "login"} = {}) {
+  const google = '<button type="button" class="client-button primary" data-action="google">Continuar com Google</button>';
+  if (mode !== "login") {
+    const signup = mode === "signup";
+    return '<section class="client-panel login-panel customer-entry">' +
+      entryHeader(signup ? "Crie seu cadastro" : "Recupere seu acesso",
+        signup ? "Confirme sua identidade com o Google para continuar o cadastro." : "Entre com a mesma conta Google que usou no seu cadastro.") +
+      entryNotice(notice) + '<div class="client-actions">' + google +
+      (signup ? '' : '<a class="client-button" href="https://accounts.google.com/signin/recovery">Recuperar minha conta Google</a>') +
+      '</div><a class="entry-return" href="/cliente/">Voltar ao login</a></section>';
+  }
+
+  return '<section class="client-panel login-panel customer-entry customer-login">' +
+    entryHeader("Entre na sua conta", "Agende serviços e acompanhe seus horários em um só lugar.") +
+    entryNotice(notice) +
+    '<div class="client-actions">' + google +
+    '<button type="button" class="client-button" data-action="passkey">Entrar com chave de acesso</button></div>' +
+    '<div class="entry-separator"><span>Primeiro acesso?</span></div>' +
+    '<button type="button" class="client-button entry-signup" data-action="create-customer-account">Criar cadastro</button>' +
+    '<a class="entry-return" href="/cliente/redefinir-senha">Recuperar acesso</a></section>';
+}
+
+/** Oferece nova verificação antes de abrir qualquer página privada. */
+export function renderCustomerSessionRetryView(message) {
+  return '<section class="client-panel login-panel customer-entry">' +
+    entryHeader("Verificar sua conta", "Confirme a conexão para continuar.") +
+    '<p class="client-alert error" role="alert" data-notice>' + escapeClientHtml(message) + '</p>' +
+    '<div class="client-actions"><button type="button" class="client-button primary" data-action="retry-customer-session">Tentar novamente</button>' +
+    '<button type="button" class="client-button" data-action="sign-out">Sair da conta</button></div></section>';
+}

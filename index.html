@@ -3,39 +3,84 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#191713">
-  <meta name="description" content="Acesse o Salão Premium para agendar serviços, atender clientes ou gerenciar seu salão.">
-  <title>Salão Premium</title>
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Salão Premium. Organize a agenda, a equipe e o financeiro do seu salão em um só sistema.">
+  <title>Salão Premium | Sistema de gestão para salões de beleza</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="/src/styles/portals.css">
   <script type="module" src="/src/scripts/portal-entry.js"></script>
 </head>
-<body>
-  <main class="portals">
-    <header class="portal-brand">
-      <img src="/brand/identidade-visual/logo/1_20261111_222414_0000.webp" alt="" width="56" height="56">
-      <span>Salão Premium</span>
-    </header>
-    <h1>Escolha seu portal</h1>
-    <div class="portal-grid">
-      <section>
-        <h2>Cliente</h2>
-        <p>Encontre salões, agende serviços e consulte seus horários.</p>
-        <a class="portal-primary" href="/cliente/">Abrir App Cliente</a>
-        <a href="/cliente/cadastro">Criar cadastro</a>
-      </section>
-      <section>
-        <h2>Profissional</h2>
-        <p>Acompanhe sua agenda, seus atendimentos e suas comissões.</p>
-        <a class="portal-primary" href="/profissional/">Abrir App Profissional</a>
-        <a href="/profissional/redefinir-senha">Recuperar acesso</a>
-      </section>
-      <section>
-        <h2>Painel do salão</h2>
-        <p>Gerencie equipe, agenda, caixa e operações do seu salão.</p>
-        <a class="portal-primary" href="/painel/login">Entrar no painel</a>
-        <a href="/painel/cadastro-salao">Cadastrar salão</a>
-      </section>
+<body class="marketing">
+  <header class="site-header">
+    <div class="site-width header-content">
+      <a class="site-brand" href="/" aria-label="Salão Premium, início">
+        <img src="/brand/identidade-visual/logo/1_20261111_222414_0000.webp" alt="" width="44" height="44">
+        <strong>Salão Premium</strong>
+      </a>
+      <nav class="site-nav" aria-label="Menu principal">
+        <a class="section-link" href="#recursos">Recursos</a>
+        <details class="login-menu" data-login-menu>
+          <summary>Entrar <span aria-hidden="true"></span></summary>
+          <div class="login-options">
+            <a href="/painel/login">Painel do salão</a>
+            <a href="/profissional/">App Profissional</a>
+            <a href="/cliente/">App Cliente</a>
+          </div>
+        </details>
+        <a class="site-button header-cta" href="/painel/cadastro-salao">Cadastrar salão</a>
+      </nav>
     </div>
+  </header>
+
+  <main id="inicio">
+    <section class="site-width hero">
+      <div class="hero-content">
+        <p class="hero-kicker">Sistema de gestão para salões de beleza</p>
+        <h1>Seu salão, <span>bem gerenciado.</span></h1>
+        <p class="hero-description">Organize seus horários, acompanhe sua equipe e saiba o que entra no caixa. Tudo conectado, do agendamento ao pagamento.</p>
+        <div class="hero-actions">
+          <a class="site-button" href="/painel/cadastro-salao">Cadastrar meu salão <span aria-hidden="true">↗</span></a>
+          <a class="site-text-link" href="#recursos">Conhecer o sistema <span aria-hidden="true">↓</span></a>
+        </div>
+      </div>
+      <figure class="hero-visual">
+        <img src="/brand/identidade-visual/salao-gestao.webp" alt="Profissional consulta a agenda no tablet, na recepção de um salão de beleza" width="1280" height="853" fetchpriority="high">
+        <figcaption><span aria-hidden="true"></span> Da reserva ao fechamento do caixa</figcaption>
+      </figure>
+    </section>
+
+    <section class="resources" id="recursos" aria-labelledby="resources-heading">
+      <div class="site-width">
+        <h2 id="resources-heading">O salão inteiro em sintonia.</h2>
+        <div class="resource-grid">
+          <article>
+            <h3>Agenda e clientes</h3>
+            <p>Consulte os horários da equipe, registre atendimentos e guarde o histórico de cada cliente.</p>
+          </article>
+          <article>
+            <h3>Equipe e comissões</h3>
+            <p>Cada profissional acompanha sua agenda, suas comandas e seus repasses no próprio app.</p>
+          </article>
+          <article>
+            <h3>Caixa e estoque</h3>
+            <p>Acompanhe pagamentos, registre despesas e confira a movimentação de produtos.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="site-width final-cta" aria-labelledby="cta-heading">
+      <h2 id="cta-heading">Comece pelo cadastro do seu salão.</h2>
+      <a class="site-button" href="/painel/cadastro-salao">Cadastrar meu salão <span aria-hidden="true">↗</span></a>
+    </section>
   </main>
+
+  <footer class="site-footer">
+    <div class="site-width footer-content">
+      <a class="site-brand" href="/"><strong>Salão Premium</strong></a>
+      <a href="/painel/login">Entrar no painel</a>
+    </div>
+  </footer>
 </body>
 </html>

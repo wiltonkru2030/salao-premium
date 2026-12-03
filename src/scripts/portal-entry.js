@@ -5,3 +5,15 @@ if (url.searchParams.has("code") || url.searchParams.has("error_code") ||
     fragment.has("access_token") || fragment.has("error_code")) {
   window.location.replace("/painel/login" + url.search + url.hash);
 }
+
+const loginMenu = document.querySelector("[data-login-menu]");
+if (loginMenu) {
+  document.addEventListener("pointerdown", event => {
+    if (!loginMenu.contains(event.target)) loginMenu.open = false;
+  });
+  loginMenu.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || !loginMenu.open) return;
+    loginMenu.open = false;
+    loginMenu.querySelector("summary").focus();
+  });
+}

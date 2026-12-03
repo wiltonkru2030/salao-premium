@@ -30,3 +30,7 @@
 @import url("./styles/client-ui-contract.css");
 
 @import url("./styles/customer-splash.css");
+
+@import url("./styles/customer-fixed-shell.css");
+@import url("./styles/customer-refinement.css");
+@import url("./styles/customer-entry.css");
