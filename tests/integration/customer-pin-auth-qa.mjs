@@ -21,14 +21,14 @@ const authUser=async result=>{
  assert.equal(user.app_metadata.account_type,"customer");assert.equal(user.app_metadata.customer_pin_only,true);
  return user.id;
 };
-const pin="0284",newPin="6842";
+const pin="028493",newPin="684219";
 const enrolled=await call({kind:"enroll",phone,pin,device:first,fullName,birthDate:"2000-02-29"});
 const userId=await authUser(enrolled);
 console.log("QA_CREATED_USER_ID="+userId);
 assert.equal(enrolled.device,first);assert.match(enrolled.recoveryCode,/^[A-Za-z0-9_-]{43}$/);
 const profile=await fetch(origin+"/rest/v1/customer_profiles?select=full_name,phone_e164,birth_date,phone_verified_at,email",{headers:{apikey:key,Authorization:"Bearer "+enrolled.session.access_token}});
 assert.equal(profile.status,200);const rows=await profile.json();assert.equal(rows.length,1);assert.equal(rows[0].full_name,fullName);assert.equal(rows[0].phone_e164,phone);assert.equal(rows[0].birth_date,"2000-02-29");assert.equal(rows[0].phone_verified_at,null);assert.equal(rows[0].email,null);
-await call({kind:"login",phone,pin:"1111",device:first},false);
+await call({kind:"login",phone,pin:"111111",device:first},false);
 assert.equal(await authUser(await call({kind:"login",phone,pin,device:first})),userId);
 const recovered=await call({kind:"recover",phone,pin:newPin,device:second,proof:enrolled.recoveryCode});
 assert.equal(await authUser(recovered),userId);assert.notEqual(recovered.recoveryCode,enrolled.recoveryCode);
