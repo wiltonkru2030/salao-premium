@@ -13,7 +13,7 @@ color:var(--sp-gold-text);
 font-weight:600}
 .professional-page-toolbar h2{margin:0;
 color:var(--sp-ink);
-font-family:'Body Grotesque Fit','Poppins',sans-serif;
+font-family:var(--sp-font-heading);
 font-size:25px;
 font-weight:500;
 letter-spacing:-.6px}
@@ -236,7 +236,7 @@ box-shadow:0 25px 90px #0003}
 backdrop-filter:blur(4px)}
 .professional-modal-head{padding:22px 25px;
 background:var(--sp-paper)}
-.professional-modal-head h2{font-family:'Body Grotesque Fit','Poppins',sans-serif;
+.professional-modal-head h2{font-family:var(--sp-font-heading);
 font-size:21px;
 font-weight:500;
 letter-spacing:-.3px}
