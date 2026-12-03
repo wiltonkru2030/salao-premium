@@ -44,5 +44,11 @@
     "date": "2026-12-02",
     "scope": "customer-web-login-android-layout",
     "notes": "Composição de login do APK na web. WhatsApp e PIN visíveis e desativados enquanto o fluxo está em homologação."
+  },
+  "globalVisualRelease": {
+    "date": "2026-12-02",
+    "scope": "marketing-theme-and-shared-typography",
+    "sourceCommit": "4241cbca4b6241fb44e86e5e559d6aae4921861c",
+    "notes": "Promover alterações visuais da página comercial e tipografia compartilhada, sem ativar PIN experimental ou alterar contratos de autenticação."
   }
 }
