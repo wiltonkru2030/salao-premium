@@ -36,3 +36,20 @@ await assert.rejects(()=>requireGoogleProvider({...config,link:true,fetchImpl:fl
 await assert.rejects(()=>requireGoogleProvider({...config,fetchImpl:async()=>{throw Error("network")}}),/Confira sua conexão/);
 assert.equal(await requireGoogleProvider({...config,link:true,fetchImpl:flags(true,true)}),true);
 console.log("Google: configuração desativada, vinculação bloqueada e indisponibilidade tratados.");
+
+// Vínculo web: intenção de uso único, destino confiável e identidade preservada.
+import {createGoogleWebLink} from "./services/customer-google-web.js";
+let linkIntent=null,linkUrl=null,linkClock=1000;
+const webLinkAuth={getUser:async()=>({data:{user}}),linkIdentity:async()=>({data:{url:"https://qa.example.invalid/auth/v1/user/identities/authorize?provider=google"}})};
+const webLink=createGoogleWebLink({auth:webLinkAuth,origin:"https://qa.example.invalid",storage:{getItem:()=>linkIntent,setItem:(_k,v)=>{linkIntent=v},removeItem:()=>{linkIntent=null}},navigate:url=>{linkUrl=url},now:()=>linkClock});
+await webLink.start(user.id,"https://example.invalid/cliente/");
+assert.match(linkUrl,/provider=google/);
+assert.equal(webLink.verify(user),user);
+assert.equal(linkIntent,null);
+await webLink.start(user.id,"https://example.invalid/cliente/");
+assert.throws(()=>webLink.verify({id:"other"}),error=>error.code==="CUSTOMER_SESSION_MISMATCH");
+await webLink.start(user.id,"https://example.invalid/cliente/");
+linkClock+=600001;
+assert.throws(()=>webLink.verify(user),error=>error.code==="CUSTOMER_SESSION_MISMATCH");
+await assert.rejects(()=>webLink.start("other","https://example.invalid/cliente/"),error=>error.code==="CUSTOMER_SESSION_MISMATCH");
+console.log("Vínculo Google web: intenção, identidade e expiração verificadas.");
