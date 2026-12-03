@@ -148,3 +148,6 @@ font-size:12px}
 :is(#app,#professional-app,#cliente-app) {font-family:var(--sp-font-ui)}
 :is(#app,#professional-app,#cliente-app) :is(h2,h3,h4,.client-brand strong,.sp-professional-brand strong){font-family:var(--sp-font-heading)}
 :is(#app,#professional-app,#cliente-app) :is(input,textarea)::placeholder{color:var(--sp-muted)}
+
+/* Peso de marca para os títulos em todas as entradas. */
+:is(#app,#professional-app,#cliente-app) :is(h1,h2,h3,h4,.client-title){font-family:var(--sp-font-heading);font-weight:700}
