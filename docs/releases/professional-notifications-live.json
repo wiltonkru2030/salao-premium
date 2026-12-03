@@ -50,5 +50,11 @@
     "scope": "marketing-theme-and-shared-typography",
     "sourceCommit": "4241cbca4b6241fb44e86e5e559d6aae4921861c",
     "notes": "Promover alterações visuais da página comercial e tipografia compartilhada, sem ativar PIN experimental ou alterar contratos de autenticação."
+  },
+  "customerAndroidPolishRelease": {
+    "date": "2026-12-02",
+    "scope": "customer-android-visual-parity",
+    "sourceCommit": "4453bd7529a0c2237476a96c48bceeb01ad33e15",
+    "notes": "Acabamento visual da branch Android aplicado à web; métodos de acesso live preservados."
   }
 }
