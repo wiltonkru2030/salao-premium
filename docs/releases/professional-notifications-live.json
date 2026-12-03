@@ -39,5 +39,10 @@
     "date": "2026-12-02",
     "scope": "marketing-home-and-customer-visual",
     "notes": "Home comercial, menu de entrada dos três portais e atualização visual web da Área da Cliente com os métodos de acesso de produção."
+  },
+  "customerLoginVisualRelease": {
+    "date": "2026-12-02",
+    "scope": "customer-web-login-android-layout",
+    "notes": "Composição de login do APK na web. WhatsApp e PIN visíveis e desativados enquanto o fluxo está em homologação."
   }
 }
