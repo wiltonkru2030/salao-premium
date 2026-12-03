@@ -27,7 +27,7 @@ for(const entry of entries){
 }
 const tokens=read("src/styles/design-tokens.css");
 assert.match(tokens,/--sp-font-ui:[^;]*Poppins/);
-assert.match(tokens,/--sp-font-heading:[^;]*Body Grotesque Fit/);
+assert.match(tokens,/--sp-font-heading:[^;]*Barlow Semi Condensed/);
 assert.match(tokens,/--sp-control-height:44px/);
 const controls=read("src/styles/shared-controls.css");
 assert.match(controls,/prefers-reduced-motion/);
