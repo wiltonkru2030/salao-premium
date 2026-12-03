@@ -143,3 +143,8 @@ font-size:12px}
 :is(#app,#professional-app,#cliente-app) .autocomplete-rich .autocomplete-empty{padding:10px 12px;font-size:var(--sp-caption-size);line-height:1.5}
 :is(#app,#professional-app,#cliente-app) .autocomplete-rich .autocomplete-create{justify-content:flex-start;color:var(--sp-gold-text);font-weight:600;background:var(--sp-gold-soft)}
 :is(#app,#professional-app,#cliente-app) .autocomplete-result-icon{font-size:20px;font-weight:400;line-height:1;display:grid;place-items:center;flex:none;width:22px}
+
+/* Tipografia comum também nos títulos secundários, diálogos e marcas dos portais. */
+:is(#app,#professional-app,#cliente-app) {font-family:var(--sp-font-ui)}
+:is(#app,#professional-app,#cliente-app) :is(h2,h3,h4,.client-brand strong,.sp-professional-brand strong){font-family:var(--sp-font-heading)}
+:is(#app,#professional-app,#cliente-app) :is(input,textarea)::placeholder{color:var(--sp-muted)}
