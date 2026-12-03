@@ -56,5 +56,11 @@
     "scope": "customer-android-visual-parity",
     "sourceCommit": "4453bd7529a0c2237476a96c48bceeb01ad33e15",
     "notes": "Acabamento visual da branch Android aplicado à web; métodos de acesso live preservados."
+  },
+  "globalTypographyRelease": {
+    "date": "2026-12-02",
+    "scope": "all-web-portals-open-font",
+    "sourceCommit": "bad5b1f487c06c9766e21acbfff5022ee660b06f",
+    "notes": "Barlow Semi Condensed OFL 1.1 nos títulos, Poppins na interface, via Google Fonts e tokens globais."
   }
 }
