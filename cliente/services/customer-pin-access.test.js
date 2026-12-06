@@ -74,3 +74,11 @@ await assert.rejects(()=>liveAccess.login({...input,pin:"0284"}),/seis dígitos/
 await assert.rejects(()=>liveAccess.enroll({...input,fullName:"Pessoa QA",birthDate:"2000-02-29",confirmation:"028493"}),/Solicite e informe/);
 assert.equal(liveCalls,0);
 console.log("Produção: PIN de seis dígitos e prova OTP obrigatória no cadastro.");
+
+// Ausência do serviço não deve ser apresentada como erro de PIN ou confirmação desabilitada.
+const offlineGateway=Object.assign(new Error("backend"),{code:"PIN_UNAVAILABLE"});
+const outage=createCustomerPinAccess({auth,deviceVault:otpVault,transport:{request:async()=>{throw offlineGateway;}}});
+await assert.rejects(()=>outage.otpStatus(),/temporariamente indisponível/);
+await assert.rejects(()=>outage.otpStart(input.phone,"enroll"),/temporariamente indisponível/);
+stored="test-device";
+await assert.rejects(()=>outage.login(input),/temporariamente indisponível/);
