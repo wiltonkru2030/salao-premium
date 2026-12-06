@@ -4,6 +4,7 @@
  * Segurança: todas as operações filtram org_id e dependem das políticas RLS do tenant.
  * Limite: a matriz é preservada; sua edição pertence ao cadastro da organização.
  */
+import {validSettingsDocument} from "../settings/settings-document.validation.js";
 const PAGE_SIZE=200;
 
 /** Traduz falhas do Supabase em mensagens seguras para a interface. */
@@ -29,6 +30,7 @@ function normalizeBranch(input={}) {
   if(name.length<2||name.length>120)throw new TypeError("Informe um nome de unidade entre 2 e 120 caracteres.");
   if(phone.length>30)throw new TypeError("O telefone deve ter até 30 caracteres.");
   if(email.length>160||(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))throw new TypeError("Informe um e-mail válido.");
+  if(document&&!validSettingsDocument(document))throw new TypeError("Informe um CPF ou CNPJ válido.");
   if(document.length>30)throw new TypeError("O documento deve ter até 30 caracteres.");
   return {name,phone:phone||null,email:email||null,document:document||null};
 }
@@ -45,7 +47,7 @@ export async function listBranches({client,orgId}={}) {
     for(let offset=0;;offset+=PAGE_SIZE) {
       const {data,error}=await client.from("branches")
         .select("id,org_id,name,phone,email,document,is_main,active,created_at,updated_at")
-        .eq("org_id",orgId).order("is_main",{ascending:false}).order("name",{ascending:true})
+        .eq("org_id",orgId).order("is_main",{ascending:false}).order("name",{ascending:true}).order("id")
         .range(offset,offset+PAGE_SIZE-1);
       if(error)throw error;
       const page=Array.isArray(data)?data:[];
@@ -71,13 +73,15 @@ export async function saveBranch({client,orgId,branchId=null,...input}={}) {
       if(readError)throw readError;
       if(!existing)throw new Error("A unidade selecionada não foi encontrada.");
       if(existing.is_main)throw new TypeError("Os dados da matriz devem ser alterados no cadastro da organização.");
-      const {error}=await client.from("branches").update(payload).eq("org_id",orgId).eq("id",branchId);
+      const {data,error}=await client.from("branches").update(payload).eq("org_id",orgId).eq("id",branchId).eq("is_main",false).select("id").maybeSingle();
       if(error)throw error;
+      if(!data?.id)throw new Error("Unidade não atualizada.");
     } else {
-      const {error}=await client.from("branches").insert({
+      const {data,error}=await client.from("branches").insert({
         org_id:orgId,...payload,address:{},is_main:false,active:true
-      });
+      }).select("id").single();
       if(error)throw error;
+      if(!data?.id)throw new Error("Unidade não confirmada.");
     }
   } catch(error) {
     if(error instanceof TypeError)throw error;
@@ -99,9 +103,10 @@ export async function setBranchActive({client,orgId,branchId,active}={}) {
     if(readError)throw readError;
     if(!existing)throw new Error("A unidade selecionada não foi encontrada.");
     if(existing.is_main)throw new TypeError("A matriz não pode ser inativada.");
-    const {error}=await client.from("branches").update({active,updated_at:new Date().toISOString()})
-      .eq("org_id",orgId).eq("id",branchId);
+    const {data,error}=await client.from("branches").update({active,updated_at:new Date().toISOString()})
+      .eq("org_id",orgId).eq("id",branchId).eq("is_main",false).select("id").maybeSingle();
     if(error)throw error;
+    if(!data?.id)throw new Error("Unidade não atualizada.");
   } catch(error) {
     if(error instanceof TypeError)throw error;
     throw mapBranchError(error);
