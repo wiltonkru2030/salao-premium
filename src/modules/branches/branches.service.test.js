@@ -16,6 +16,7 @@ function mockClient(tables={},error=null) {
       eq(key,value){call.filters.push([key,value]);return query;},
       order(key,options){call.orders??=[];call.orders.push([key,options]);return query;},
       range(start,end){call.range=[start,end];return query;},
+      single(){return Promise.resolve({data:error?null:{id:"new"},error});},
       maybeSingle(){const row=(tables[table]||[]).find(item=>call.filters.every(([key,value])=>item[key]===value));return Promise.resolve({data:row||null,error});},
       then(resolve,reject){
         if(error)return Promise.resolve({data:null,error}).then(resolve,reject);
@@ -37,11 +38,13 @@ async function run(){
   assert.equal(client.calls[2].payload.email,"unidade@email.com");
   assert.equal(client.calls[2].payload.is_main,false);
   await saveBranch({client,orgId:"org-a",branchId:"b1",name:"Unidade Atualizada"});
-  assert.deepEqual(client.calls[4].filters,[["org_id","org-a"],["id","b1"]]);
+  assert.deepEqual(client.calls[4].filters,[["org_id","org-a"],["id","b1"],["is_main",false]]);
   await assert.rejects(()=>saveBranch({client,orgId:"org-a",branchId:"b0",name:"Matriz"}),{name:"TypeError"});
   await setBranchActive({client,orgId:"org-a",branchId:"b1",active:false});
   assert.deepEqual(client.calls[7].payload.active,false);
   await assert.rejects(()=>saveBranch({client,orgId:"org-a",name:"X"}),{name:"TypeError"});
+  await assert.rejects(()=>saveBranch({client,orgId:"org-a",name:"Unidade Nova",document:"123"}),/CPF ou CNPJ/);
+  await assert.rejects(()=>setBranchActive({client,orgId:"org-a",branchId:"b0",active:false}),/matriz/);
   const failing=mockClient({}, {code:"42501",message:"SQL privado"});
   await assert.rejects(()=>listBranches({client:failing,orgId:"org-a"}),e=>!e.message.includes("SQL privado"));
   const network=mockClient();
