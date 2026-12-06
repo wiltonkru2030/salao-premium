@@ -40,7 +40,7 @@ export async function listCatalogCategories({
         .eq("org_id",orgId);
       if(categoryType)query=query.eq("category_type",categoryType);
       if(activeOnly)query=query.eq("active",true);
-      const {data,error}=await query.order("name").range(offset,offset+PAGE_SIZE-1);
+      const {data,error}=await query.order("name").order("id").range(offset,offset+PAGE_SIZE-1);
       if(error)throw error;
       const page=Array.isArray(data)?data:[];
       rows.push(...page);
