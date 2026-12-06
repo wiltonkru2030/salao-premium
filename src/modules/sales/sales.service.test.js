@@ -12,13 +12,16 @@ function mockClient(tables={},error=null) {
     const query={
       select(columns){call.columns=columns;return query;},
       eq(key,value){call.filters.push([key,value]);return query;},
+      gte(key,value){call.start=[key,value];return query;},
+      lt(key,value){call.end=[key,value];return query;},
       in(key,values){call.filters.push([key,values]);return query;},
       order(key,options){call.order=[key,options];return query;},
       limit(value){call.limit=value;return query;},
+      range(start,end){call.range=[start,end];return query;},
       then(resolve,reject){
         if(error)return Promise.resolve({data:null,error}).then(resolve,reject);
         const rows=(tables[table]||[]).filter(row=>call.filters.every(([key,value])=>Array.isArray(value)?value.includes(row[key]):row[key]===value));
-        return Promise.resolve({data:rows,error:null}).then(resolve,reject);
+        return Promise.resolve({data:call.range?rows.slice(call.range[0],call.range[1]+1):rows.slice(0,call.limit||rows.length),error:null}).then(resolve,reject);
       }
     };
     return query;
@@ -41,6 +44,10 @@ async function run(){
   assert.ok(branchScoped.calls.find(call=>call.table==="sales").filters.some(([key,value])=>key==="branch_id"&&value==="branch-a"));
   await assert.rejects(()=>fetchSalesWorkspace({client,orgId:"",limit:200}),{name:"TypeError"});
   await assert.rejects(()=>fetchSalesWorkspace({client,orgId:"org-a",limit:0}),{name:"TypeError"});
+  const large=mockClient({sales:Array.from({length:251},(_,i)=>({id:"sale-"+i,org_id:"org-a"}))});
+  const month=await fetchSalesWorkspace({client:large,orgId:"org-a",startIso:"2026-11-01",endIso:"2026-12-01"});
+  assert.equal(month.sales.length,251);
+  assert.deepEqual(large.calls.filter(c=>c.table==="sales").map(c=>c.range),[[0,249],[250,499]]);
   const failing=mockClient({}, {code:"42501",message:"SQL privado"});
   await assert.rejects(()=>fetchSalesWorkspace({client:failing,orgId:"org-a"}),e=>!e.message.includes("SQL privado"));
   const network=mockClient();
