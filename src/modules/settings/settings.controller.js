@@ -6,10 +6,10 @@ import {validSettingsDocument} from "./settings-document.validation.js";
 export function bindSettingsEvents({host,state,supabase,toast,reportError,canManageSettings,reload}){
     if (host.dataset.bound !== "true") {
       host.dataset.bound = "true";
-      const active=()=>host.isConnected&&host._settingsContext?.context===JSON.stringify([state.organization?.id,state.user?.id,state.membership?.role]);
+      const active=()=>host.isConnected&&host._settingsContext?.context===JSON.stringify([state.organization?.id,state.user?.id,state.membership?.role,state.branch?.id||null,state.branch?.isAll===true]);
 
       bindPublicAddressLookup(host, form => active() && canManageSettings() &&
-        state.branch?.id === form.dataset.branchId);
+        host._settingsContext?.selectedBranchId === form.dataset.branchId);
 
       host.addEventListener("click", event => {
         const opener = event.target.closest("[data-open-settings]");
@@ -29,18 +29,25 @@ export function bindSettingsEvents({host,state,supabase,toast,reportError,canMan
       host.addEventListener("change", event => {
         if (event.target.id !== "settings-branch-select") return;
         if(!active())return;
-        state.branch = host._settingsContext.units.find(unit => unit.id === event.target.value) || null;
+        if(host.dataset.settingsBusy==="true"||host.dataset.availabilityBusy==="true") {event.target.value=host._settingsContext.selectedBranchId||"";return;}
+        const unit=host._settingsContext.units.find(unit=>unit.id===event.target.value);
+        if(!unit)return;
+        host.dataset.settingsBranch=unit.id;
         reload();
       });
 
       host.addEventListener("submit", async event => {
         if(!active())return;
-        const orgId=host._settingsContext.orgId,units=host._settingsContext.units;
+        const snapshot=host._settingsContext;
+        const stillCurrent=()=>active()&&host._settingsContext===snapshot;
+        const orgId=snapshot.orgId,units=snapshot.units;
         const form = event.target;
         if (!form.matches("#public-profile-form")) return;
         event.preventDefault();
+        if(host.dataset.settingsBusy==="true"||host.dataset.availabilityBusy==="true")return;
         if (!canManageSettings()) return toast("Somente proprietário ou administrador pode publicar o salão.");
         const values = new FormData(form);
+        if(!snapshot.selectedBranchId||form.dataset.branchId!==snapshot.selectedBranchId)return;
         const slug = String(values.get("slug") || "").trim().toLowerCase();
         const displayName = String(values.get("display_name") || "").trim();
         const city = String(values.get("city") || "").trim();
@@ -59,11 +66,11 @@ export function bindSettingsEvents({host,state,supabase,toast,reportError,canMan
         }
         for (const field of ["logo_url","cover_image_url","website_url","instagram_url"]) {
           const value = String(values.get(field) || "").trim();
-          if (value && !value.startsWith("https://")) return toast("Todos os links públicos devem começar com https://.");
+          if(value){try{const url=new URL(value);if(url.protocol!=="https:"||url.username||url.password)throw new Error();}catch{return toast("Informe links HTTPS válidos, sem credenciais.");}}
         }
         const submit = form.querySelector('[type="submit"]');
         if(!submit||submit.disabled)return;
-        submit.disabled = true;
+        submit.disabled = true;host.dataset.settingsBusy="true";
         try {
           const { data, error } = await supabase.rpc("save_public_salon_profile", {
             p_org_id: orgId,
@@ -89,22 +96,26 @@ export function bindSettingsEvents({host,state,supabase,toast,reportError,canMan
           });
           if (error) throw error;
           if (data !== true) throw new Error("A vitrine não foi salva. Confira as permissões e tente novamente.");
-          if(!active())return;
+          if(!stillCurrent())return;
           toast("Vitrine pública atualizada.");
           await reload();
         } catch (error) {
-          reportError(error, { context: "Configurações > salvar vitrine pública" });
+          if(stillCurrent())reportError(error, { context: "Configurações > salvar vitrine pública" });
         } finally {
+          delete host.dataset.settingsBusy;
           if (submit.isConnected) submit.disabled = false;
         }
       });
 
       host.addEventListener("submit", async event => {
         if(!active())return;
-        const orgId=host._settingsContext.orgId,units=host._settingsContext.units;
+        const snapshot=host._settingsContext;
+        const stillCurrent=()=>active()&&host._settingsContext===snapshot;
+        const orgId=snapshot.orgId,units=snapshot.units;
         const form = event.target;
         if (!form.matches("#settings-organization-form, #settings-branch-form")) return;
         event.preventDefault();
+        if(host.dataset.settingsBusy==="true"||host.dataset.availabilityBusy==="true")return;
         if (!canManageSettings()) return toast("Seu perfil não pode alterar configurações.");
         const values = new FormData(form);
         const name = String(values.get("name") || "").trim();
@@ -116,7 +127,7 @@ export function bindSettingsEvents({host,state,supabase,toast,reportError,canMan
 
         const submit = form.querySelector('[type="submit"]');
         if(!submit||submit.disabled)return;
-        submit.disabled = true;
+        submit.disabled = true;host.dataset.settingsBusy="true";
         const payload = {
           name,
           phone: String(values.get("phone") || "").trim() || null,
@@ -132,25 +143,26 @@ export function bindSettingsEvents({host,state,supabase,toast,reportError,canMan
               .eq("id", orgId).select("id").maybeSingle();
             if (error) throw error;
             if (!data) throw new Error("A organização não foi atualizada. Verifique sua permissão.");
-            if(!active())return;
+            if(!stillCurrent())return;
             state.organization = { ...state.organization, ...payload, timezone };
             toast("Dados da organização atualizados.");
           } else {
             const branchId = form.dataset.branchId;
-            if (!branchId || !units.some(unit => unit.id === branchId)) throw new Error("Unidade inválida. Atualize a tela e tente novamente.");
+            if (!branchId || branchId!==snapshot.selectedBranchId || !units.some(unit => unit.id === branchId)) throw new Error("Unidade inválida. Atualize a tela e tente novamente.");
             const { data, error } = await supabase.from("branches")
               .update({ ...payload, updated_at: new Date().toISOString() })
               .eq("id", branchId).eq("org_id", orgId).select("id").maybeSingle();
             if (error) throw error;
             if (!data) throw new Error("A unidade não foi atualizada. Verifique sua permissão.");
-            if(!active())return;
+            if(!stillCurrent())return;
             toast("Dados da unidade atualizados.");
           }
           host.querySelectorAll("dialog[open]").forEach(dialog => dialog.close());
           await reload();
         } catch (error) {
-          reportError(error, { context: "Configurações > salvar dados cadastrais" });
+          if(stillCurrent())reportError(error, { context: "Configurações > salvar dados cadastrais" });
         } finally {
+          delete host.dataset.settingsBusy;
           if (submit.isConnected) submit.disabled = false;
         }
       });
