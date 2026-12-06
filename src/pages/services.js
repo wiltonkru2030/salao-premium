@@ -17,6 +17,7 @@ import { listBranches } from "../modules/branches/branches.service.js";
 import { createCatalogPageState } from "../modules/catalog/catalog-page-state.js";
 
 const servicePageState=createCatalogPageState();
+const catalogContextKey=()=>JSON.stringify([state.user?.id,state.organization?.id,state.branch?.id,state.branch?.isAll===true,state.membership?.role]);
 const canManageServices=()=>["owner","admin"].includes(state.membership?.role);
 
 /** Renderiza a página de serviços e a ação de cadastro. */
@@ -34,12 +35,14 @@ export async function loadServicesPage() {
   const host=document.querySelector("#services-manager");
   if(!host||!state.organization?.id)return;
   const orgId=state.organization.id;
-  const request=servicePageState.begin(host,orgId);
+  const branchId=state.branch?.id||null;
+  if(!branchId&&state.branch?.isAll!==true){host.textContent="Selecione uma unidade ativa para consultar os cadastros.";return;}
+  const request=servicePageState.begin(host,orgId,catalogContextKey());
   host.textContent="Carregando serviços…";
   let services,branches;
   let serviceCategories=null;
   try {
-    [services,branches]=await Promise.all([listServices({client:supabase,orgId}),listBranches({client:supabase,orgId})]);
+    [services,branches]=await Promise.all([listServices({client:supabase,orgId,branchId}),listBranches({client:supabase,orgId})]);
     try {
       serviceCategories=await listCatalogCategories({
         client:supabase,orgId,categoryType:"service",activeOnly:true
@@ -48,17 +51,17 @@ export async function loadServicesPage() {
       if(["PGRST202","PGRST205","42P01","42883"].includes(categoryError?.code))serviceCategories=null;
       else throw categoryError;
     }
-    if(!servicePageState.commit(host,request,state.organization?.id,services))return;
+    if(!servicePageState.commit(host,request,catalogContextKey(),services))return;
     host.innerHTML=renderServicesView(services,serviceCategories,canManageServices(),branches);
   } catch(error) {
-    if(!servicePageState.isCurrent(host,request,state.organization?.id))return;
+    if(!servicePageState.isCurrent(host,request,catalogContextKey()))return;
     reportError(error,{context:"Serviços > carregar lista"});
     host.innerHTML='<div class="empty-state">Não foi possível carregar os serviços. Atualize a página e tente novamente.</div>';
     return;
   }
 
   bindServiceEvents({
-    host,client:supabase,servicePageState,getOrgId:()=>state.organization?.id,
+    host,client:supabase,servicePageState,getOrgId:catalogContextKey,
     canManageServices,toast,reportError,saveService,setServiceActive,loadServicesPage
   });
 }
