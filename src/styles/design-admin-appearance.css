@@ -147,3 +147,117 @@
   background:transparent;
   border:0;
 }
+
+/* Etapa 01 — acabamento global do painel.
+ * Usa os tokens oficiais e preserva as cores de estados, a grade da Agenda
+ * e a composição especializada de cada módulo. Esta folha só entra no painel.
+ */
+#app {
+  --sp-panel-gap: 12px;
+  --sp-panel-card-radius: calc(var(--sp-radius) + 3px);
+  font-family: var(--sp-font-ui);
+  font-size: var(--sp-text-size);
+  color: var(--sp-ink);
+  line-height: 1.5;
+}
+
+#app :is(.page-head h1,.auth-heading h1,.auth-aside h2,
+  .sp-overview-intro h2,.sp-modal-head h2,.professional-modal-head h2) {
+  font-family: var(--sp-font-heading);
+  font-weight: 600;
+  color: var(--sp-ink);
+}
+
+#app :is(.metric-card strong,.sp-overview-card strong,.sp-overview-side strong) {
+  font-family: var(--sp-font-heading);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+
+#app :is(.page-head p,.section-heading p,.record-main small,
+  .record-trailing small,.setting-row small,.demo-note,.field-hint,.help-text) {
+  font-size: var(--sp-caption-size);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+#app :is(.page-head p,.section-heading p) {
+  color: var(--sp-muted);
+  font-size: 13px;
+}
+
+#app :is(.record-main b,.record-trailing>b,.setting-row b) {
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+#app :is(.surface,.metric-card,.record-card,.settings-card,
+  .sp-overview-card,.chart-card,.summary-surface,.table-wrap) {
+  border-radius: var(--sp-panel-card-radius);
+  border-color: var(--sp-line);
+  min-inline-size: 0;
+}
+
+#app :is(.record-list,.metrics,.dashboard-grid,.sp-overview-metrics) {
+  gap: var(--sp-panel-gap);
+}
+
+#app :is(.commission-rule-form,.commission-rule-row) label,
+#app .commission-rule-row :is(small,.field) {
+  font-size: var(--sp-label-size);
+  line-height: 1.5;
+}
+
+/* Superfícies e separadores neutros; estados semânticos mantêm suas cores. */
+#app :is(.search-box,.agenda-search,.sp-overview-live) {
+  border-color: var(--sp-line-strong);
+}
+
+#app :is(th,td,.appointment-preview,.commission-rule-row) {
+  border-color: var(--sp-line);
+}
+
+#app .chart-area {
+  background: repeating-linear-gradient(to bottom,
+    transparent 0, transparent 43px, var(--sp-line) 44px);
+}
+
+#app :is(.search-box,.agenda-search) input {
+  font-family: var(--sp-font-ui);
+  font-size: var(--sp-text-size);
+}
+
+:root[data-theme="dark"] #app :is(.settings-card,.chart-card,.summary-surface,
+  .table-wrap,.sp-modal-head,.sp-modal-foot,.professional-modal) {
+  background: var(--sp-paper);
+  color: var(--sp-ink);
+  border-color: var(--sp-line);
+}
+
+:root[data-theme="dark"] #app :is(.search-box,.agenda-search) {
+  background: var(--sp-paper);
+  color: var(--sp-muted);
+  border-color: var(--sp-line-strong);
+}
+
+:root[data-theme="dark"] #app :is(.search-box,.agenda-search) input {
+  background: transparent;
+  border: 0;
+}
+
+:root[data-theme="dark"] #app :is(input:not([type=checkbox],[type=radio],[type=hidden]),
+  select,textarea):disabled,
+:root[data-theme="dark"] #app :is(input,textarea)[readonly] {
+  background: var(--sp-soft);
+  color: var(--sp-muted);
+}
+
+@media(max-width:700px) {
+  #app { --sp-panel-gap: 10px; }
+  #app :is(.search-box,.agenda-search) input { font-size: 16px; }
+}
+
+@media(prefers-reduced-motion:reduce) {
+  html { scroll-behavior: auto; }
+}
