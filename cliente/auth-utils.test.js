@@ -53,3 +53,17 @@ linkClock+=600001;
 assert.throws(()=>webLink.verify(user),error=>error.code==="CUSTOMER_SESSION_MISMATCH");
 await assert.rejects(()=>webLink.start("other","https://example.invalid/cliente/"),error=>error.code==="CUSTOMER_SESSION_MISMATCH");
 console.log("Vínculo Google web: intenção, identidade e expiração verificadas.");
+
+// O build nunca inclui o endereço do ambiente oposto no módulo de configuração.
+const {default: viteConfig}=await import("../vite.config.js");
+const isolationPlugin=viteConfig.plugins.find(p=>p.name==="isolated-supabase-config");
+const qaHost="https://eaiutjqvyesboldcznyr.supabase.co",prodHost="https://vlifbvzlyzoncefvfgol.supabase.co";
+for(const [url,environment,other,qa] of [[qaHost,"qa",prodHost,true],[prodHost,"production",qaHost,false]]){
+ isolationPlugin.configResolved({env:{VITE_SUPABASE_URL:url,VITE_SUPABASE_PUBLISHABLE_KEY:"sb_publishable_fixture",VITE_QA_BUILD:String(qa)}});
+ const transformed=isolationPlugin.transform("","/repo/src/supabase/config.js");
+ assert.ok(transformed.code.includes(url));
+ assert.ok(transformed.code.includes('SUPABASE_ENVIRONMENT='+JSON.stringify(environment)));
+ assert.ok(!transformed.code.includes(other));
+}
+assert.throws(()=>isolationPlugin.configResolved({env:{VITE_QA_BUILD:"true",VITE_SUPABASE_URL:prodHost,VITE_SUPABASE_PUBLISHABLE_KEY:"sb_publishable_fixture"}}));
+console.log("Isolamento de ambientes no build: QA e produção validados.");
