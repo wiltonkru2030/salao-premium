@@ -20,3 +20,14 @@ export function summarizeCommissionPayout({rows,professionalId,selectedIds}) {
   if(selectedCount!==selected.size)throw new Error("Uma comissão selecionada não está disponível para pagamento.");
   return {credit:creditCents/100,debit:debitCents/100,net:(creditCents-debitCents)/100};
 }
+
+/** Envia exatamente os créditos e débitos que compõem o repasse apresentado. */
+export function buildCommissionPayoutRequest(input){
+ const summary=summarizeCommissionPayout(input);
+ const {rows,professionalId,selectedIds}=input;
+ const debitIds=rows.filter(row=>row.professional_id===professionalId&&!row.payout_id&&["pending","approved"].includes(row.status)&&Number(row.amount)<0).map(row=>row.id);
+ const commissionIds=[...selectedIds,...debitIds];
+ if(new Set(commissionIds).size!==commissionIds.length||commissionIds.some(id=>typeof id!=="string"||!id))throw new Error("Lançamentos de comissão inválidos. Atualize a página.");
+ if(commissionIds.length>500)throw new Error("Selecione menos créditos para incluir todos os débitos pendentes (limite de 500 lançamentos).");
+ return {...summary,commissionIds};
+}
