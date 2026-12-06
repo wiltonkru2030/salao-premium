@@ -31,3 +31,11 @@ guard.invalidate();
 assert.equal(guard.observe(null), false);
 assert.equal(guard.isCurrent(guard.capture(owner)), false);
 console.log("Geração de sessão e cancelamento de contexto antigo: OK");
+
+// Uma recuperação da própria conta invalida consultas iniciadas antes do link.
+guard.observe(owner);
+const preRecovery=guard.capture(owner);
+guard.invalidate();
+guard.observe(owner);
+assert.equal(guard.isCurrent(preRecovery),false);
+assert.equal(guard.isCurrent(guard.capture(owner)),true);
