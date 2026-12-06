@@ -123,3 +123,20 @@ assert.match(adminShellSource,/stroke="currentColor"/);
 assert.match(adminShellSource,/aria-hidden="true" focusable="false"/);
 assert.doesNotMatch(adminShellSource,/[♧☰↪]/);
 console.log("Contrato de componentes administrativos: OK");
+
+ // Etapa 03: páginas e diálogos exclusivos do painel.
+const workspacesPath=resolve("src/styles/design-panel-workspaces.css");
+assert.ok(visit(resolve("styles.css")).has(workspacesPath));
+for(const entry of ["cliente/styles.css","professional/styles.css"]){
+ assert.ok(!visit(resolve(entry)).has(workspacesPath),entry+" recebeu CSS exclusivo das páginas administrativas");
+}
+const workspaces=read(workspacesPath);
+assert.match(workspaces,/\.sp-empty-workspace\s*\{\s*background:\s*linear-gradient\(150deg,var\(--sp-paper\) 55%,var\(--sp-gold-soft\)\)/);
+assert.match(workspaces,/dialog\.sp-modal:not\(\[open\]\)\s*\{\s*display:\s*none/);
+assert.match(workspaces,/max-block-size:\s*var\(--sp-panel-dialog-height\)/);
+assert.match(workspaces,/\.detail-drawer:not\(\.loading-drawer\) \.drawer-content\s*\{[^}]*overflow-y:\s*auto/);
+assert.match(workspaces,/env\(safe-area-inset-bottom\)/);
+assert.match(workspaces,/\.public-profile-panel/);
+assert.match(workspaces,/\.professional-access-fields/);
+assert.match(workspaces,/@media\(max-width:360px\)/);
+console.log("Contrato de páginas e diálogos administrativos: OK");
