@@ -23,18 +23,19 @@ export function bindComandaDetails({host,order,orgId,supabase,tenant,toast,repor
   cleanup.push(mountAutocomplete(host.querySelector("#comanda-service"),{
    search:async term=>{const {data,error}=await supabase.from("services").select("id,name,price,duration_minutes").eq("org_id",orgId).eq("active",true).ilike("name","%"+term+
 "%").order("name").limit(8);if(error)throw error;return data||[];},
-   getLabel:item=>item.name+
-" · "+currency(item.price)+
-" · "+Number(item.duration_minutes)+
-" min",
+   rich:true,
+   getLabel:item=>item.name,
+   getSecondary:item=>currency(item.price)+" · "+Number(item.duration_minutes)+" min",
+   placeholder:"Nenhum serviço encontrado",
    onSelect:item=>selectedService=item
   }));
   if(allowEdit)cleanup.push(mountAutocomplete(host.querySelector("#comanda-product"),{
    search:async term=>{const {data,error}=await supabase.from("products").select("id,name,sale_price,stock_quantity").eq("org_id",orgId).eq("active",true).gt("stock_quantity",0).ilike("name","%"+term+
 "%").order("name").limit(8);if(error)throw error;return data||[];},
-   getLabel:item=>item.name+
-" · "+currency(item.sale_price)+
-" · Estoque: "+Number(item.stock_quantity||0),
+   rich:true,
+   getLabel:item=>item.name,
+   getSecondary:item=>currency(item.sale_price)+" · Estoque: "+Number(item.stock_quantity||0),
+   placeholder:"Nenhum produto disponível encontrado",
    onSelect:item=>selectedProduct=item
   }));
  }
