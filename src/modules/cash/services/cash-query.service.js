@@ -46,12 +46,13 @@ export async function queryCashDashboard({supabase,orgId,selectedBranchId}){
   const movementIds=new Set(movements.map(m=>m.id));
   const paymentMap=new Map(paymentRows.filter(p=>movementIds.has(p.cash_movement_id)).map(p=>[p.cash_movement_id,{...p,order:orderMap.get(p.order_id)}]));
   const active=registers.find(r=>r.status==="open")||null;
-  const income=sumFinanceAmounts(todayMoves,m=>m.movement_type==="income"),expense=sumFinanceAmounts(todayMoves,m=>m.movement_type==="expense"),net=income-expense;
+  const income=sumFinanceAmounts(todayMoves,m=>m.movement_type==="income"),expense=sumFinanceAmounts(todayMoves,m=>m.movement_type==="expense"),net=(Math.round(income*100)-Math.round(expense*100))/100;
   let activeNet=0;
   if(active){
    const {data:cashSummary,error:summaryError}=await getCashRegisterSummary({supabase,cashRegisterId:active.id});
    if(summaryError)throw summaryError;
-   activeNet=Number(cashSummary?.cash_income||0)-Number(cashSummary?.cash_expense||0);
+   if(cashSummary?.cash_income==null||cashSummary?.cash_expense==null||![cashSummary.cash_income,cashSummary.cash_expense].every(value=>Number.isFinite(Number(value))))throw new Error("Não foi possível confirmar o saldo do caixa aberto.");
+   activeNet=(Math.round(Number(cashSummary.cash_income)*100)-Math.round(Number(cashSummary.cash_expense)*100))/100;
   }
  return {branches,registers,movements,active,income,expense,net,activeNet,paymentMap,orderMap};
 }
