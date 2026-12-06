@@ -10,14 +10,15 @@ jobs:
   build:
     if: github.ref == 'refs/heads/cliente-web-integracao'
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: node tests/integration/customer-web-build-isolation.test.mjs
-      - run: npm run test:customer-auth
+      - name: Testes de regressão dos três portais
+        run: npm run test:all
       - run: npm run build
       - name: Verificar entradas web
         run: |
@@ -27,3 +28,23 @@ jobs:
           test -f dist/professional/index.html
           test -f dist/cliente/sw.js
           test -f dist/professional/sw.js
+      - name: Conferir ausência de referências QA na compilação padrão
+        run: |
+          grep -r -q 'vlifbvzlyzoncefvfgol.supabase.co' dist/assets
+          if grep -r -q 'eaiutjqvyesboldcznyr.supabase.co' dist/assets; then
+            echo 'Referência de homologação no pacote padrão.'; exit 1
+          fi
+      - name: Testes de navegador dos portais
+        run: |
+          npm install --no-save --package-lock=false playwright@1.55.0
+          npx playwright install --with-deps chromium
+          npx --yes vite@6 --host 127.0.0.1 --port 4173 --strictPort >/tmp/integration-vite.log 2>&1 &
+          PID=$!
+          trap 'kill "$PID" || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:4173/cliente/ >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:4173/cliente/ >/dev/null
+          npm run test:professional-browser
+          npm run test:customer-browser
