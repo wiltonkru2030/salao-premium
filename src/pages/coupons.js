@@ -41,7 +41,12 @@ function openCouponModal(coupon=null) {
   form.elements.code.value=coupon?.code||"";
   form.elements.title.value=coupon?.title||"";
   form.elements.description.value=coupon?.description||"";
-  form.elements.branch_id.value=coupon?.branch_id||"";
+  const branchField=form.elements.branch_id;
+  branchField.querySelectorAll("[data-legacy-branch]").forEach(option=>option.remove());
+  if(coupon?.branch_id&&![...branchField.options].some(option=>option.value===coupon.branch_id)){
+    const option=document.createElement("option");option.value=coupon.branch_id;option.textContent="Unidade vinculada (inativa ou indisponível)";option.dataset.legacyBranch="true";branchField.add(option);
+  }
+  branchField.value=coupon?.branch_id||"";
   form.elements.discount_type.value=coupon?.discount_type||"percent";
   const discountInput=form.elements.discount_value;
   discountInput.value=coupon?.discount_value!==undefined?Number(coupon.discount_value).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2}):"";
@@ -66,6 +71,9 @@ function openCouponModal(coupon=null) {
   form.elements.usage_per_customer.value=coupon?.usage_per_customer??1;
   form.elements.active.checked=Boolean(coupon?.active);
   const selected=new Set(coupon?.serviceIds||[]);
+  form.querySelectorAll("[data-legacy-service]").forEach(node=>node.remove());
+  const available=new Set([...form.querySelectorAll('input[name="service_ids"]')].map(input=>input.value));
+  for(const id of selected){if(available.has(id))continue;const label=document.createElement("label");label.dataset.legacyService="true";const input=document.createElement("input");input.type="checkbox";input.name="service_ids";input.value=id;label.append(input,document.createTextNode(" Serviço vinculado (inativo ou indisponível)"));form.querySelector(".coupon-service-grid")?.append(label);}
   form.querySelectorAll('input[name="service_ids"]').forEach(input=>{input.checked=selected.has(input.value);});
   const title=dialog.querySelector("#coupon-modal-title");
   if(title)title.textContent=coupon?"Editar cupom":"Novo cupom";
@@ -128,10 +136,10 @@ export async function loadCouponsPage() {
       <div class="coupon-record-list">${coupons.map(coupon=>{
         const used=usedByCoupon.get(coupon.id)||0;
         const availability=couponAvailability(coupon,used);
-        const scope=coupon.serviceIds.length?coupon.serviceIds.map(id=>serviceMap.get(id)).filter(Boolean).join(", "):"Todos os serviços";
+        const scope=coupon.serviceIds.length?coupon.serviceIds.map(id=>serviceMap.get(id)||"Serviço vinculado indisponível").join(", "):"Todos os serviços";
         return '<article class="record-card coupon-record-card" data-catalog-row data-catalog-active="'+String(coupon.active)+'" data-catalog-text="'+esc([coupon.code,coupon.title,availability].join(' '))+'">' +
           '<div class="record-main"><b>'+esc(coupon.code)+' · '+esc(coupon.title)+'</b>' +
-          '<small>'+esc(formatCouponDiscount(coupon))+' · '+esc(branchMap.get(coupon.branch_id)||"Todas as unidades")+'</small>' +
+          '<small>'+esc(formatCouponDiscount(coupon))+' · '+esc(coupon.branch_id?(branchMap.get(coupon.branch_id)||"Unidade vinculada (indisponível)"):"Todas as unidades")+'</small>' +
           '<small>'+esc(scope)+'</small>' +
           '<small>Validade: '+esc(dateTime(coupon.starts_at))+' até '+esc(dateTime(coupon.ends_at))+'</small>' +
           '<small>Usos: '+used+(coupon.usage_limit?' / '+coupon.usage_limit:'')+' · '+(coupon.usage_per_customer||1)+' por cliente</small></div>' +
@@ -152,7 +160,7 @@ export async function loadCouponsPage() {
       document.addEventListener("click",event=>{
         const dialog=document.querySelector("#coupon-create-modal");
         if(!dialog)return;
-        if(event.target.closest('[data-action="open-coupon-modal"]')&&canManageCoupons())openCouponModal();
+        if(event.target.closest('[data-action="open-coupon-modal"]')&&canManageCoupons())document.querySelector("#coupons-manager")?._openCoupon?.();
         else if(event.target.closest("[data-close-coupon-modal]")||event.target===dialog){if(dialog.open)dialog.close();}
       });
     }
