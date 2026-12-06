@@ -68,6 +68,8 @@ export function detectInputMask(input){
  const hint=(input?.placeholder||"").trim();
  if(declared==="none")return "";
  if(declared)return ["cpf","cnpj","phone","phone-international","cep","currency"].includes(declared)?declared:"";
+ // Campos de pesquisa podem aceitar nome, documento ou telefone sem perder caracteres.
+ if(type==="search"||input?.getAttribute?.("role")==="combobox"||/(^|[_-])(search|busca|pesquisa|filter|filtro)($|[_-])/.test(name))return "";
  if(/(^|[_-])cpf($|[_-])/.test(name)||hint==="000.000.000-00")return "cpf";
  if(/(^|[_-])cnpj($|[_-])/.test(name)||hint==="00.000.000/0000-00")return "cnpj";
  if(/phone|telefone|celular|whatsapp/.test(name)||/^\(00\)\s?00000-0000$/.test(hint))return "phone";

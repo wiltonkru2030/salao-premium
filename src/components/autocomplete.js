@@ -21,7 +21,7 @@ export function mountAutocomplete(input, {
 
   const document = input.ownerDocument;
   const initialAttributes = new Map(
-    ["role", "aria-controls", "aria-autocomplete", "aria-expanded", "aria-activedescendant"]
+    ["role", "aria-controls", "aria-autocomplete", "aria-expanded", "aria-activedescendant", "aria-busy"]
       .map(name => [name, input.getAttribute(name)])
   );
   const menu = document.createElement("div");
@@ -65,11 +65,15 @@ export function mountAutocomplete(input, {
     menu.hidden = true;
     list.replaceChildren();
     status.hidden = true;
+    delete status.dataset.state;
+    input.removeAttribute("aria-busy");
     input.setAttribute("aria-expanded", "false");
     input.removeAttribute("aria-activedescendant");
   };
 
-  const showStatus = message => {
+  const showStatus = (message, state = "empty") => {
+    status.dataset.state = state;
+    input.setAttribute("aria-busy", String(state === "loading"));
     status.textContent = message;
     status.hidden = false;
     menu.hidden = false;
@@ -87,7 +91,7 @@ export function mountAutocomplete(input, {
     const isCurrent = () => current === request && input.isConnected &&
       !input.disabled && input.value.trim() === value;
     if (!isCurrent()) return;
-    showStatus("Buscando…");
+    showStatus("Buscando…", "loading");
     try {
       const items = await search(value);
       if (!isCurrent()) return;
@@ -99,7 +103,7 @@ export function mountAutocomplete(input, {
         // Falha de rede, busca pendente e busca curta nunca autorizam esse atalho.
         if(typeof onEmptyAction!=="function")return;
         results=[{[emptyAction]:true,term:value}];
-      } else status.hidden = true;
+      } else {status.hidden = true;input.setAttribute("aria-busy", "false");}
       results.forEach((item, index) => {
         const option = document.createElement("button");
         option.type = "button";
@@ -129,7 +133,7 @@ export function mountAutocomplete(input, {
     } catch {
       if (!isCurrent()) return;
       close();
-      showStatus("Não foi possível buscar. Tente novamente.");
+      showStatus("Não foi possível buscar. Tente novamente.", "error");
     }
   };
 
@@ -185,6 +189,6 @@ export function mountAutocomplete(input, {
       if (value === null) input.removeAttribute(name);
       else input.setAttribute(name, value);
     }
-    menu.remove();searchIcon?.remove();if(rich)parent.classList.remove("autocomplete-rich");
+    menu.remove();searchIcon?.remove();parent.classList.remove("autocomplete-wrap");if(rich)parent.classList.remove("autocomplete-rich");
   };
 }

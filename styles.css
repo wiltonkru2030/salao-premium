@@ -61,3 +61,6 @@
 
 /* Etapa 02 — contrato final dos controles exclusivos do painel. */
 @import url("./src/styles/design-panel-controls.css");
+
+/* Etapa 03 — páginas, diálogos e drawers exclusivos do painel. */
+@import url("./src/styles/design-panel-workspaces.css");

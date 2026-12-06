@@ -26,3 +26,6 @@ assert.throws(()=>resolveTenantMemberships(memberships,organizations,"org-c"),/o
 assert.throws(()=>resolveTenantMemberships([],organizations),/organização vinculada/);
 
 process.stdout.write("Testes de seleção multitenant: OK\n");
+
+assert.throws(()=>resolveTenantMemberships([memberships[0]],[organizations[0]],"org-c"),/organização válida/);
+assert.throws(()=>resolveTenantMemberships([{...memberships[0],status:"inactive"}],[organizations[0]]),/organização vinculada/);

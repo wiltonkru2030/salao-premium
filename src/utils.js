@@ -8,8 +8,8 @@
 export const $=s=>document.querySelector(s);
 /** Escapa caracteres especiais para impedir que texto dinâmico seja interpretado como HTML. */
 export const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-/** Exibe uma notificação temporária e a remove automaticamente da interface. */
-export function toast(msg) {
+/** Exibe uma notificação temporária; tipo explícito evita interpretar texto como sucesso ou erro. */
+export function toast(msg, {kind = 'info'} = {}) {
   let region = document.querySelector("#sp-toast-region");
   if (!region) {
     region = document.createElement("div");
@@ -20,9 +20,10 @@ export function toast(msg) {
 
   const message = document.createElement("div");
   message.className = "toast";
-  region.append(message);
+  message.dataset.kind = ["info","success","error"].includes(kind) ? kind : "info";
   message.textContent = msg;
-  setTimeout(() => message.remove(), 2600);
+  region.append(message);
+  setTimeout(() => message.remove(), message.dataset.kind === "error" ? 6500 : 3500);
 }
 /** Gera o fragmento visual do ícone de interface identificado pelo nome informado. */
 export function icon(name){return '<span class="ui-icon" aria-hidden="true">'+name+'</span>'}

@@ -41,3 +41,12 @@ assert.equal(readOnly.value,"11987654321");
 assert.equal(disabled.value,"52998224725");
 assert.equal(editable.value,"(11) 98765-4321");
 console.log("Testes de máscaras e conversão BRL concluídos.");
+
+// Pesquisa mista não pode perder nomes, acentos ou números durante a digitação.
+assert.equal(detectInputMask({...field("whatsapp-search"),type:"search"}),"");
+assert.equal(detectInputMask(field("cpf_busca")),"");
+assert.equal(detectInputMask({...field("phone"),getAttribute:name=>name==="role"?"combobox":null}),"");
+assert.equal(detectInputMask({...field("phone","", "phone"),type:"search"}),"phone");
+const mixedSearch={...field("whatsapp-search"),value:"Maria da Silva"};
+applyInputMask(mixedSearch);
+assert.equal(mixedSearch.value,"Maria da Silva");

@@ -22,8 +22,9 @@ export function resolveTenantMemberships(memberships, organizations, selectedOrg
   if (!selectedOrgId && availableOrganizations.length > 1) {
     return { requiresOrganizationSelection: true, organizations: availableOrganizations };
   }
-  const selected = availableOrganizations.find(item => item.id === selectedOrgId)
-    || (availableOrganizations.length === 1 ? availableOrganizations[0] : null);
+  const selected = selectedOrgId
+    ? availableOrganizations.find(item => item.id === selectedOrgId)
+    : (availableOrganizations.length === 1 ? availableOrganizations[0] : null);
   if (!selected) throw new Error("Selecione uma organização válida para continuar.");
   return {
     requiresOrganizationSelection: false,

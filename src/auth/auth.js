@@ -104,6 +104,14 @@ export function startAuth(onAuthenticated) {
     state.drawer = null;
     state.page = "Dashboard";
     state.mobileMenu = false;
+    state.query = "";
+    state.filter = "Todos";
+    state.pro = 0;
+    state.date = new Date();
+    state.view = "Dia";
+    state.setting = "Geral";
+    state.dragId = null;
+    state.blockedTimes = [];
     state.agendaAppointments = [];
     state.agendaProfessionals = [];
     state.dbBlockedTimes = [];
@@ -117,7 +125,7 @@ export function startAuth(onAuthenticated) {
 
   /** Descarta respostas atrasadas que pertencem a uma sessão substituída. */
   const activateUser = async (user, selectedOrgId = null) => {
-    if (!user || activeUserId === user.id || resolvingUserId === user.id) return;
+    if (passwordRecoveryInProgress || !user || activeUserId === user.id || resolvingUserId === user.id) return;
     if (!selectedOrgId && pendingUser?.id === user.id) return;
     const ticket = sessionRevision.capture(user);
     const isCurrent = () => sessionRevision.isCurrent(ticket);
@@ -167,13 +175,20 @@ export function startAuth(onAuthenticated) {
     }
 
     if (event === "PASSWORD_RECOVERY" && session?.user) {
+      // Invalida também consultas em andamento da mesma identidade.
+      sessionRevision.invalidate();
       sessionRevision.observe(session.user);
+      const recoveryTicket = sessionRevision.capture(session.user);
       pendingUser = null;
       activeUserId = null;
       resolvingUserId = null;
       clearAccountState();
       passwordRecoveryInProgress = true;
-      queueMicrotask(() => showAuth("recovery-update", "Defina uma nova senha para sua conta.", "info"));
+      queueMicrotask(() => {
+        if (passwordRecoveryInProgress && sessionRevision.isCurrent(recoveryTicket)) {
+          showAuth("recovery-update", "Defina uma nova senha para sua conta.", "info");
+        }
+      });
       return;
     }
 
@@ -198,7 +213,8 @@ export function startAuth(onAuthenticated) {
       showLoading();
     }
     if (passwordRecoveryInProgress) return;
-    queueMicrotask(() => activateUser(user));
+    const ticket = sessionRevision.capture(user);
+    queueMicrotask(() => { if (sessionRevision.isCurrent(ticket) && !passwordRecoveryInProgress) activateUser(user); });
   });
 
   document.addEventListener("submit", async event => {
@@ -239,10 +255,30 @@ export function startAuth(onAuthenticated) {
     } finally { if (button.isConnected) button.disabled = false; }
   });
 
-  document.addEventListener("click", event => {
-    const switcher = event.target.closest("[data-auth-mode]");
+  document.addEventListener("click", async event => {
+    const switcher = event.target.closest("[data-auth-mode], [data-auth-switch-account]");
     if (!switcher) return;
     event.preventDefault();
+    if (switcher.disabled || document.querySelector('[data-auth-form][aria-busy="true"]')) return;
+    if (passwordRecoveryInProgress || switcher.hasAttribute("data-auth-switch-account")) {
+      switcher.disabled = true;
+      try {
+        await signOut();
+        passwordRecoveryInProgress = false;
+        showAuth("login");
+      } catch (error) {
+        const diagnostic = reportError(error, { context: "Painel > cancelar sessão", notify: false });
+        if (passwordRecoveryInProgress) showAuth("recovery-update", diagnostic.message, "error");
+        else if (pendingUser) {
+          const notice = document.querySelector(".auth-notice") || document.createElement("p");
+          notice.className = "auth-notice error";
+          notice.setAttribute("role", "alert");
+          notice.textContent = diagnostic.message;
+          document.querySelector("[data-organization-form]")?.before(notice);
+        }
+      } finally { if (switcher.isConnected) switcher.disabled = false; }
+      return;
+    }
     const nextMode = ["signup", "recovery-request"].includes(switcher.dataset.authMode) ? switcher.dataset.authMode : "login";
     showAuth(nextMode);
   });
@@ -252,6 +288,8 @@ export function startAuth(onAuthenticated) {
     if (!form) return;
     event.preventDefault();
     const submit = form.querySelector('[type="submit"]');
+    if (!submit || submit.disabled || form.getAttribute("aria-busy") === "true") return;
+    form.setAttribute("aria-busy", "true");
     if (submit) {
       submit.disabled = true;
       submit.dataset.originalText = submit.textContent;
@@ -265,18 +303,21 @@ export function startAuth(onAuthenticated) {
         if (error) throw error;
         showAuth("login", "Se o endereço estiver cadastrado, você receberá um link para redefinir sua senha.", "success");
       } else if (form.dataset.authForm === "recovery-update") {
+        if (!passwordRecoveryInProgress) throw new Error("Solicite um novo link de recuperação de senha.");
         const password = String(values.get("password") || "");
         const confirmation = String(values.get("password_confirmation") || "");
         if (password.length < 8) throw new Error("A senha deve ter pelo menos 8 caracteres.");
         if (password !== confirmation) throw new Error("As senhas informadas não são iguais.");
         const { error } = await supabase.auth.updateUser({ password });
         if (error) throw error;
+        // Manter a barreira de recuperação até a saída local ser confirmada.
+        await signOut();
         passwordRecoveryInProgress = false;
-        await supabase.auth.signOut({ scope: "local" });
         showAuth("login", "Senha alterada com sucesso. Entre com sua nova senha.", "success");
       } else if (form.dataset.authForm === "signup") {
         const fullName = String(values.get("full_name") || "").trim();
         const organizationName = String(values.get("organization_name") || "").trim();
+        if (!fullName || !organizationName) throw new Error("Informe seu nome e o nome do salão.");
         const email = String(values.get("email") || "").trim().toLowerCase();
         const password = String(values.get("password") || "");
         if (password.length < 8) throw new Error("A senha deve ter pelo menos 8 caracteres.");
@@ -296,10 +337,21 @@ export function startAuth(onAuthenticated) {
       }
     } catch (error) {
       const diagnostic = reportError(error, { context: `Painel > formulário ${form.dataset.authForm}`, notify: false });
-      showAuth(authMode, `${diagnostic.message} (Código ${diagnostic.id})`, "error");
+      // Resposta de um formulário substituído não pode apagar a tela da sessão atual.
+      if (form.isConnected) {
+        showAuth(authMode, `${diagnostic.message} (Código ${diagnostic.id})`, "error");
+        const current = document.querySelector("[data-auth-form]");
+        for (const name of ["email", "full_name", "organization_name"]) {
+          const field = current?.elements.namedItem(name);
+          if (field) field.value = String(values.get(name) || "");
+        }
+      }
     } finally {
-      const current = document.querySelector('[data-auth-form] [type="submit"]');
-      if (current) current.disabled = false;
+      if (form.isConnected) {
+        form.removeAttribute("aria-busy");
+        submit.disabled = false;
+        submit.textContent = submit.dataset.originalText || "Continuar";
+      }
     }
   });
 }

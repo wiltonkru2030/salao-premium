@@ -16,6 +16,7 @@ function errorCode(error) {
 /** Traduz falhas conhecidas e nunca expõe detalhes técnicos desconhecidos ao usuário. */
 export function userErrorMessage(error, fallback = "Não foi possível concluir esta operação. Tente novamente.") {
   const code = errorCode(error);
+  if (code === "23P01") return "O horário ou recurso selecionado já está ocupado. Escolha outra opção.";
   if (code === "23505") return "Este registro já existe. Confira os dados informados.";
   if (code === "23503") return "Não foi possível concluir porque este registro está vinculado a outros dados.";
   if (code === "23502") return "Preencha todos os campos obrigatórios.";
@@ -67,7 +68,7 @@ export function reportError(error, { context = "Aplicação", notify = true, fal
     message
   });
   if (notify && typeof document !== "undefined" && document.body) {
-    toast(message + " (Código " + id + ")");
+    toast(message + " (Código " + id + ")", {kind:"error"});
   }
   return { id, message };
 }

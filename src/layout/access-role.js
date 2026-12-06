@@ -11,6 +11,8 @@ export function describeAccessRole(role) {
     case "admin": return { label: "Administrador", limited: false };
     case "professional": return { label: "Profissional · acesso limitado", limited: true };
     case "receptionist": return { label: "Recepção", limited: false };
+    case "manager": return { label: "Gerente", limited: false };
+    case "finance": return { label: "Financeiro", limited: false };
     default: return { label: "Conta conectada", limited: false };
   }
 }
