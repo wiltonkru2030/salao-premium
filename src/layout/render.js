@@ -121,6 +121,19 @@ function renderBranchControl() {
     '</select></label>';
 }
 
+/** Ícones decorativos do shell: traço uniforme, cor herdada e nome acessível no botão. */
+function shellIcon(name) {
+  const paths = {
+    menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+    close: '<path d="m6 6 12 12M18 6 6 18"/>',
+    collapse: '<path d="m15 6-6 6 6 6"/>',
+    expand: '<path d="m9 6 6 6-6 6"/>',
+    notifications: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',
+    logout: '<path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5M10 12h10m-4-4 4 4-4 4"/>'
+  };
+  return '<svg class="panel-shell-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+(paths[name]||"")+'</svg>';
+}
+
 /** Monta o shell administrativo com navegação, tenant ativo e conteúdo da rota. */
 function renderApplicationShell(navigation, content) {
   // Rótulo derivado do papel da associação ativa, nunca dos metadados do usuário.
@@ -131,8 +144,8 @@ function renderApplicationShell(navigation, content) {
       <div class="brand">
         ${renderPlatformMark()}
         <div class="brand-copy"><b>SALÃO PREMIUM</b><small>GESTÃO INTELIGENTE</small></div>
-        <button class="icon-btn sidebar-collapse" data-action="collapse-menu" aria-label="Recolher ou expandir menu" title="Recolher ou expandir menu">${state.sidebarCollapsed ? "›" : "‹"}</button>
-        <button class="icon-btn sidebar-close" data-action="close-menu" aria-label="Fechar menu">×</button>
+        <button class="icon-btn sidebar-collapse" data-action="collapse-menu" aria-label="Recolher ou expandir menu" title="Recolher ou expandir menu">${shellIcon(state.sidebarCollapsed ? "expand" : "collapse")}</button>
+        <button class="icon-btn sidebar-close" data-action="close-menu" aria-label="Fechar menu" title="Fechar menu">${shellIcon("close")}</button>
       </div>
       <nav class="main-nav" aria-label="Navegação principal">${navigation}</nav>
       <div class="sidebar-footer">
@@ -147,15 +160,15 @@ function renderApplicationShell(navigation, content) {
     <main class="main-area ${state.sidebarCollapsed ? "sidebar-collapsed" : ""}">
       <header class="topbar">
         <div class="topbar-left">
-          <button class="icon-btn menu-toggle" data-action="toggle-menu" aria-label="Abrir menu" aria-controls="sidebar" aria-expanded="${state.mobileMenu ? "true" : "false"}">☰</button>
+          <button class="icon-btn menu-toggle" data-action="toggle-menu" aria-label="Abrir menu" aria-controls="sidebar" aria-expanded="${state.mobileMenu ? "true" : "false"}" title="Abrir menu">${shellIcon("menu")}</button>
           <span class="breadcrumb">Painel <i>/</i> <b>${esc(state.page)}</b></span>
         </div>
         <div class="topbar-right">
           ${renderTenantControl()}
           ${renderBranchControl()}
           ${renderPlatformThemeToggle()}
-          <button class="icon-btn notification-btn" data-action="notifications" aria-label="Notificações">♧</button>
-          <button class="icon-btn" data-action="sign-out" aria-label="Sair da conta" title="Sair da conta">↪</button>
+          <button class="icon-btn notification-btn" data-action="notifications" aria-label="Notificações" title="Notificações">${shellIcon("notifications")}</button>
+          <button class="icon-btn" data-action="sign-out" aria-label="Sair da conta" title="Sair da conta">${shellIcon("logout")}</button>
         </div>
       </header>
       <section class="page-content">${content}</section>
