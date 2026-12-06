@@ -167,7 +167,7 @@ function renderLogin(notice = "") {
   if(failure){const url=new URL(window.location.href);for(const key of ["error","error_code","error_description"])url.searchParams.delete(key);url.hash="";history.replaceState(null,"",url.pathname+url.search);}
   const path = window.location.pathname.replace(/\/$/, "");
   const mode = path === "/cliente/cadastro" ? "signup" : path === "/cliente/redefinir-senha" ? "recovery" : "login";
-  root.innerHTML = renderLoginView(notice||failure||lockNotice||"", {mode,pinAvailable:pinAccess.configured});
+  root.innerHTML = renderLoginView(notice||failure||lockNotice||"", {mode,pinAvailable:pinAccess.configured,legacyLogin:pinAccess.legacyLogin===true});
   lockNotice="";
 }
 
@@ -457,7 +457,7 @@ async function runAction(action, button = null) {
   const finishAction=beginCustomerAction(button,action);
   try {
     if (action === "create-customer-account") {
-      if(pinAccess.configured&&!currentUserId){const otp=await pinAccess.otpStatus();requireCurrent(epoch);root.innerHTML=renderCustomerEnrollmentView({available:true,otp});}
+      if(pinAccess.configured&&!currentUserId){const otp=await pinAccess.otpStatus();requireCurrent(epoch);if(pinAccess.requireEnrollmentOtp&&!otp)throw new Error('A confirmação pelo WhatsApp está temporariamente indisponível. Tente novamente mais tarde.');root.innerHTML=renderCustomerEnrollmentView({available:true,otp});}
       else if (!globalThis.Capacitor?.isNativePlatform?.()) window.location.assign("/cliente/cadastro");
       else await signInWithGoogle();
     }
