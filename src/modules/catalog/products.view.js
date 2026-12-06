@@ -3,6 +3,7 @@
  * Responsabilidade: gerar marcação segura, sem consultas ou eventos.
  */
 import { esc } from "../../utils.js";
+import {stockStatus} from "./stock.service.js";
 import {renderCatalogSearch} from "../../components/catalog-search.js";
 const money=value=>Number(value||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 /**
@@ -15,15 +16,16 @@ const money=value=>Number(value||0).toLocaleString("pt-BR",{style:"currency",cur
 export function renderProductsView(products,productCategories,canManage=false) {
   if(!Array.isArray(products))throw new TypeError("Lista de produtos inválida.");
   const cards=products.map(product=>{
+    const stock=stockStatus(product);
     const actions=canManage
       ? '<button class="btn secondary" type="button" data-edit-product="'+esc(product.id)+'">Editar</button>'+
         '<button class="btn secondary" type="button" data-toggle-product="'+esc(product.id)+'" data-active="'+(product.active?"true":"false")+'">'+(product.active?"Inativar":"Reativar")+'</button>'
       : "";
     return '<article class="record-card" data-catalog-row data-catalog-active="'+String(product.active)+'" data-catalog-text="'+esc([product.name,product.sku,product.category,money(product.sale_price)].join(" "))+'"><span class="record-main"><b>'+esc(product.name)+'</b>'+
       '<small>'+esc(product.sku||"Sem SKU")+' · '+esc(product.category||"Sem categoria")+'</small>'+
-      '<small>Estoque: '+Number(product.stock_quantity)+' · Mínimo: '+Number(product.min_stock)+'</small></span>'+
+      '<small>Estoque: '+Number(product.stock_quantity)+' · Mínimo: '+Number(product.min_stock)+'</small>'+(product.active&&stock!=="ok"?'<small class="status-pill inactive">'+(stock==="empty"?"Sem estoque":"Estoque mínimo atingido")+'</small>':'')+'</span>'+
       '<span class="record-trailing"><b>'+money(product.sale_price)+'</b>'+
-      '<small class="status-pill '+(product.active?"active":"inactive")+'">'+(product.active?"Ativo":"Inativo")+'</small>'+actions+
+      '<small class="status-pill '+(product.active?"active":"inactive")+'">'+(product.active?"Ativo":"Inativo")+'</small>'+actions+'<button class="btn secondary" type="button" data-stock-product="'+esc(product.id)+'">Movimentações</button>'+
       '</span></article>';
   }).join("");
 
@@ -44,6 +46,16 @@ export function renderProductsView(products,productCategories,canManage=false) {
       '<p class="sp-span muted">Ao editar um produto, o saldo atual fica bloqueado. Ajustes de estoque devem ser lançados em Movimentações para preservar o histórico.</p>'+
       '</div><footer class="sp-modal-foot"><button class="btn secondary" type="button" data-close-product-modal>Cancelar</button>'+
       '<button class="btn primary" type="submit">Cadastrar produto</button></footer></form></div></dialog>'+
+    '<dialog class="sp-modal" id="stock-movement-modal" aria-labelledby="stock-modal-title"><div class="sp-modal-shell">'+
+    '<header class="sp-modal-head"><div><h2 id="stock-modal-title">Movimentações de estoque</h2><p data-stock-name></p></div><button type="button" class="sp-modal-close" data-close-stock aria-label="Fechar">×</button></header>'+
+    '<div class="sp-modal-body"><div class="sp-span setting-row"><span>Saldo atual</span><b data-stock-balance></b></div>'+
+    '<form id="stock-movement-form" class="sp-span form-grid"><input type="hidden" name="product_id">'+
+    '<label>Tipo<select name="movement_type"><option value="in">Entrada</option><option value="out">Saída</option><option value="adjustment">Ajustar saldo final</option></select></label>'+
+    '<label>Quantidade / saldo final<input name="quantity" type="number" min="0" step="0.001" required></label>'+
+    '<label class="sp-span">Motivo<textarea name="reason" required minlength="3" maxlength="240" rows="2"></textarea></label>'+
+    '<p class="sp-span muted">Ajuste define o saldo final contado. Entrada e saída somam ou subtraem do saldo atual.</p><button class="btn primary" type="submit">Registrar movimentação</button></form>'+
+    '<section class="sp-span"><h3>Últimas 50 movimentações</h3><div data-stock-history></div></section></div></div></dialog>'+
+    '<div class="notice">Produtos ativos no mínimo ou sem estoque: '+products.filter(p=>p.active&&stockStatus(p)!=="ok").length+'</div>'+
     renderCatalogSearch("Buscar produto, SKU ou categoria",products.length)+
     '<div class="record-list">'+(cards||'<div class="empty-state">Nenhum produto cadastrado.</div>')+'</div>');
 }
