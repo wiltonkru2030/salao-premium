@@ -52,26 +52,26 @@ export async function fetchCommissionPageData({client,organizationId,isProfessio
   const [commissions,professionals,payouts,settings,services,serviceRules]=await Promise.all([
     readAllRows(()=>client.from("commissions")
       .select("id,professional_id,base_amount,rate,amount,status,paid_at,created_at,payout_id,sale_id,appointment_id,item_type,service_order_item_id,service_order_payment_id")
-      .eq("org_id",organizationId).order("created_at",{ascending:false}),
+      .eq("org_id",organizationId).order("created_at",{ascending:false}).order("id"),
       "Não foi possível carregar os lançamentos de comissão."),
     readAllRows(()=>client.from("professionals")
-      .select("id,name,active").eq("org_id",organizationId).order("name"),
+      .select("id,name,active").eq("org_id",organizationId).order("name").order("id"),
       "Não foi possível carregar os profissionais."),
     readAllRows(()=>client.from("commission_payouts")
       .select("id,professional_id,amount,payment_method,paid_at,notes,cash_movement_id")
-      .eq("org_id",organizationId).order("paid_at",{ascending:false}),
+      .eq("org_id",organizationId).order("paid_at",{ascending:false}).order("id"),
       "Não foi possível carregar os pagamentos de comissão."),
     isProfessional?Promise.resolve([]):readAllRows(()=>client.from("app_settings")
       .select("id,setting_value").eq("org_id",organizationId)
       .is("branch_id",null).eq("setting_key","product_commission"),
       "Não foi possível carregar a configuração de comissão de produtos."),
     readAllRows(()=>client.from("services")
-      .select("id,name,active").eq("org_id",organizationId).eq("active",true).order("name"),
+      .select("id,name,active").eq("org_id",organizationId).eq("active",true).order("name").order("id"),
       "Não foi possível carregar os serviços."),
     isProfessional?Promise.resolve([]):readAllRows(()=>client.from("commission_rules")
       .select("id,professional_id,service_id,rate,active,item_type")
       .eq("org_id",organizationId).eq("item_type","service").eq("active",true)
-      .order("created_at",{ascending:false}),
+      .order("created_at",{ascending:false}).order("id"),
       "Não foi possível carregar as regras de comissão.")
   ]);
   return {
@@ -101,7 +101,7 @@ export async function fetchCommissionReferences({client,organizationId,commissio
   async function readByIds(table,columns,ids,message) {
     if(!ids.length)return [];
     const batches=await Promise.all(chunks(ids).map(batch=>readAllRows(
-      ()=>client.from(table).select(columns).eq("org_id",organizationId).in("id",batch),
+      ()=>client.from(table).select(columns).eq("org_id",organizationId).in("id",batch).order("id"),
       message
     )));
     return batches.flat();
