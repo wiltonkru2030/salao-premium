@@ -13,7 +13,7 @@ import {reportError} from "../utils/errors.js";
 import {listBranches,saveBranch,setBranchActive} from "../modules/branches/branches.service.js";
 
 let modalListenerInstalled=false;
-let branchesCache=[];
+const contextKey=()=>JSON.stringify([state.organization?.id,state.user?.id,state.membership?.role,state.branch?.id||null,state.branch?.isAll===true]);
 
 /** Somente proprietário e administrador podem cadastrar ou alterar unidades. */
 const canManageBranches=()=>["owner","admin"].includes(state.membership?.role);
@@ -55,14 +55,15 @@ export async function loadBranchesPage() {
   const host=document.querySelector("#branches-manager");
   if(!host||!state.organization?.id)return;
   const orgId=state.organization.id,userId=state.user?.id,role=state.membership?.role;
+  const context=contextKey();host._branchSnapshot=null;host.textContent="Carregando unidades…";
   const request=String(Number(host.dataset.request||0)+1);host.dataset.request=request;
   // Descarta respostas obsoletas ao trocar página, usuário ou organização.
-  const current=()=>host.isConnected&&state.page==='Unidades'&&state.organization?.id===orgId&&state.user?.id===userId&&state.membership?.role===role&&host.dataset.request===request;
+  const current=()=>host.isConnected&&state.page==='Unidades'&&state.organization?.id===orgId&&state.user?.id===userId&&state.membership?.role===role&&host.dataset.request===request&&context===contextKey();
   let branches;
   try {
     branches=await listBranches({client:supabase,orgId});
     if(!current())return;
-    branchesCache=branches;
+    host._branchSnapshot={branches,orgId,context,request};
   } catch(error) {
     if(!current())return;
     reportError(error,{context:"Unidades > carregar filiais"});
@@ -70,7 +71,7 @@ export async function loadBranchesPage() {
     return;
   }
 
-  const cards=branchesCache.map(branch=>{
+  const cards=branches.map(branch=>{
     const actions=canManageBranches()&&!branch.is_main
       ? '<button class="btn secondary" type="button" data-edit-branch="'+esc(branch.id)+'">Editar</button>'+
         '<button class="btn secondary" type="button" data-toggle-branch="'+esc(branch.id)+'" data-active="'+(branch.active?"true":"false")+'">'+(branch.active?"Inativar":"Reativar")+'</button>'
@@ -92,10 +93,12 @@ export async function loadBranchesPage() {
       '<label class="sp-span">Documento (opcional)<input name="document" maxlength="30" placeholder="CPF ou CNPJ"></label>'+
       '</div><footer class="sp-modal-foot"><button class="btn secondary" type="button" data-close-branch-modal>Cancelar</button>'+
       '<button class="btn primary" type="submit">Cadastrar unidade</button></footer></form></div></dialog>'+
-    '<div class="list-toolbar"><span class="result-count">'+branchesCache.length+' unidade(s)</span></div>'+
+    '<div class="list-toolbar"><span class="result-count">'+branches.length+' unidade(s)</span></div>'+
     '<div class="record-list">'+(cards||'<div class="empty-state">Nenhuma unidade cadastrada.</div>')+'</div>'+
     '<p class="demo-note">A matriz é preservada e deve ser alterada no cadastro da organização.</p>';
 
+  const ready=()=>host.isConnected&&host._branchSnapshot?.context===contextKey()&&host._branchSnapshot?.request===host.dataset.request&&canManageBranches();
+  host._openBranch=()=>{if(ready()&&!host.dataset.branchBusy)openBranchModal();};
   if(host.dataset.bound==="true")return;
   host.dataset.bound="true";
 
@@ -104,7 +107,7 @@ export async function loadBranchesPage() {
     document.addEventListener("click",event=>{
       const dialog=document.querySelector("#branch-create-modal");
       if(!dialog)return;
-      if(event.target.closest('[data-action="open-branch-modal"]')&&canManageBranches())openBranchModal();
+      if(event.target.closest('[data-action="open-branch-modal"]')&&canManageBranches())document.querySelector("#branches-manager")?._openBranch?.();
       else if(event.target.closest("[data-close-branch-modal]")||event.target===dialog) {
         if(dialog.open)dialog.close();
       }
@@ -112,25 +115,31 @@ export async function loadBranchesPage() {
   }
 
   host.addEventListener("click",async event=>{
+    if(!ready()||host.dataset.branchBusy)return;
+    const snapshot=host._branchSnapshot,valid=()=>ready()&&host._branchSnapshot===snapshot;
     const edit=event.target.closest("[data-edit-branch]");
     if(edit) {
       if(!canManageBranches())return toast("Seu perfil não pode editar unidades.");
-      openBranchModal(branchesCache.find(branch=>branch.id===edit.dataset.editBranch)||null);
+      const branch=snapshot.branches.find(b=>b.id===edit.dataset.editBranch&&!b.is_main);if(branch)openBranchModal(branch);
       return;
     }
     const toggle=event.target.closest("[data-toggle-branch]");
     if(!toggle)return;
     if(!canManageBranches())return toast("Seu perfil não pode alterar unidades.");
-    const nextActive=toggle.dataset.active!=="true";
+    const row=snapshot.branches.find(b=>b.id===toggle.dataset.toggleBranch&&!b.is_main);if(!row||toggle.disabled)return;
+    const nextActive=!row.active;
     if(!window.confirm(nextActive?"Reativar esta unidade?":"Inativar esta unidade? O histórico será preservado."))return;
-    toggle.disabled=true;
+    if(!valid())return;
+    toggle.disabled=true;host.dataset.branchBusy="true";
     try {
       await setBranchActive({client:supabase,orgId:state.organization.id,branchId:toggle.dataset.toggleBranch,active:nextActive});
+      if(!valid())return;
       toast(nextActive?"Unidade reativada.":"Unidade inativada.");
       await loadBranchesPage();
     } catch(error) {
-      reportError(error,{context:"Unidades > alterar situação"});
+      if(valid())reportError(error,{context:"Unidades > alterar situação"});
     } finally {
+      delete host.dataset.branchBusy;
       if(toggle.isConnected)toggle.disabled=false;
     }
   });
@@ -139,25 +148,31 @@ export async function loadBranchesPage() {
     const form=event.target;
     if(!form.matches("#branch-create-form"))return;
     event.preventDefault();
+    if(!ready()||host.dataset.branchBusy)return;
+    const snapshot=host._branchSnapshot,valid=()=>ready()&&host._branchSnapshot===snapshot;
     if(!canManageBranches())return toast("Seu perfil não pode cadastrar unidades.");
     const values=new FormData(form);
     const submit=form.querySelector('[type="submit"]');
     const email=String(values.get("email")||"").trim();
     if(email&&!form.elements.email.validity.valid)return toast("Informe um e-mail válido.");
-    submit.disabled=true;
+    if(!submit||submit.disabled)return;
+    submit.disabled=true;host.dataset.branchBusy="true";
     try {
       const branchId=String(values.get("branch_id")||"").trim()||null;
+      if(branchId&&!snapshot.branches.some(b=>b.id===branchId&&!b.is_main))return;
       await saveBranch({
         client:supabase,orgId:state.organization.id,branchId,
         name:values.get("name"),phone:values.get("phone"),
         email,document:values.get("document")
       });
-      document.querySelector("#branch-create-modal")?.close();
+      if(!valid())return;
+      host.querySelector("#branch-create-modal")?.close();
       toast(branchId?"Unidade atualizada.":"Unidade cadastrada.");
       await loadBranchesPage();
     } catch(error) {
-      reportError(error,{context:"Unidades > salvar filial"});
+      if(valid())reportError(error,{context:"Unidades > salvar filial"});
     } finally {
+      delete host.dataset.branchBusy;
       if(submit.isConnected)submit.disabled=false;
     }
   });
