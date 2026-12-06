@@ -11,14 +11,16 @@ const originalFormData=globalThis.FormData,originalWindow=globalThis.window;
 globalThis.FormData=class {get(name){return {amount:"25,00",payment_method:"pix"}[name];}};
 globalThis.window={confirm:()=>true};
 function button(){return {disabled:false,isConnected:true,textContent:"Registrar pagamento",addEventListener(event,fn){this[event]=fn;}};}
-function setup({pending=null,user=id(2)}={}){
+function setup({pending=null,user=id(2),balance=100}={}){
  const paymentStore=createPaymentIntentStore(config),control=button();
  const form={querySelector:()=>control,reportValidity:()=>true,addEventListener(event,fn){this[event]=fn;}};
  const host={querySelector(selector){return selector==="#comanda-payment-form"&&!pending?form:selector==="#comanda-payment-retry"&&pending?control:null;}};
- bindComandaDetails({host,order:{id:id(3)},orgId:id(1),supabase:{rpc:async(name,args)=>{calls.push({name,args});return response;}},tenant:async()=>({user:{id:user},orgId:id(1)}),toast:m=>messages.push(m),reportError:()=>{},refresh:async()=>refreshes++,isCurrent:()=>true,editable:!pending,allowEdit:false,allowPay:true,canEditItems:false,canAddOwnService:false,isProfessional:false,professionals:[],paymentStore,pendingPayment:pending,protectedPayments:true,withPaymentLock:task=>task()});
+ bindComandaDetails({host,order:{id:id(3)},orgId:id(1),supabase:{rpc:async(name,args)=>{calls.push({name,args});return response;}},tenant:async()=>({user:{id:user},orgId:id(1)}),toast:m=>messages.push(m),reportError:()=>{},refresh:async()=>refreshes++,isCurrent:()=>true,editable:!pending,allowEdit:false,allowPay:true,canEditItems:false,canAddOwnService:false,isProfessional:false,professionals:[],balance,paymentStore,pendingPayment:pending,protectedPayments:true,withPaymentLock:task=>task()});
  return {paymentStore,control,form};
 }
 try{
+ const excessive=setup({balance:10});await excessive.form.submit({preventDefault(){},currentTarget:excessive.form});
+ assert.equal(calls.length,0);assert.equal(excessive.paymentStore.read(),null);
  const first=setup();
  await first.form.submit({preventDefault(){},currentTarget:first.form});
  assert.equal(calls.length,1);assert.equal(calls[0].name,"register_service_order_payment_once");assert.equal(first.control.disabled,true);
