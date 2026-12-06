@@ -24,13 +24,15 @@
   box-shadow: none;
 }
 #app .btn.danger,
-#app .btn:is([data-delete-commission-rule],[data-delete-availability],[data-delete-comanda-item]) {
+#app .btn:is([data-delete-commission-rule],[data-delete-availability],[data-delete-comanda-item]),
+:root[data-theme] #app .btn:is([data-delete-commission-rule],[data-delete-availability],[data-delete-comanda-item]) {
   background: var(--sp-error-soft);
   color: var(--sp-red);
   border-color: var(--sp-red);
 }
 #app .btn.danger:hover:not(:disabled),
-#app .btn:is([data-delete-commission-rule],[data-delete-availability],[data-delete-comanda-item]):hover:not(:disabled) {
+#app .btn:is([data-delete-commission-rule],[data-delete-availability],[data-delete-comanda-item]):hover:not(:disabled),
+:root[data-theme] #app .btn:is([data-delete-commission-rule],[data-delete-availability],[data-delete-comanda-item]):hover:not(:disabled) {
   background: var(--sp-paper);
   color: var(--sp-red);
   border-color: var(--sp-red);
