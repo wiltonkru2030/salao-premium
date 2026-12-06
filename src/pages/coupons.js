@@ -7,8 +7,9 @@
 import { supabase } from "../supabase/client.js";
 import { state } from "../state.js";
 import { head, esc, toast, btn } from "../utils.js";
-import { listCoupons, buildCouponPayload, saveCoupon, deactivateCoupon, formatCouponDiscount, toCouponDateTimeInput,announceSalonCoupon } from "../modules/coupons/coupon.service.js";
+import { listCoupons, buildCouponPayload, saveCoupon, deactivateCoupon, formatCouponDiscount, toCouponDateTimeInput,announceSalonCoupon,couponAvailability } from "../modules/coupons/coupon.service.js";
 import { reportError } from "../utils/errors.js";
+import {renderCatalogSearch,bindCatalogSearch} from '../components/catalog-search.js';
 import { applyInputMask } from "../utils/input-masks.js";
 
 let coupons = [];
@@ -123,23 +124,25 @@ export async function loadCouponsPage() {
           </form>
         </div>
       </dialog>
-      <div class="list-toolbar"><span class="result-count">${coupons.length} cupons</span></div>
+      ${renderCatalogSearch("Buscar código ou campanha",coupons.length)}
       <div class="coupon-record-list">${coupons.map(coupon=>{
         const used=usedByCoupon.get(coupon.id)||0;
+        const availability=couponAvailability(coupon,used);
         const scope=coupon.serviceIds.length?coupon.serviceIds.map(id=>serviceMap.get(id)).filter(Boolean).join(", "):"Todos os serviços";
-        return '<article class="record-card coupon-record-card">' +
+        return '<article class="record-card coupon-record-card" data-catalog-row data-catalog-active="'+String(coupon.active)+'" data-catalog-text="'+esc([coupon.code,coupon.title,availability].join(' '))+'">' +
           '<div class="record-main"><b>'+esc(coupon.code)+' · '+esc(coupon.title)+'</b>' +
           '<small>'+esc(formatCouponDiscount(coupon))+' · '+esc(branchMap.get(coupon.branch_id)||"Todas as unidades")+'</small>' +
           '<small>'+esc(scope)+'</small>' +
           '<small>Validade: '+esc(dateTime(coupon.starts_at))+' até '+esc(dateTime(coupon.ends_at))+'</small>' +
           '<small>Usos: '+used+(coupon.usage_limit?' / '+coupon.usage_limit:'')+' · '+(coupon.usage_per_customer||1)+' por cliente</small></div>' +
-          '<div class="coupon-record-actions"><span class="status-pill '+(coupon.active?'active':'inactive')+'">'+(coupon.active?'Ativo':'Inativo')+'</span>' +
+          '<div class="coupon-record-actions"><span class="status-pill '+(availability==='Disponível'?'active':'inactive')+'">'+esc(availability)+'</span>' +
           '<button class="btn secondary" type="button" data-edit-coupon="'+esc(coupon.id)+'">Editar</button>' +
-          (couponAnnouncementsEnabled&&coupon.active&&Date.parse(coupon.starts_at)<=Date.now()&&Date.parse(coupon.ends_at)>Date.now()?'<button class="btn secondary" type="button" data-announce-coupon="'+esc(coupon.id)+'">Divulgar cupom</button>':'') +
+          (couponAnnouncementsEnabled&&availability==="Disponível"?'<button class="btn secondary" type="button" data-announce-coupon="'+esc(coupon.id)+'">Divulgar cupom</button>':'') +
           (coupon.active?'<button class="btn secondary" type="button" data-deactivate-coupon="'+esc(coupon.id)+'">Inativar</button>':'') +
           '</div></article>';
       }).join("")||'<div class="empty-state">Nenhum cupom cadastrado.</div>'}</div>`;
 
+    bindCatalogSearch(host);
     host.dataset.couponContext=context;
     host._openCoupon=()=>{if(current()&&canManageCoupons())openCouponModal();};
     if(host.dataset.bound==="true")return;
