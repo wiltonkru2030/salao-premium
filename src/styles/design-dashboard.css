@@ -24,3 +24,35 @@
 .sp-overview-tip{font-size:12px;line-height:1.6;color:var(--sp-muted);border-top:1px solid var(--sp-line);padding-top:16px;margin-top:18px}
 @media(max-width:1050px){.sp-overview-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.sp-overview-sections{grid-template-columns:1fr}}
 @media(max-width:700px){.sp-overview-intro{padding:18px;align-items:flex-start;flex-direction:column;gap:12px}.sp-overview-metrics{gap:10px}.sp-overview-card{padding:15px 13px}.sp-overview-card-top{font-size:11px}.sp-overview-card strong{font-size:28px}.sp-overview-card small{font-size:11px}.sp-overview-sections>.surface{padding:16px}.sp-overview-appointments .section-heading{align-items:flex-start;flex-wrap:wrap}}
+
+/* Etapa 06 — indicadores reais, gráfico de recebimentos e agenda com data. */
+#app .sp-overview-card-icon { flex: 0 0 36px; width: 36px; height: 36px; }
+#app .sp-overview-card-icon svg { width: 20px; height: 20px; }
+#app .sp-overview-card strong { font-size: clamp(23px,2.3vw,34px); overflow-wrap: anywhere; }
+#app .sp-overview-live { white-space: normal; overflow-wrap: anywhere; }
+#app .sp-overview-appointments .appointment-preview { background: var(--sp-paper); color: var(--sp-ink); cursor: default; gap: 12px; }
+#app .sp-dashboard-time { display: grid; gap: 3px; flex: 0 0 50px; }
+#app .sp-dashboard-time time { font-size: 14px; font-weight: 600; color: var(--sp-ink); }
+#app .sp-dashboard-time small { font-size: 11px; color: var(--sp-muted); }
+#app .sp-overview-appointments .preview-info b { font-size: 13px; overflow-wrap: anywhere; }
+#app .sp-overview-appointments .preview-info small { font-size: 12px; white-space: normal; }
+#app .sp-dashboard-finance { margin-block-start: 24px; min-inline-size: 0; }
+#app .sp-dashboard-finance > .section-heading { flex-wrap: wrap; gap: 12px; margin-block-end: 14px; }
+#app .sp-dashboard-finance .section-heading h2 { font-size: 21px; }
+#app .sp-dashboard-finance .sp-dashboard-finance-metrics { grid-template-columns: repeat(3,minmax(0,1fr)); }
+#app .sp-dashboard-chart { padding: clamp(16px,3vw,24px); }
+#app .sp-dashboard-chart h3 { margin: 0; font-size: 18px; }
+#app .sp-dashboard-chart p { color: var(--sp-muted); font-size: 12px; margin: 6px 0 18px; }
+#app .sp-dashboard-bar-row { display: grid; grid-template-columns: 44px minmax(0,1fr) minmax(95px,auto); align-items: center; gap: 12px; padding-block: 8px; font-size: 12px; }
+#app .sp-dashboard-bar-row b { text-align: end; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+#app .sp-dashboard-bar-track { height: 12px; background: var(--sp-soft); border-radius: 6px; overflow: hidden; }
+#app .sp-dashboard-bar-track span { display: block; height: 100%; width: var(--bar-size); background: var(--sp-gold); border-radius: 6px; }
+#app .sp-dashboard-bar-track span.negative { background: var(--sp-red); }
+@media(max-width: 850px) {
+ #app .sp-dashboard-finance .sp-dashboard-finance-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media(max-width: 480px) {
+ #app .sp-dashboard-finance .sp-dashboard-finance-metrics { grid-template-columns: minmax(0,1fr); }
+ #app .sp-overview-appointments .appointment-preview { flex-wrap: wrap; }
+ #app .sp-dashboard-bar-row { gap: 7px; grid-template-columns: 40px minmax(0,1fr) minmax(76px,auto); }
+}

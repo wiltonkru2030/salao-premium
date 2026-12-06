@@ -24,7 +24,7 @@ function appointmentRow(item){
  const confirmed=item.status==="confirmed";
  return '<div class="appointment-preview"><div class="sp-dashboard-time"><time datetime="'+esc(item.starts_at)+'">'+esc(timeLabel(item.starts_at))+'</time><small>'+esc(dateLabel(item.starts_at))+'</small></div><span class="avatar small">'+esc(initials(item.customer_name||"?"))+'</span><span class="preview-info"><b>'+esc(item.customer_name||"Cliente não informado")+'</b><small>'+esc(item.service_name||"Serviço não informado")+(item.professional_name?" · "+esc(item.professional_name):"")+'</small></span><span class="status '+(confirmed?"success":"warning")+'">'+(confirmed?"Confirmado":"Agendado")+'</span></div>';
 }
-function financeMarkup(finance,financeError,role){
+function financeMarkup(finance,role,allUnits){
  if(!canViewDashboardFinance(role))return "";
  if(!finance)return '<section class="surface sp-dashboard-finance"><h2>Recebimentos de comandas</h2><p class="empty-state" role="alert">Não foi possível consultar os indicadores financeiros. Os dados operacionais continuam disponíveis.</p></section>';
  const max=Math.max(1,...finance.week.map(item=>Math.abs(item.amount)));
@@ -35,7 +35,7 @@ function financeMarkup(finance,financeError,role){
  return '<section class="sp-dashboard-finance"><div class="section-heading"><div><h2>Recebimentos de comandas</h2><p>Valores efetivamente recebidos, descontados os estornos na data do movimento.</p></div><button type="button" class="btn secondary" data-page="Financeiro">Ver financeiro</button></div><div class="sp-overview-metrics sp-dashboard-finance-metrics">'+
  indicator("Líquido hoje",money(finance.today),"Recebimentos menos estornos","wallet")+
  indicator("Líquido no mês",money(finance.month),"Não inclui suprimentos ou despesas","wallet")+
- indicator("Comissões a pagar",finance.pending===null?"—":money(finance.pending),finance.pending===null?"Selecione todas as unidades para consultar":"Pendentes e aprovadas · escopo autorizado","people")+
+ indicator("Comissões a pagar",finance.pending===null?"—":money(finance.pending),allUnits?"Pendentes e aprovadas · escopo autorizado":"Pendentes e aprovadas vinculadas a recebimentos da unidade","people")+
  '</div><section class="surface sp-dashboard-chart"><h3>Últimos 7 dias</h3><p>Recebimentos líquidos de comandas</p>'+chart+'</section></section>';
 }
 export function dashboard(){
@@ -65,7 +65,7 @@ export async function loadDashboard({silent=false,canCommit=()=>true}={}){
    indicator("Clientes ativos",customers,"Cadastros disponíveis no escopo","people")+'</div>';
   const rows=appointments.length?appointments.map(appointmentRow).join(""):'<div class="empty-state">Nenhum agendamento futuro encontrado.</div>';
   const html='<div class="sp-overview-intro"><div><span class="sp-overview-kicker">PAINEL OPERACIONAL</span><h2>Seu salão, em um só lugar.</h2><p>Resumo de '+esc(periods.dayStart.toLocaleDateString("pt-BR",{dateStyle:"full"}))+'</p></div><span class="sp-overview-live">'+esc(scope)+'</span></div>'+cards+
-   '<div class="sp-overview-sections"><section class="surface sp-overview-appointments"><div class="section-heading"><div><h2>Próximos atendimentos</h2><p>Até 6 horários · data e hora</p></div><button type="button" class="btn secondary" data-page="Agenda">Ver agenda</button></div>'+rows+'</section><aside class="surface sp-overview-side"><h2>Equipe e catálogo</h2><strong>'+esc(professionals)+'</strong><small>Profissionais ativos</small><strong>'+esc(services)+'</strong><small>Serviços ativos disponíveis</small><div class="sp-overview-tip">Cadastros da unidade e compartilhados na organização.</div></aside></div>'+financeMarkup(finance,financeError,role);
+   '<div class="sp-overview-sections"><section class="surface sp-overview-appointments"><div class="section-heading"><div><h2>Próximos atendimentos</h2><p>Até 6 horários · data e hora</p></div><button type="button" class="btn secondary" data-page="Agenda">Ver agenda</button></div>'+rows+'</section><aside class="surface sp-overview-side"><h2>Equipe e catálogo</h2><strong>'+esc(professionals)+'</strong><small>Profissionais ativos</small><strong>'+esc(services)+'</strong><small>Serviços ativos disponíveis</small><div class="sp-overview-tip">Cadastros da unidade e compartilhados na organização.</div></aside></div>'+financeMarkup(finance,role,allUnits);
   commitPanelMarkup(host,html,{silent});
  }catch(error){
   if(!current())return;
