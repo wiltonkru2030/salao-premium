@@ -78,28 +78,29 @@ export function mountAppointmentForm(){
   const phone=form.querySelector('[name="phone"]');
   const duration=form.querySelector('[name="duration"]');
   const price=form.querySelector('[name="price"]');
-  const orgId=state.organization.id;
+  const orgId=state.organization.id,userId=state.user?.id;
+  const current=()=>form.isConnected&&state.organization?.id===orgId&&state.user?.id===userId;
   const branchSelect=form.querySelector('[name="branch_id"]');
   let branchOptions=[];
   let selectedServiceId=serviceId.value||null;
   const preferredBranchId=branchSelect.dataset.selected||state.branch?.id||'';
   professionalInput.disabled=true;
+  customerInput.disabled=true;serviceInput.disabled=true;branchSelect.disabled=true;
   supabase.from('branches').select('id,name,is_main').eq('org_id',orgId).eq('active',true).order('name')
     .then(({data,error})=>{
       if(error)throw error;
-      branchOptions=data||[];
+      if(!current())return;
+      branchOptions=data||[];branchSelect.disabled=false;
       const selected=preferredBranchId|| (branchOptions.length===1?branchOptions[0].id:'');
       branchSelect.innerHTML='<option value="">Selecione a unidade</option>'+branchOptions.map(b=>'<option value="'+esc(b.id)+'">'+esc(b.name)+(b.is_main?' · Principal':'')+'</option>').join('');
       if(selected&&branchOptions.some(b=>b.id===selected))branchSelect.value=selected;
-      state.branch=branchOptions.find(b=>b.id===branchSelect.value)||null;
-      professionalInput.disabled=!branchSelect.value;
+      customerInput.disabled=serviceInput.disabled=professionalInput.disabled=!branchSelect.value;
       if(!branchOptions.length)branchSelect.innerHTML='<option value="">Nenhuma unidade ativa cadastrada</option>';
     })
-    .catch(error=>{branchSelect.innerHTML='<option value="">Falha ao carregar unidades</option>';reportError(error,{context:'Agenda > carregar unidades'});});
+    .catch(error=>{if(!current())return;branchSelect.disabled=false;branchSelect.innerHTML='<option value="">Falha ao carregar unidades</option>';reportError(error,{context:'Agenda > carregar unidades'});});
   branchSelect.addEventListener('change',()=>{
-    state.branch=branchOptions.find(b=>b.id===branchSelect.value)||null;
-    professionalInput.disabled=!branchSelect.value;
-    professionalId.value='';professionalInput.value='';professionalInput.dispatchEvent(new Event('input'));
+    customerInput.disabled=serviceInput.disabled=professionalInput.disabled=!branchSelect.value;
+    for(const input of [customerInput,serviceInput,professionalInput]){input.value='';input.dispatchEvent(new Event('input'));}
   });
 
   cleanups.push(mountAutocomplete(customerInput,{
@@ -108,7 +109,7 @@ export function mountAppointmentForm(){
       const phoneSearch=/^[+()\d\s-]+$/.test(term)&&digits.length>=2;
       const pattern=phoneSearch?'%'+digits.split('').join('%')+'%':'%'+term+'%';
       const {data,error}=await supabase.from('customers').select('id,name,phone')
-        .eq('org_id',orgId).eq('active',true).ilike(phoneSearch?'phone':'name',pattern).order('name').limit(8);
+        .eq('org_id',orgId).eq('active',true).or('branch_id.eq.'+branchSelect.value+',branch_id.is.null').ilike(phoneSearch?'phone':'name',pattern).order('name').limit(8);
       if(error)throw error;return data||[];
     },
     rich:true,
@@ -120,7 +121,7 @@ export function mountAppointmentForm(){
   cleanups.push(mountAutocomplete(serviceInput,{
     search:async term=>{
       const {data,error}=await supabase.from('services').select('id,name,price,duration_minutes,category')
-        .eq('org_id',orgId).eq('active',true).ilike('name','%'+term+
+        .eq('org_id',orgId).eq('active',true).or('branch_id.eq.'+branchSelect.value+',branch_id.is.null').ilike('name','%'+term+
 '%').order('name').limit(8);
       if(error)throw error;return data||[];
     },
@@ -134,7 +135,6 @@ export function mountAppointmentForm(){
     search:async term=>{
       let query=supabase.from('professionals').select('id,name,branch_id').eq('org_id',orgId).eq('active',true).ilike('name','%'+term+
 '%').order('name').limit(8);
-      if(branchSelect.value)query=query.or('branch_id.eq.'+branchSelect.value+',branch_id.is.null');
       if(selectedServiceId){
         const {data:links,error:linkError}=await supabase.from('professional_services').select('professional_id').eq('org_id',orgId).eq('service_id',selectedServiceId);
         if(linkError)throw linkError;
