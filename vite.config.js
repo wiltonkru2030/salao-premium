@@ -31,12 +31,12 @@ function isolatedSupabaseConfig(){
    const parsed=new URL(url);
    if(parsed.protocol!=="https:"||parsed.username||parsed.password||parsed.search||parsed.hash||parsed.pathname!=="/")throw new Error("URL Supabase inválida.");
    if(qa&&parsed.origin!=="https://eaiutjqvyesboldcznyr.supabase.co")throw new Error("Build QA exige o Supabase de homologação.");
-   selected={url:parsed.origin,key};
+   selected={url:parsed.origin,key,environment:parsed.origin==="https://eaiutjqvyesboldcznyr.supabase.co"?"qa":parsed.origin==="https://vlifbvzlyzoncefvfgol.supabase.co"?"production":"unknown"};
   },
   transform(_source,id){
    if(!selected||!id.split("?")[0].replaceAll("\\","/").endsWith("/src/supabase/config.js"))return null;
    // Exports estáticos: a URL de produção sequer entra no bundle de QA.
-   return {code:"export const SUPABASE_URL="+JSON.stringify(selected.url)+";\nexport const SUPABASE_PUBLISHABLE_KEY="+JSON.stringify(selected.key)+";",map:null};
+   return {code:"export const SUPABASE_URL="+JSON.stringify(selected.url)+";\nexport const SUPABASE_PUBLISHABLE_KEY="+JSON.stringify(selected.key)+";\nexport const SUPABASE_ENVIRONMENT="+JSON.stringify(selected.environment)+";",map:null};
   }
  };
 }
