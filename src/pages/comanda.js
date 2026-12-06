@@ -61,12 +61,12 @@ function renderOrderDetails(host,order,data,orgId){
   canEditItems:editable&&["owner","admin","manager"].includes(state.membership?.role)&&!data.payments.some(p=>p.status==="confirmed"),
   canRefund:["owner","admin","manager","finance"].includes(state.membership?.role)
  });
- const {paid,balance,allowEdit,allowPay,canEditItems}=view;
+ const {paid,balance,allowEdit,allowPay,canEditItems,canAddOwnService:allowOwnService}=view;
  host.innerHTML=view.html;
  clearAutocomplete();
  const version=loadVersion,key=orderContext;
- const isCurrent=()=>host.isConnected&&version===loadVersion&&key===JSON.stringify([state.organization?.id,state.user?.id,state.branch?.id||null]);
- cleanup=bindComandaDetails({host,order,orgId,supabase,tenant,toast,reportError,isCurrent,refresh:()=>isCurrent()?loadComandaPage(order.id):Promise.resolve(),editable,allowEdit,allowPay,canEditItems,canAddOwnService,isProfessional,professionals,paymentStore,pendingPayment,protectedPayments,withPaymentLock:task=>navigator.locks.request(paymentStore.key,task)});
+ const isCurrent=()=>host.isConnected&&version===loadVersion&&key===JSON.stringify([state.organization?.id,state.user?.id,state.branch?.id||null,state.branch?.isAll===true,state.membership?.role,state.membership?.professional_app_scope]);
+ cleanup=bindComandaDetails({host,order,orgId,supabase,tenant,toast,reportError,isCurrent,refresh:()=>isCurrent()?loadComandaPage(order.id):Promise.resolve(),editable,allowEdit,allowPay,canEditItems,canAddOwnService:allowOwnService,isProfessional,professionals,balance,paymentStore,pendingPayment,protectedPayments,withPaymentLock:task=>navigator.locks.request(paymentStore.key,task)});
 }
 // Controla carregamento da lista ou dos detalhes de uma comanda.
 /** Carrega a lista de Comandas ou os detalhes de uma Comanda específica, incluindo itens e pagamentos. */
@@ -83,11 +83,12 @@ export async function loadComandaPage(orderId=null,{silent=false,canCommit=()=>t
  const read=beginPanelRead(host,{silent,canCommit});if(!read)return;
  if(!silent)clearAutocomplete();
  const version=silent?loadVersion:++loadVersion,expectedOrg=state.organization?.id,expectedUser=state.user?.id,expectedBranch=state.branch?.id||null;
- const key=JSON.stringify([expectedOrg,expectedUser,expectedBranch]);
+ const key=JSON.stringify([expectedOrg,expectedUser,expectedBranch,state.branch?.isAll===true,state.membership?.role,state.membership?.professional_app_scope]);
  if(!silent&&orderContext!==key){selectedOrder=null;orderContext=key;}
- const isCurrent=()=>read.current()&&state.page==="Comanda"&&(!silent||selectedOrder===null)&&version===loadVersion&&state.organization?.id===expectedOrg&&state.user?.id===expectedUser&&(state.branch?.id||null)===expectedBranch;
+ const isCurrent=()=>read.current()&&state.page==="Comanda"&&(!silent||selectedOrder===null)&&version===loadVersion&&state.organization?.id===expectedOrg&&state.user?.id===expectedUser&&key===JSON.stringify([state.organization?.id,state.user?.id,state.branch?.id||null,state.branch?.isAll===true,state.membership?.role,state.membership?.professional_app_scope]);
  if(!silent)host.textContent="Carregando comandas…";
  try{
+  if(!expectedBranch&&state.branch?.isAll!==true){host.textContent="Selecione uma unidade ativa para consultar as comandas.";return;}
   const {orgId}=await tenant();
   if(!isCurrent())return;
   if(orderId||selectedOrder){
@@ -129,7 +130,10 @@ export async function loadComandaPage(orderId=null,{silent=false,canCommit=()=>t
     if(e.target.closest('[data-action="back-comandas"]')){selectedOrder=null;await loadComandaPage();return;}
     if(e.target.closest('[data-action="cancel-comanda"]')){
      const button=e.target.closest('[data-action="cancel-comanda"]');
-     if(button.disabled)return;
+     if(button.disabled||!button.isConnected||!canManage()||selectedOrder!==button.dataset.orderId)return;
+     const context=orderContext,request=loadVersion;
+     const current=()=>host.isConnected&&request===loadVersion&&context===JSON.stringify([state.organization?.id,state.user?.id,state.branch?.id||null,state.branch?.isAll===true,state.membership?.role,state.membership?.professional_app_scope]);
+     if(!current())return;
      const refund=button.dataset.refundPayments==="true";
      const message=refund
       ?"A comanda será cancelada e todos os pagamentos parciais serão estornados como saídas no Caixa. Deseja continuar?"
@@ -139,12 +143,13 @@ export async function loadComandaPage(orderId=null,{silent=false,canCommit=()=>t
      try{
       const {data,error}=await cancelComanda({supabase,orderId:button.dataset.orderId,refundPayments:refund});
       if(error)throw error;
+      if(!current())return;
       toast(refund
        ?"Comanda cancelada. "+currency(data?.refunded_amount||0)+
 " estornados e registrados no Caixa."
        :"Comanda e horários vinculados cancelados.");
       selectedOrder=null;await loadComandaPage();
-     }catch(error){reportError(error,{context:"Comanda > cancelar e estornar"});button.disabled=false;button.textContent=refund?"Estornar recebimentos e cancelar comanda":"Cancelar comanda e horários vinculados";}
+     }catch(error){if(!current())return;reportError(error,{context:"Comanda > cancelar e estornar"});button.disabled=false;button.textContent=refund?"Estornar recebimentos e cancelar comanda":"Cancelar comanda e horários vinculados";}
     }
    });
    host.addEventListener("input",e=>{
