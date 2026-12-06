@@ -18,4 +18,5 @@ export const SUPABASE_URL = configuredUrl?.trim() || defaultUrl;
 export const SUPABASE_PUBLISHABLE_KEY = configuredPublishableKey?.trim() || defaultPublishableKey;
 
 /** Classificação explícita: destinos desconhecidos nunca liberam PIN. */
-export const SUPABASE_ENVIRONMENT = SUPABASE_URL === defaultUrl ? 'production' : SUPABASE_URL === 'https://eaiutjqvyesboldcznyr.supabase.co' ? 'qa' : 'unknown';
+// O plugin Vite substitui este módulo quando um destino explícito é configurado.
+export const SUPABASE_ENVIRONMENT = SUPABASE_URL === defaultUrl ? 'production' : 'unknown';
