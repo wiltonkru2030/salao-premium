@@ -15,6 +15,8 @@ let coupons = [];
 let services = [];
 let branches = [];
 let listenersInstalled = false;
+let loadVersion=0;
+const contextKey=()=>JSON.stringify([state.organization?.id,state.user?.id,state.branch?.id||null,state.branch?.isAll===true,state.membership?.role]);
 
 // Divulgação em homologação até a promoção expressa do banco e transporte.
 const couponAnnouncementsEnabled=import.meta.env?.VITE_QA_BUILD==="true";
@@ -77,9 +79,13 @@ export async function loadCouponsPage() {
     host.innerHTML='<div class="empty-state">Somente proprietário ou administrador pode gerenciar cupons.</div>';
     return;
   }
+  const context=contextKey(),version=++loadVersion;
+  const current=()=>host.isConnected&&context===contextKey()&&version===loadVersion;
+  host.dataset.couponContext='';host.textContent='Carregando cupons…';
   try {
     const orgId=state.organization.id;
     const result=await listCoupons({client:supabase,orgId});
+    if(!current())return;
     coupons=result.coupons;
     services=result.services;
     branches=result.branches;
@@ -134,6 +140,8 @@ export async function loadCouponsPage() {
           '</div></article>';
       }).join("")||'<div class="empty-state">Nenhum cupom cadastrado.</div>'}</div>`;
 
+    host.dataset.couponContext=context;
+    host._openCoupon=()=>{if(current()&&canManageCoupons())openCouponModal();};
     if(host.dataset.bound==="true")return;
     host.dataset.bound="true";
     if(!listenersInstalled){
@@ -145,9 +153,13 @@ export async function loadCouponsPage() {
         else if(event.target.closest("[data-close-coupon-modal]")||event.target===dialog){if(dialog.open)dialog.close();}
       });
     }
+    const ready=()=>host.isConnected&&host.dataset.couponContext===contextKey()&&canManageCoupons();
     host.addEventListener("click",async event=>{
+      if(!ready())return;
+      const orgId=state.organization.id,operationVersion=loadVersion;
+      const stillCurrent=()=>ready()&&operationVersion===loadVersion;
       const edit=event.target.closest("[data-edit-coupon]");
-      if(edit){openCouponModal(coupons.find(row=>row.id===edit.dataset.editCoupon));return;}
+      if(edit){const coupon=coupons.find(row=>row.id===edit.dataset.editCoupon);if(coupon)openCouponModal(coupon);return;}
       const announce=event.target.closest("[data-announce-coupon]");
       if(announce){
         if(!couponAnnouncementsEnabled||!canManageCoupons()||state.organization?.id!==orgId)return;
@@ -155,18 +167,20 @@ export async function loadCouponsPage() {
         if(!coupon)return;
         if(!window.confirm("Divulgar este cupom para até 200 clientes vinculadas que autorizaram ofertas? Nenhum desconto será reservado. Repetições não duplicam avisos."))return;
         announce.disabled=true;
-        try{const count=await announceSalonCoupon({client:supabase,orgId,couponId:coupon.id});if(host.isConnected&&state.organization?.id===orgId)toast(count===0?"Nenhuma nova cliente elegível.":count+" aviso(s) registrado(s) na central. Push depende da inscrição do aparelho.");}
-        catch(error){if(host.isConnected&&state.organization?.id===orgId)toast(error.message);}
+        try{const count=await announceSalonCoupon({client:supabase,orgId,couponId:coupon.id});if(stillCurrent())toast(count===0?"Nenhuma nova cliente elegível.":count+" aviso(s) registrado(s) na central. Push depende da inscrição do aparelho.");}
+        catch(error){if(stillCurrent())toast(error.message);}
         finally{if(announce.isConnected)announce.disabled=false;}
         return;
       }
       const deactivate=event.target.closest("[data-deactivate-coupon]");
       if(!deactivate)return;
       if(!canManageCoupons())return toast("Somente proprietário ou administrador pode desativar cupons.");
+      if(deactivate.disabled||!window.confirm('Inativar este cupom? O histórico será preservado.'))return;
       deactivate.disabled=true;
       try{
         const changed=await deactivateCoupon({client:supabase,orgId,couponId:deactivate.dataset.deactivateCoupon});
         if(!changed)throw new Error("O cupom não foi encontrado.");
+        if(!stillCurrent())return;
         toast("Cupom desativado. O histórico de resgates foi preservado.");
         await loadCouponsPage();
       }catch(error){reportError(error,{context:"Cupons > desativar"});}
@@ -176,6 +190,8 @@ export async function loadCouponsPage() {
       const form=event.target;
       if(!form.matches("#coupon-create-form"))return;
       event.preventDefault();
+      if(!ready())return;
+      const operationVersion=loadVersion;
       if(!canManageCoupons())return toast("Somente proprietário ou administrador pode salvar cupons.");
       const values=new FormData(form);
       let payload;
@@ -186,16 +202,19 @@ export async function loadCouponsPage() {
         return;
       }
       const submit=form.querySelector('[type="submit"]');
+      if(!submit||submit.disabled)return;
       submit.disabled=true;
       try{
         await saveCoupon({client:supabase,payload});
-        document.querySelector("#coupon-create-modal")?.close();
+        if(!ready()||operationVersion!==loadVersion)return;
+        host.querySelector("#coupon-create-modal")?.close();
         toast("Cupom salvo.");
         await loadCouponsPage();
       }catch(error){reportError(error,{context:"Cupons > salvar"});}
       finally{if(submit.isConnected)submit.disabled=false;}
     });
   }catch(error){
+    if(!current())return;
     reportError(error,{context:"Cupons > carregar"});
     host.innerHTML='<div class="empty-state">Não foi possível carregar os cupons. Confirme se a migration do módulo foi aplicada no ambiente de teste.</div>';
   }
