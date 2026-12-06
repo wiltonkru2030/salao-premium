@@ -178,17 +178,19 @@ export async function loadQuotesPage() {
       if(e.target.closest("#quote-back")){detailVersion++;activeQuote=null;await loadQuotesPage();return;}
     });
     host.addEventListener("submit",async e=>{
-      if(!current())return;
+      if(!current()||host._quoteSaving)return;
+      const operationVersion=loadVersion,detail=detailVersion;
+      const stillCurrent=()=>current()&&operationVersion===loadVersion&&detail===detailVersion;
       const orgId=state.organization.id,branchId=state.branch?.id||null;
       if(e.target.id==="quote-quick-customer-form"){
         e.preventDefault();const form=e.target,v=new FormData(form),name=String(v.get("name")||"").trim(),phone=String(v.get("phone")||"").trim();
         if(!branchId){toast("Selecione uma unidade antes de cadastrar o cliente.");return;}
         if(name.length<2||name.length>120||!phone||![10,11].includes(phone.replace(/\D/g,"").length)){toast("Informe nome e WhatsApp válido com DDD.");return;}
-        const duplicate=customers.find(c=>String(c.phone||"").replace(/\\D/g,"").replace(/^55(?=\\d{10,11}$)/,"")===phone.replace(/\\D/g,""));
+        const duplicate=customers.find(c=>String(c.phone||"").replace(/\D/g,"").replace(/^55(?=\d{10,11}$)/,"")===phone.replace(/\D/g,""));
         if(duplicate){toast("Já existe um cliente com este WhatsApp. Selecione o cadastro existente na busca.");return;}
-        const button=form.querySelector('[type=submit]');if(!button||button.disabled)return;button.disabled=true;
+        const button=form.querySelector('[type=submit]');if(!button||button.disabled)return;button.disabled=true;host._quoteSaving=true;
         try{const {data,error}=await supabase.from("customers").insert({org_id:orgId,branch_id:branchId,name,phone}).select("id,name,phone").single();if(error)throw error;if(!stillCurrent())return;customers.push(data);selectedCustomer=data;host.querySelector("#quote-quick-customer")?.close();toast("Cliente cadastrado e vinculado ao orçamento.");renderBuilder();}
-        catch(error){reportError(error,{context:"Orçamentos > cadastro rápido"});}finally{button.disabled=false;}
+        catch(error){if(stillCurrent())reportError(error,{context:"Orçamentos > cadastro rápido"});}finally{host._quoteSaving=false;if(button.isConnected)button.disabled=false;}
       }
       if(e.target.id==="quote-discount-settings"){
         e.preventDefault();const form=e.target,percent=Number(new FormData(form).get("max_discount_percent"));
