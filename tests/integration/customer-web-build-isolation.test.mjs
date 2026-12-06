@@ -35,3 +35,6 @@ assert.match(renderLoginView("",{mode:"recover"}),/Recuperar minha conta Google/
 assert.equal(countSlots(renderCustomerEnrollmentView({available:true})),12);
 assert.equal(countSlots(renderCustomerPinRecoveryView({available:true})),12);
 console.log("Telas de entrada, cadastro e recuperação: PIN de seis dígitos e rotas legadas.");
+
+// Exercita contrato do transporte, sessão válida, dispositivo e recuperação.
+await import("../../cliente/services/customer-pin-access.test.js");
