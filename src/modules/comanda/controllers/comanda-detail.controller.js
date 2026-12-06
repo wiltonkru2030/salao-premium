@@ -79,7 +79,7 @@ export function bindComandaDetails({host,order,orgId,supabase,tenant,toast,repor
 
     const {error}=await supabase.from("service_order_items").insert({org_id:orgId,order_id:order.id,item_type:"service",service_id:selectedService.id,professional_id:professionalId||null,description:selectedService.name,quantity:1,unit_price:price,total:calculateComandaItemTotal(1,price),created_by:user.id});
     if(error)throw error;
-    toast("Serviço adicionado.");await refresh();
+    toast("Serviço adicionado.",{kind:"success"});await refresh();
    }catch(error){reportError(error,{context:"Comanda > adicionar serviço"});}
    finally{if(submit.isConnected){submit.disabled=false;submit.textContent="Adicionar serviço";}}
   });
@@ -95,7 +95,7 @@ export function bindComandaDetails({host,order,orgId,supabase,tenant,toast,repor
     const {user}=await tenant();requireCurrent();
     const {error}=await supabase.from("service_order_items").insert({org_id:orgId,order_id:order.id,item_type:"product",product_id:selectedProduct.id,professional_id:professionalId||null,description:selectedProduct.name,quantity,unit_price:price,total:calculateComandaItemTotal(quantity,price),created_by:user.id});
     if(error)throw error;
-    toast("Produto adicionado.");await refresh();
+    toast("Produto adicionado.",{kind:"success"});await refresh();
    }catch(error){reportError(error,{context:"Comanda > adicionar produto"});}
    finally{if(submit.isConnected){submit.disabled=false;submit.textContent="Adicionar produto";}}
   });
