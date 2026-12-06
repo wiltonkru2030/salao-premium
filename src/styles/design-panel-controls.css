@@ -118,6 +118,10 @@
 }
 
 /* Etapa 04: feedback de busca, campos inválidos e avisos do painel. */
+#app .form-field.autocomplete-rich > .autocomplete-search-icon {
+  inset-block-start: auto;
+  inset-block-end: 0;
+}
 #app .autocomplete-menu {
   max-block-size: min(240px, 40dvh);
   border-color: var(--sp-line-strong);
@@ -144,7 +148,20 @@
   font-size: var(--sp-caption-size);
   overflow-wrap: anywhere;
 }
+#sp-toast-region {
+  position: fixed;
+  z-index: 60;
+  inset-inline: 16px;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
 #sp-toast-region .toast {
+  position: static;
+  transform: none;
+  animation: none;
   font-family: var(--sp-font-ui);
   font-size: 13px;
   line-height: 1.55;
@@ -155,7 +172,6 @@
   color: var(--sp-ink);
   border: 1px solid var(--sp-line-strong);
   box-shadow: var(--sp-shadow);
-  bottom: max(20px, env(safe-area-inset-bottom));
 }
 #sp-toast-region .toast[data-kind="error"] {
   color: var(--sp-red);
