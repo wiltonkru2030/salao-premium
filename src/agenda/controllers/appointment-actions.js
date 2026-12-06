@@ -163,6 +163,7 @@ export async function saveAppointment(form) {
     if(!data)throw new Error('O agendamento foi alterado. Atualize a agenda antes de reagendar.');
     if(!current())return;
     state.drawer=null;
+    renderDrawer();
     await loadAgendaPage();
     toast('Agendamento atualizado no banco.');
     return;
@@ -187,6 +188,7 @@ export async function saveAppointment(form) {
   if(error)throw error;
   if(!current())return;
   state.drawer=null;
+  renderDrawer();
   await loadAgendaPage();
   toast('Agendamento criado. Nenhuma comanda foi aberta.');
 }
@@ -211,6 +213,7 @@ export async function updateAppointmentStatus(appointment,status) {
   if(!data)throw new Error('O agendamento mudou. Atualize a agenda e tente novamente.');
   if(state.organization?.id!==orgId||state.user?.id!==userId||state.drawer!==drawer)return;
   state.drawer=null;
+  renderDrawer();
   await loadAgendaPage();
 }
 // Solicita ao backend a abertura transacional da comanda.
@@ -239,6 +242,7 @@ export async function openAppointmentOrder(appointment) {
   const result=await startAgendaOrder({client:supabase,orgId,appointment,existingId,forceNew});
   if(state.organization?.id!==orgId||state.user?.id!==userId)return;
   state.drawer=null;
+  renderDrawer();
   await loadAgendaPage();
   const count=Number(result?.service_count||1);
   toast('Comanda #'+result.order_number+' aberta com '+count+' serviço(s).');
@@ -281,10 +285,14 @@ export async function handleAppointmentAction(action) {
   if(action==='delete') {
     if(state.membership?.role==='professional')throw new Error('O perfil profissional não pode excluir agendamentos.');
     if(!window.confirm('Excluir este agendamento? Ele ficará disponível em Recuperar por 30 dias.'))return;
-    const {error}=await supabase.from('appointments').delete()
-      .eq('org_id',state.organization.id).eq('id',appointment.id);
+    const orgId=state.organization?.id,userId=state.user?.id,drawer=state.drawer;
+    const {data,error}=await supabase.from('appointments').delete()
+      .eq('org_id',orgId).eq('id',appointment.id).eq('status',appointment.dbStatus).eq('updated_at',appointment.updated_at).select('id').maybeSingle();
     if(error)throw error;
+    if(!data)throw new Error('O agendamento mudou ou não pode ser excluído. Atualize a agenda.');
+    if(state.organization?.id!==orgId||state.user?.id!==userId||state.drawer!==drawer)return;
     state.drawer=null;
+    renderDrawer();
     await loadAgendaPage();
     toast('Agendamento excluído e enviado para Recuperar.');
   }
@@ -323,6 +331,7 @@ export async function saveBlockTime(form) {
   if(error)throw error;
   if(!current())return;
   state.drawer=null;
+  renderDrawer();
   await loadAgendaPage();
   toast('Bloqueio salvo no banco.');
 }
