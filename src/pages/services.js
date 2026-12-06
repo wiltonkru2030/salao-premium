@@ -6,6 +6,7 @@
  */
 import { supabase } from "../supabase/client.js";
 import { state } from "../state.js";
+import {bindCatalogSearch} from "../components/catalog-search.js";
 import { head, toast, btn } from "../utils.js";
 import { bindServiceEvents } from "../modules/catalog/services.controller.js";
 import { renderServicesView } from "../modules/catalog/services.view.js";
@@ -60,6 +61,7 @@ export async function loadServicesPage() {
     return;
   }
 
+  bindCatalogSearch(host);
   bindServiceEvents({
     host,client:supabase,servicePageState,getOrgId:catalogContextKey,
     canManageServices,toast,reportError,saveService,setServiceActive,loadServicesPage
