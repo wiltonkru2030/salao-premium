@@ -72,22 +72,25 @@ export function bindAvailabilitySettings(host,context){
   if(!["branch-hours-form","professional-hours-form","branch-closure-form","professional-timeoff-form"].includes(form.id)) return;
   event.preventDefault();
   const current=bindingContexts.get(host);
+  if(!current?.isCurrent?.()||host.dataset.settingsBusy==="true"||host.dataset.availabilityBusy==="true")return;
   if(!current?.canManage) return toast("Seu perfil não pode configurar a disponibilidade.");
   const values=new FormData(form), get=key=>String(values.get(key)||"").trim();
-  const button=form.querySelector('[type="submit"]'); button.disabled=true;
+  const button=form.querySelector('[type="submit"]'); if(!button||button.disabled)return;
+  button.disabled=true;host.dataset.availabilityBusy="true";
+  const valid=()=>current.isCurrent()&&bindingContexts.get(host)===current;
   try{
    if(form.id==="branch-hours-form"){const input={weekday:Number(get("weekday")),opensAt:get("opens_at"),closesAt:get("closes_at")};if(get("entry_id"))await updateWeeklyAvailability("branch_business_hours",get("entry_id"),current.orgId,input,current.branchId);else await addBranchBusinessHours(current.orgId,current.branchId,input);}
    if(form.id==="professional-hours-form"){const input={weekday:Number(get("weekday")),startsAt:get("starts_at"),endsAt:get("ends_at")};if(get("entry_id"))await updateWeeklyAvailability("professional_working_hours",get("entry_id"),current.orgId,input,get("entry_scope"));else await addProfessionalWorkingHours(current.orgId,get("professional_id"),input);}
    if(form.id==="branch-closure-form") await addBranchClosure(current.orgId,current.branchId,{startsAt:get("starts_at"),endsAt:get("ends_at"),reason:get("reason")});
    if(form.id==="professional-timeoff-form") await addProfessionalTimeOff(current.orgId,get("professional_id"),{startsAt:get("starts_at"),endsAt:get("ends_at"),reason:get("reason")});
-   toast("Disponibilidade atualizada."); await current.reload();
-  }catch(error){reportError(error,{context:"Configurações > expediente e disponibilidade"});}
-  finally{if(button.isConnected) button.disabled=false;}
+   if(valid()){toast("Disponibilidade atualizada."); await current.reload();}
+  }catch(error){if(valid())reportError(error,{context:"Configurações > expediente e disponibilidade"});}
+  finally{delete host.dataset.availabilityBusy;if(button.isConnected) button.disabled=false;}
  });
  host.addEventListener("click",async event=>{
   const edit=event.target.closest("[data-edit-hours]"),cancel=event.target.closest("[data-cancel-hours-edit]");
   if(edit||cancel){
-   if(!bindingContexts.get(host)?.canManage)return;
+   const context=bindingContexts.get(host);if(!context?.canManage||!context.isCurrent?.()||host.dataset.settingsBusy==="true"||host.dataset.availabilityBusy==="true")return;
    if(cancel){const f=cancel.closest("form");f.reset();f.elements.entry_id.value="";f.elements.entry_scope.value="";if(f.elements.professional_id)f.elements.professional_id.disabled=false;f.querySelector("[type=submit]").textContent="Adicionar horário";cancel.hidden=true;return;}
    const d=edit.dataset,pro=d.editHours==="professional_working_hours",f=host.querySelector(pro?"#professional-hours-form":"#branch-hours-form");if(!f)return;
    f.elements.entry_id.value=d.id;f.elements.entry_scope.value=d.scope;f.elements.weekday.value=d.weekday;f.elements[pro?"starts_at":"opens_at"].value=d.start;f.elements[pro?"ends_at":"closes_at"].value=d.end;
@@ -98,8 +101,11 @@ export function bindAvailabilitySettings(host,context){
   const current=bindingContexts.get(host);
   if(!current?.canManage) return toast("Seu perfil não pode excluir horários.");
   if(!window.confirm("Deseja excluir este registro de disponibilidade?")) return;
-  button.disabled=true;
-  try{await removeAvailabilityEntry(button.dataset.deleteAvailability,button.dataset.id,current.orgId);toast("Registro excluído.");await current.reload();}
-  catch(error){reportError(error,{context:"Configurações > excluir disponibilidade"});button.disabled=false;}
+  if(button.disabled)return;
+  button.disabled=true;host.dataset.availabilityBusy="true";
+  const valid=()=>current.isCurrent()&&bindingContexts.get(host)===current;
+  try{await removeAvailabilityEntry(button.dataset.deleteAvailability,button.dataset.id,current.orgId);if(valid()){toast("Registro excluído.");await current.reload();}}
+  catch(error){if(valid())reportError(error,{context:"Configurações > excluir disponibilidade"});}
+  finally{delete host.dataset.availabilityBusy;if(button.isConnected)button.disabled=false;}
  });
 }
