@@ -57,5 +57,5 @@ export function buildComandaDetails(order,data,permissions){
 })():""}
  ${order.status==="closed"?'<div class="notice">Comanda finalizada. O registro permanece no histórico.</div>':""}`;
 
-  return {html,paid,balance,editable,allowEdit,allowPay,canEditItems};
+  return {html,paid,balance,editable,allowEdit,allowPay,canEditItems,canAddOwnService};
 }
