@@ -29,6 +29,10 @@ let documentListenerBound=false;
  * @returns {void} Registra eventos.
  */
 export function bindCategoryEvents({host,client,categoryPageState,getOrgId,getSelectedType,setSelectedType,renderCategoryManager,canManageCategories,toast,reportError,saveCatalogCategory,setCatalogCategoryActive,loadCategoriesPage}) {
+  host._openCategoryModal=()=>{
+    const snapshot=categoryPageState.current(host,getOrgId());
+    if(canManageCategories()&&snapshot&&!snapshot.pending)openCategoryModal(null,getSelectedType());
+  };
   if(host.dataset.bound==="true")return;
   host.dataset.bound="true";
 
@@ -37,9 +41,8 @@ export function bindCategoryEvents({host,client,categoryPageState,getOrgId,getSe
     document.addEventListener("click",event=>{
     const dialog=document.querySelector("#category-create-modal");
     if(!dialog)return;
-    if(event.target.closest('[data-action="open-category-modal"]')&&canManageCategories()) {
-      const snapshot=categoryPageState.current(document.querySelector("#categories-manager"),getOrgId());
-      if(snapshot&&!snapshot.pending)openCategoryModal(null,getSelectedType());
+    if(event.target.closest('[data-action="open-category-modal"]')) {
+      document.querySelector("#categories-manager")?._openCategoryModal?.();
     }
     else if(event.target.closest("[data-close-category-modal]")||event.target===dialog) {
       if(dialog.open)dialog.close();
