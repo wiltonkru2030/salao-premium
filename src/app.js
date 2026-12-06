@@ -32,7 +32,7 @@ async function refreshBranchContext() {
     const context=await resolveBranchContext({
       client:supabase,orgId,
       role:state.membership?.role,userId,
-      previousBranchId:state.branch?.id||null
+      previousBranchId:state.branch?.isAll?"__all__":state.branch?.id||null
     });
     if(!isCurrent())return;
     state.availableBranches=context.branches;
