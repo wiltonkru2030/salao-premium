@@ -21,5 +21,5 @@ export function createQaPinAccess({auth,onRecoveryCode}={}){
   }
   return result.json();
  }};
- return createCustomerPinAccess({auth,deviceVault,transport,onRecoveryCode});
+ return createCustomerPinAccess({auth,deviceVault,transport,onRecoveryCode,legacyLogin:qa,requireEnrollmentOtp:production});
 }
