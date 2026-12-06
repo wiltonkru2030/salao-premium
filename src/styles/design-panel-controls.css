@@ -116,3 +116,54 @@
 @media(prefers-reduced-motion:reduce) {
   #app :is(.btn,.icon-btn,.nav-item,.sp-theme-toggle) { transition: none; }
 }
+
+/* Etapa 04: feedback de busca, campos inválidos e avisos do painel. */
+#app .autocomplete-menu {
+  max-block-size: min(240px, 40dvh);
+  border-color: var(--sp-line-strong);
+  overscroll-behavior: contain;
+}
+#app .autocomplete-option {
+  min-block-size: var(--sp-control-height);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#app .autocomplete-empty[data-state="error"] {
+  color: var(--sp-red);
+  background: var(--sp-error-soft);
+}
+#app .autocomplete-empty[data-state="loading"] {
+  color: var(--sp-muted);
+  background: var(--sp-soft);
+}
+#app :is(input,select,textarea)[aria-invalid="true"] {
+  border-color: var(--sp-red);
+}
+#app :is(.form-error,.field-error) {
+  color: var(--sp-red);
+  font-size: var(--sp-caption-size);
+  overflow-wrap: anywhere;
+}
+#sp-toast-region .toast {
+  font-family: var(--sp-font-ui);
+  font-size: 13px;
+  line-height: 1.55;
+  max-inline-size: min(480px, calc(100vw - 32px));
+  padding: 14px 18px;
+  overflow-wrap: anywhere;
+  background: var(--sp-paper);
+  color: var(--sp-ink);
+  border: 1px solid var(--sp-line-strong);
+  box-shadow: var(--sp-shadow);
+  bottom: max(20px, env(safe-area-inset-bottom));
+}
+#sp-toast-region .toast[data-kind="error"] {
+  color: var(--sp-red);
+  background: var(--sp-error-soft);
+  border-color: var(--sp-red);
+}
+#sp-toast-region .toast[data-kind="success"] {
+  color: var(--sp-green);
+  background: var(--sp-green-soft);
+  border-color: var(--sp-green);
+}
