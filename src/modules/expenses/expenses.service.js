@@ -4,6 +4,7 @@
  * Segurança: cadastro/consulta filtram org_id; pagamento e cancelamento usam RPCs transacionais.
  * Importante: pagar uma despesa não atualiza caixa diretamente no cliente.
  */
+import {readFinancePages} from "../finance/finance-pagination.js";
 const PAGE_SIZE=500;
 const PAYMENT_METHODS=new Set(["cash","pix","credit_card","debit_card","transfer","voucher","other"]);
 
@@ -43,13 +44,13 @@ export async function listExpenses({client,orgId,branchId=null,limit=PAGE_SIZE}=
   requireContext(client,orgId);
   if(!Number.isInteger(limit)||limit<1||limit>PAGE_SIZE)throw new TypeError("Limite de consulta inválido.");
   try {
+    return await readFinancePages(()=>{
     let query=client.from("expenses")
-      .select("id,description,category,amount,due_date,paid_at,status,supplier,notes")
+      .select("id,description,category,amount,due_date,paid_at,status,supplier,notes,branch_id")
       .eq("org_id",orgId);
     if(branchId)query=query.eq("branch_id",branchId);
-    const {data,error}=await query.order("due_date",{ascending:true,nullsFirst:false}).limit(limit);
-    if(error)throw error;
-    return Array.isArray(data)?data:[];
+    return query.order("due_date",{ascending:true,nullsFirst:false}).order("id");
+    },limit);
   } catch(error) { throw mapExpenseError(error); }
 }
 
