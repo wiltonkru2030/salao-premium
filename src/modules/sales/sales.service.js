@@ -3,6 +3,7 @@
  * Responsabilidade: carregar vendas, clientes e itens para a visão de histórico.
  * Segurança: todas as consultas são limitadas ao org_id; não realiza mutações financeiras.
  */
+import {readFinancePages} from "../finance/finance-pagination.js";
 function requireContext(client,orgId) {
   if(!client?.from)throw new TypeError("A conexão com o histórico de vendas não está disponível.");
   if(typeof orgId!=="string"||!orgId.trim())throw new TypeError("A organização ativa não foi identificada.");
@@ -20,33 +21,38 @@ function mapSalesError(error) {
  * @param {object} options Cliente Supabase, organização e limite opcional.
  * @returns {Promise<object>} Vendas, nomes de clientes e itens agrupados por venda.
  */
-export async function fetchSalesWorkspace({client,orgId,branchId=null,limit=200}={}) {
+export async function fetchSalesWorkspace({client,orgId,branchId=null,limit=200,startIso=null,endIso=null}={}) {
   requireContext(client,orgId);
   if(!Number.isInteger(limit)||limit<1||limit>500)throw new TypeError("O limite de consulta deve ficar entre 1 e 500.");
   try {
-    let salesQuery=client.from("sales")
-      .select("id,sale_number,status,subtotal,discount,total,payment_method,notes,sold_at,customer_id,branch_id")
-      .eq("org_id",orgId);
-    if(branchId)salesQuery=salesQuery.eq("branch_id",branchId);
-    const {data:sales,error:salesError}=await salesQuery.order("sold_at",{ascending:false}).limit(limit);
-    if(salesError)throw salesError;
-    const rows=Array.isArray(sales)?sales:[];
+    const period=Boolean(startIso||endIso);
+    if(period&&(!startIso||!endIso||!Number.isFinite(Date.parse(startIso))||!Number.isFinite(Date.parse(endIso))||Date.parse(startIso)>=Date.parse(endIso)))throw new TypeError("Período inválido.");
+    const salesQuery=()=>{
+      let query=client.from("sales").select("id,sale_number,status,subtotal,discount,total,payment_method,notes,sold_at,customer_id,branch_id").eq("org_id",orgId);
+      if(branchId)query=query.eq("branch_id",branchId);
+      if(period)query=query.gte("sold_at",startIso).lt("sold_at",endIso);
+      return query.order("sold_at",{ascending:false}).order("id",{ascending:false});
+    };
+    let rows;
+    if(period)rows=await readFinancePages(salesQuery);
+    else{const {data,error}=await salesQuery().limit(limit);if(error)throw error;rows=data||[];}
     const customerIds=[...new Set(rows.map(row=>row.customer_id).filter(Boolean))];
     const saleIds=rows.map(row=>row.id);
-    const [customerResult,itemResult]=await Promise.all([
-      customerIds.length
-        ?client.from("customers").select("id,name").eq("org_id",orgId).in("id",customerIds)
-        :Promise.resolve({data:[],error:null}),
-      saleIds.length
-        ?client.from("sale_items").select("id,sale_id,description,quantity,unit_price,discount,total")
-          .eq("org_id",orgId).in("sale_id",saleIds).order("created_at",{ascending:true})
-        :Promise.resolve({data:[],error:null})
+    const related=async(table,columns,key,ids)=>{
+      const all=[];
+      for(let i=0;i<ids.length;i+=100){
+        const batch=ids.slice(i,i+100);
+        all.push(...await readFinancePages(()=>client.from(table).select(columns).eq("org_id",orgId).in(key,batch).order("id")));
+      }
+      return all;
+    };
+    const [customerRows,itemRows]=await Promise.all([
+      related("customers","id,name","id",customerIds),
+      related("sale_items","id,sale_id,description,quantity,unit_price,discount,total","sale_id",saleIds)
     ]);
-    if(customerResult.error)throw customerResult.error;
-    if(itemResult.error)throw itemResult.error;
-    const customers=new Map((customerResult.data||[]).map(customer=>[customer.id,customer.name]));
+    const customers=new Map(customerRows.map(customer=>[customer.id,customer.name]));
     const itemsBySale=new Map();
-    for(const item of itemResult.data||[]) {
+    for(const item of itemRows) {
       const list=itemsBySale.get(item.sale_id)||[];
       list.push(item);
       itemsBySale.set(item.sale_id,list);
