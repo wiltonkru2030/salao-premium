@@ -5,7 +5,7 @@
 import {validateCustomerAccess,validateCustomerEnrollment,validateAccessPhone} from "../utils/customer-pin-fields.js";
 class AccessNotice extends Error {}
 const generic=()=>new Error("Não foi possível acessar a conta. Confira os dados ou recupere seu acesso.");
-export function createCustomerPinAccess({transport,deviceVault,auth,onRecoveryCode=()=>{}}={}){
+export function createCustomerPinAccess({transport,deviceVault,auth,onRecoveryCode=()=>{},legacyLogin=true,requireEnrollmentOtp=false}={}){
  const configured=!!(transport?.request&&deviceVault?.read&&deviceVault?.write&&deviceVault?.remove&&auth?.setSession&&auth?.getUser&&auth?.signOut);
  async function complete(result,beforeSession){
   if(!result?.session?.access_token||!result.session.refresh_token||typeof result.userId!=="string")throw generic();
@@ -69,10 +69,10 @@ export function createCustomerPinAccess({transport,deviceVault,auth,onRecoveryCo
   if(typeof result?.enabled!=="boolean")throw new Error("Não foi possível verificar os métodos de recuperação. Tente novamente.");
   return result.enabled;
  }
- return {configured,otpStart,otpStatus,
+ return {configured,legacyLogin,requireEnrollmentOtp,otpStart,otpStatus,
   otpRecover:async input=>request("otp_recover",{...validateCustomerAccess(input,{newPin:true}),...otpProof(input)}),
-  login:async input=>request("login",{...validateCustomerAccess(input),showRecovery:input.showRecovery===true}),
-  enroll:async input=>request("enroll",{...validateCustomerEnrollment(input),...(input.challenge?otpProof(input):{})}),
+  login:async input=>request("login",{...validateCustomerAccess(input,{legacy:legacyLogin}),showRecovery:input.showRecovery===true}),
+  enroll:async input=>request("enroll",{...validateCustomerEnrollment(input),...((requireEnrollmentOtp||input.challenge)?otpProof(input):{})}),
   recover:async input=>{
    const access=validateCustomerAccess(input,{newPin:true});
    if(typeof input.proof!=="string"||!/^[A-Za-z0-9_-]{43}$/.test(input.proof))throw generic();
