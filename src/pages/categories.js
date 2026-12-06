@@ -6,6 +6,7 @@
  */
 import {supabase} from "../supabase/client.js";
 import {state} from "../state.js";
+import {bindCatalogSearch} from "../components/catalog-search.js";
 import {head,toast,btn} from "../utils.js";
 import {reportError} from "../utils/errors.js";
 import {listCatalogCategories,saveCatalogCategory,setCatalogCategoryActive} from "../modules/catalog/categories.service.js";
@@ -56,6 +57,7 @@ export async function loadCategoriesPage() {
     host.innerHTML='<div class="empty-state">Não foi possível carregar as categorias. Tente novamente mais tarde.</div>';
     return;
   }
+  bindCatalogSearch(host);
   bindCategoryEvents({
     host,client:supabase,categoryPageState,getOrgId:catalogContextKey,
     getSelectedType:()=>selectedType,setSelectedType:type=>{selectedType=type;},
