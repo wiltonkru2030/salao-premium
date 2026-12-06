@@ -3,6 +3,7 @@
  * Responsabilidade: gerar marcação segura, sem consultas ou eventos.
  */
 import { esc } from "../../utils.js";
+import {renderCatalogSearch} from "../../components/catalog-search.js";
 const money=value=>Number(value||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 /**
  * Renderiza produtos, categorias e ações conforme permissão visual.
@@ -18,7 +19,7 @@ export function renderProductsView(products,productCategories,canManage=false) {
       ? '<button class="btn secondary" type="button" data-edit-product="'+esc(product.id)+'">Editar</button>'+
         '<button class="btn secondary" type="button" data-toggle-product="'+esc(product.id)+'" data-active="'+(product.active?"true":"false")+'">'+(product.active?"Inativar":"Reativar")+'</button>'
       : "";
-    return '<article class="record-card"><span class="record-main"><b>'+esc(product.name)+'</b>'+
+    return '<article class="record-card" data-catalog-row data-catalog-active="'+String(product.active)+'" data-catalog-text="'+esc([product.name,product.sku,product.category,money(product.sale_price)].join(" "))+'"><span class="record-main"><b>'+esc(product.name)+'</b>'+
       '<small>'+esc(product.sku||"Sem SKU")+' · '+esc(product.category||"Sem categoria")+'</small>'+
       '<small>Estoque: '+Number(product.stock_quantity)+' · Mínimo: '+Number(product.min_stock)+'</small></span>'+
       '<span class="record-trailing"><b>'+money(product.sale_price)+'</b>'+
@@ -43,6 +44,6 @@ export function renderProductsView(products,productCategories,canManage=false) {
       '<p class="sp-span muted">Ao editar um produto, o saldo atual fica bloqueado. Ajustes de estoque devem ser lançados em Movimentações para preservar o histórico.</p>'+
       '</div><footer class="sp-modal-foot"><button class="btn secondary" type="button" data-close-product-modal>Cancelar</button>'+
       '<button class="btn primary" type="submit">Cadastrar produto</button></footer></form></div></dialog>'+
-    '<div class="list-toolbar"><span class="result-count">'+products.length+' produtos</span></div>'+
+    renderCatalogSearch("Buscar produto, SKU ou categoria",products.length)+
     '<div class="record-list">'+(cards||'<div class="empty-state">Nenhum produto cadastrado.</div>')+'</div>');
 }
