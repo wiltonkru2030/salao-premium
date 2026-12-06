@@ -7,6 +7,7 @@
  */
 import { supabase } from "../supabase/client.js";
 import { state } from "../state.js";
+import {bindStockEvents} from "../modules/catalog/stock.controller.js";
 import {bindCatalogSearch} from "../components/catalog-search.js";
 import { head, toast, btn } from "../utils.js";
 import { bindProductEvents } from "../modules/catalog/products.controller.js";
@@ -63,6 +64,7 @@ export async function loadProductsPage() {
 
 
   bindCatalogSearch(host);
+  bindStockEvents({host,client:supabase,productPageState,getContextKey:catalogContextKey,canManage:canManageProducts,toast,reportError,refresh:loadProductsPage});
   bindProductEvents({
     host,client:supabase,productPageState,getOrgId:catalogContextKey,
     canManageProducts,toast,reportError,saveProduct,setProductActive,loadProductsPage
