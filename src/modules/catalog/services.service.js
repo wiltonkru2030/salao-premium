@@ -8,6 +8,7 @@ const PAGE_SIZE=250;
 /** Converte erros PostgREST em mensagens pt-BR sem expor SQL. */
 function mapServiceError(error) {
   if(error?.code==="23505")return new Error("Já existe um serviço com esses dados.");
+  if(error?.code==="P0002"||error?.code==="PGRST116")return new Error("O serviço não foi encontrado ou não está disponível nesta unidade.");
   if(error?.code==="42501")return new Error("Seu perfil não tem permissão para alterar serviços.");
   if(["PGRST205","42P01"].includes(error?.code))return new Error("O catálogo de serviços ainda não está disponível no banco.");
   return new Error("Não foi possível concluir a operação de serviços.");
@@ -41,7 +42,7 @@ export async function listServices({client,orgId,branchId=null}={}) {
         .select("id,name,category,duration_minutes,price,description,active,branch_id")
         .eq("org_id",orgId);
       if(branchId)query=query.or("branch_id.eq."+branchId+",branch_id.is.null");
-      const {data,error}=await query.order("name").range(offset,offset+PAGE_SIZE-1);
+      const {data,error}=await query.order("name").order("id").range(offset,offset+PAGE_SIZE-1);
       if(error)throw error;
       const page=Array.isArray(data)?data:[];
       rows.push(...page);
@@ -76,9 +77,10 @@ export async function saveService({
     let query=serviceId ? client.from("services").update(payload).eq("org_id",orgId).eq("id",serviceId) : null;
     if(query&&branchId)query=query.or("branch_id.eq."+branchId+",branch_id.is.null");
     const result=serviceId
-      ? await query
-      : await client.from("services").insert({org_id:orgId,branch_id:branchId||null,...payload,active:true});
+      ? await query.select("id").maybeSingle()
+      : await client.from("services").insert({org_id:orgId,branch_id:branchId||null,...payload,active:true}).select("id").single();
     if(result.error)throw result.error;
+    if(!result.data?.id)throw Object.assign(new Error("Registro não encontrado."),{code:"P0002"});
   } catch(error) { throw mapServiceError(error); }
 }
 
@@ -94,7 +96,8 @@ export async function setServiceActive({client,orgId,branchId=null,serviceId,act
   try {
     let query=client.from("services").update({active}).eq("org_id",orgId).eq("id",serviceId);
     if(branchId)query=query.or("branch_id.eq."+branchId+",branch_id.is.null");
-    const {error}=await query;
+    const {data,error}=await query.select("id").maybeSingle();
     if(error)throw error;
+    if(!data?.id)throw Object.assign(new Error("Registro não encontrado."),{code:"P0002"});
   } catch(error) { throw mapServiceError(error); }
 }
