@@ -6,6 +6,7 @@
  */
 import { supabase } from "../supabase/client.js";
 import { state } from "../state.js";
+import {bindCatalogSearch} from "../components/catalog-search.js";
 import { head, toast, btn } from "../utils.js";
 import { reportError } from "../utils/errors.js";
 import { listCustomers, saveCustomer, setCustomerActive } from "../modules/customers/customers.service.js";
@@ -41,6 +42,7 @@ export async function loadCustomersPage() {
   if(!host||!state.organization?.id)return;
   const orgId=state.organization.id;
   const branchId=state.branch?.id||null;
+  if(!branchId&&state.branch?.isAll!==true){host.textContent="Selecione uma unidade ativa para consultar os cadastros.";return;}
   const request=customerPageState.begin(host,customerContextKey());
   // Remove a listagem anterior imediatamente, inclusive em trocas de filial.
   host.innerHTML=renderCustomersStatus();
@@ -59,6 +61,7 @@ export async function loadCustomersPage() {
   }
 
 
+  bindCatalogSearch(host);
   bindCustomerEvents({
     host,client:supabase,customerPageState,customerContextKey,
     getContext:()=>({orgId:state.organization?.id,branchId:state.branch?.id||null}),
