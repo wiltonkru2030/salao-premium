@@ -64,10 +64,19 @@ export async function fetchDashboard({client,orgId,branchId=null,allUnits=false,
    const movements=await readFinancePages(()=>scoped("cash_movements","id,movement_type,category,amount,created_at")
     .gte("created_at",periods.queryStart.toISOString()).lt("created_at",periods.nextMonth.toISOString())
     .in("category",["service_order","service_order_refund"]).order("created_at").order("id"));
-   // Comissões não possuem branch_id. Não usar a filial atual do profissional como origem histórica.
-   // Exibir o total autorizado somente quando o usuário escolhe explicitamente todas as unidades.
-   const commissions=allUnits&&!branchId?await readFinancePages(()=>client.from("commissions").select("id,amount,status")
-    .eq("org_id",orgId).in("status",["pending","approved"]).order("id")):null;
+   // A filial histórica vem do recebimento, nunca do cadastro atual do profissional.
+   // Lançamentos legados sem recebimento não podem ser atribuídos à unidade com segurança.
+   let commissions=await readFinancePages(()=>client.from("commissions").select("id,amount,status,service_order_payment_id")
+    .eq("org_id",orgId).in("status",["pending","approved"]).order("id"));
+   if(branchId){
+    const ids=[...new Set(commissions.map(row=>row.service_order_payment_id).filter(Boolean))];
+    const matched=new Set();
+    for(let i=0;i<ids.length;i+=100){
+     const payments=await readFinancePages(()=>scoped("service_order_payments","id").in("id",ids.slice(i,i+100)).order("id"));
+     for(const payment of payments)matched.add(payment.id);
+    }
+    commissions=commissions.filter(row=>matched.has(row.service_order_payment_id));
+   }
    finance=summarizeDashboardMoney(movements,periods,commissions);
   }catch(error){financeError=error;}
  }
