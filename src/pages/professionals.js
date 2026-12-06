@@ -1,6 +1,7 @@
 /** Módulo Profissionais: cadastro, dados fiscais, serviços habilitados e permissões vinculados ao tenant ativo. */
 import { supabase } from "../supabase/client.js";
 import { state } from "../state.js";
+import {bindCatalogSearch} from "../components/catalog-search.js";
 import { head, toast } from "../utils.js";
 import { bindProfessionalEvents } from "../modules/professionals/professionals.controller.js";
 import { renderProfessionalsView } from "../modules/professionals/professionals.view.js";
@@ -27,6 +28,7 @@ export async function loadProfessionalsPage(){
  const orgId=state.organization.id,userId=state.user?.id;
  const version=++loadVersion;
  const branchId=state.branch?.id||null;
+  if(!branchId&&state.branch?.isAll!==true){host.textContent="Selecione uma unidade ativa para consultar os cadastros.";return;}
  const key=JSON.stringify([orgId,userId,state.membership?.role,branchId]);
  if(key!==credentialContext){initialPasswords.clear();credentialContext=key;}
  const isCurrent=()=>host.isConnected&&version===loadVersion&&state.organization?.id===orgId&&state.user?.id===userId&&JSON.stringify([orgId,userId,state.membership?.role,state.branch?.id||null])===key;
@@ -44,5 +46,6 @@ export async function loadProfessionalsPage(){
   host.innerHTML='<div class="empty-state">Não foi possível carregar os dados da equipe. Atualize a página e tente novamente.</div>';
   return;
  }
- bindProfessionalEvents({host,client:supabase,state,initialPasswords,canManageProfessionals,toast,reportError,setProfessionalActive,setTeamProfessionalAppAccess,revokeProfessionalAppAccess,createProfessionalWithServices,updateProfessionalProfile,workspace,loadProfessionalsPage});
+ bindCatalogSearch(host);
+  bindProfessionalEvents({host,client:supabase,state,initialPasswords,canManageProfessionals,toast,reportError,setProfessionalActive,setTeamProfessionalAppAccess,revokeProfessionalAppAccess,createProfessionalWithServices,updateProfessionalProfile,workspace,loadProfessionalsPage});
 }
