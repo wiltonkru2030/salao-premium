@@ -104,7 +104,8 @@
   flex-wrap: wrap;
 }
 #app .recycle-modal-meta { flex-shrink: 0; }
-#app [data-recycle-delete].btn {
+#app [data-recycle-delete].btn,
+:root[data-theme="dark"] #app [data-recycle-delete].btn {
   background: var(--sp-error-soft);
   color: var(--sp-red);
   border-color: var(--sp-red);
@@ -167,6 +168,13 @@
   color: var(--sp-ink);
   background: var(--sp-paper);
   border-color: var(--sp-line-strong);
+}
+
+/* Campos somente leitura e desabilitados mantêm o estado perceptível. */
+#app .drawer-content .form-field :is(input,select,textarea):disabled,
+#app .drawer-content .form-field :is(input,textarea)[readonly] {
+  background: var(--sp-soft);
+  color: var(--sp-muted);
 }
 
 /* Acesso profissional: o popover mantém seus controles e nomes originais. */
