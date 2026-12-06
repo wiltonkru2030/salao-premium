@@ -10,7 +10,7 @@ import {bookCustomerServiceGroup,resolveCustomerGroupBooking} from "./services/g
 import {readGroupRequest,rememberGroupRequest,forgetGroupRequest} from "./services/groupBookingRecovery.js";
 import {validateBookingSelection,isHoldExpired,prepareAppointmentChange,selectRescheduleStart} from "./utils/booking-rules.js";
 import {startClientSession} from "./services/client-session.js";
-import { getCurrentUser, subscribeToAuthChanges, signInWithGoogle, signInWithPasskey, registerPasskey, signOut } from "./services/authService.js";
+import { getCurrentUser, subscribeToAuthChanges, signInWithGoogle, signInWithPasskey, registerPasskey, signOut, linkCustomerGoogle, googleLinkAvailable, bindGoogleNativeReturn } from "./services/authService.js";
 import { supabase } from "./supabase.client.js";
 import { getCurrentPosition } from "./services/geoSalonService.js";
 import {renderCustomerSettings,renderCustomerPrivacy,PRIVACY_KINDS} from "./ui/customerSettingsView.js";
@@ -29,6 +29,7 @@ import {renderCustomerPinRecoveryView,readCustomerPinRecovery} from "./ui/custom
 import {renderCustomerEnrollmentView,readCustomerEnrollment} from "./ui/customerEnrollmentView.js";
 import {readPinInputs,bindPinInputs} from "./ui/customerPinInputs.js";
 import {createOtpController} from "./ui/customerOtpController.js";
+import {customerMessage,paintCustomerNotice,beginCustomerAction} from "./ui/customerFeedback.js";
 import { renderBottomNavigation } from "./ui/bottomNavigation.js";
 import {renderCustomerSplash} from "./ui/customerSplash.js";
 import { renderLoginView,renderCustomerSessionRetryView } from "./ui/loginView.js";
@@ -157,9 +158,7 @@ function requireCurrent(epoch){
 function setNotice(message, type = "info") {
   const region = root.querySelector("[data-notice]");
   if (!region) return;
-  region.textContent = message || "";
-  region.className = "client-alert " + type;
-  region.hidden = !message;
+  paintCustomerNotice(region,message,type,{reveal:type==="error"});
 }
 
 /** Renderiza a tela de entrada sem duplicar lógica de autenticação. */
@@ -196,7 +195,7 @@ function renderApp() {
   else if (activePage === "identity-links") page = renderIdentityLinkRequestsView({requests: identityLinkRequests,linkCode:identityLinkCode});
   else if (activePage === "profile") {
     page = renderCustomerProfileView({profile: profileState, session: currentSession});
-  } else if(activePage==="security")page=renderCustomerSecurityView();
+  } else if(activePage==="security")page=renderCustomerSecurityView({pinAvailable:pinAccess.configured,googleLinked:currentSession?.user?.identities?.some(identity=>identity.provider==="google")===true,googleLinkAvailable});
   else if(activePage==="customer-settings")page=renderCustomerSettings({settings:getLocalSettings(),hasLocation:!!locationCoordinates});
   else if(activePage==="privacy")page=renderCustomerPrivacy({...privacyState,available:privacyAvailable});
   else if (activePage === "favorites") page = renderFavoritesView(favoritesState);
@@ -455,6 +454,7 @@ async function runAction(action, button = null) {
   const epoch=sessionEpoch,userId=currentUserId;
   busy = true;
   if (button) button.disabled = true;
+  const finishAction=beginCustomerAction(button,action);
   try {
     if (action === "create-customer-account") {
       if(pinAccess.configured&&!currentUserId){const otp=await pinAccess.otpStatus();requireCurrent(epoch);root.innerHTML=renderCustomerEnrollmentView({available:true,otp});}
@@ -474,6 +474,7 @@ async function runAction(action, button = null) {
     else if(action==="customer-pin-recover"){const form=root.querySelector("[data-pin-recovery-form]");if(!form||!pinAccess.configured||currentUserId)return;const input=readCustomerPinRecovery(form);if(form.elements.code)await pinAccess.otpRecover(input);else await pinAccess.recover(input);}
     else if(action==="back-to-customer-login"){renderLogin();}
     else if (action === "google") await signInWithGoogle();
+    else if(action==="link-customer-google"){if(!sessionVerified||!currentUserId||!googleLinkAvailable)return;await linkCustomerGoogle();requireCurrent(epoch);}
     else if(action==="retry-customer-registration"){await loadProfile();requireCurrent(epoch);root.innerHTML="";renderApp();}
     else if (action === "passkey") await signInWithPasskey();
     else if(action==="security"){activePage="security";renderApp();}
@@ -849,7 +850,7 @@ async function runAction(action, button = null) {
     }
   } catch (error) {
     if(!isCurrent(epoch))return;
-    const message = error?.message || "Não foi possível concluir esta ação. Tente novamente.";
+    const message = customerMessage(error,action);
     if (!currentSession) {
       if(["customer-pin-login","customer-pin-enroll","customer-pin-recover","customer-wa-send-recover","customer-wa-send-enroll","recover-customer-pin"].includes(action))setNotice(message,"error");
       else renderLogin(message);
@@ -860,7 +861,7 @@ async function runAction(action, button = null) {
       setNotice(message, "error");
     }
   } finally {
-    if(isCurrent(epoch)){busy=false;if(button?.isConnected)button.disabled=false;otpController.refresh();}
+    if(isCurrent(epoch)){busy=false;if(button?.isConnected){finishAction();button.disabled=false;}otpController.refresh();}
   }
 }
 
@@ -903,3 +904,6 @@ if(import.meta.env?.VITE_QA_BUILD==="true")installVisibleSync({root,getContext:(
   if(current()&&revision===loyaltyRequest&&(JSON.stringify(items)!==JSON.stringify(loyaltyState.items)||loyaltyState.error)){loyaltyState={items,loading:false,error:""};renderApp();}
  }
 }});
+
+// O navegador preserva o callback PKCE; o bridge nativo é inativo no build web.
+void bindGoogleNativeReturn(message=>setNotice(message,"error")).catch(()=>setNotice("Não foi possível preparar o acesso Google neste aparelho.","error"));
