@@ -53,7 +53,11 @@ export async function loadCategoriesPage() {
     renderCategoryManager(host,categories);
   } catch(error) {
     if(!categoryPageState.isCurrent(host,request,catalogContextKey()))return;
-    reportError(error,{context:"Categorias > carregar"});
+    reportError(error,{context:"Categorias > carregar",notify:false});
+    if(["PGRST202","PGRST205","42P01","42883"].includes(error?.code)){
+      host.innerHTML='<div class="empty-state" role="alert"><b>O módulo de categorias ainda não está disponível.</b><small>A estrutura do banco precisa ser atualizada. Os serviços e produtos existentes permanecem preservados.</small></div>';
+      return;
+    }
     host.innerHTML='<div class="empty-state">Não foi possível carregar as categorias. Tente novamente mais tarde.</div>';
     return;
   }
