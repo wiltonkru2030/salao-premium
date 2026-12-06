@@ -48,14 +48,14 @@ function findBlock(blockedTimes, professionalIndex, key, minute) {
   );
 }
 
-function renderWeekSlot(time, key, professionalIndex, appointments, blockedTimes, includeReleased) {
+function renderWeekSlot(time, key, professionalIndex, appointments, blockedTimes, includeReleased, occupancyAppointments) {
   const minute = timeToMinutes(time);
   const appointment = findAppointment(
     appointments, professionalIndex, key, minute, includeReleased
   );
 
   if (appointment) return renderAppointmentCard(appointment, true);
-  if (isOccupied(appointments, professionalIndex, key, minute)) {
+  if (isOccupied(occupancyAppointments, professionalIndex, key, minute)) {
     return '<span class="occupied-slot" aria-hidden="true"></span>';
   }
 
@@ -73,7 +73,7 @@ function renderWeekSlot(time, key, professionalIndex, appointments, blockedTimes
 
 /** Renderiza sete dias com horários laterais e ações por intervalo. */
 export function renderWeekCalendar({
-  date, pro, appointments, blockedTimes = [], includeReleased = false
+  date, pro, appointments, blockedTimes = [], includeReleased = false, occupancyAppointments = appointments
 }) {
   const first = startOfWeek(date);
   const times = createTimeSlots();
@@ -92,7 +92,7 @@ export function renderWeekCalendar({
 
     const slots = times.map(time => {
       const slot = renderWeekSlot(
-        time, key, pro, appointments, blockedTimes, includeReleased
+        time, key, pro, appointments, blockedTimes, includeReleased, occupancyAppointments
       );
       return '<div class="week-slot" data-slot="' + time +
         '" data-date="' + key + '" data-pro="' + pro + '">' + slot + '</div>';
