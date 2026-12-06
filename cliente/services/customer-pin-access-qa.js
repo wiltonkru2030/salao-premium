@@ -1,13 +1,13 @@
 /** Transporte PIN com isolamento de ambiente; produção web exige flag explícita. */
-import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from "../../src/supabase/config.js";
+import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,SUPABASE_ENVIRONMENT} from "../../src/supabase/config.js";
 import {nativeRuntime} from "./native-runtime.js";
 import {createQaDeviceVault} from "./customer-device-vault-qa.js";
 import {createCustomerPinAccess} from "./customer-pin-access.js";
 export function createQaPinAccess({auth,onRecoveryCode}={}){
  const env=import.meta.env||{};
- const qa=env.VITE_QA_BUILD==="true"&&env.VITE_CUSTOMER_PIN_QA==="true"&&SUPABASE_URL==="https://eaiutjqvyesboldcznyr.supabase.co";
+ const qa=env.VITE_QA_BUILD==="true"&&env.VITE_CUSTOMER_PIN_QA==="true"&&SUPABASE_ENVIRONMENT==="qa";
  // A flag live não permite usar o backend QA nem habilitar o APK por acidente.
- const production=env.VITE_QA_BUILD!=="true"&&env.VITE_CUSTOMER_PIN_WEB_LIVE==="true"&&SUPABASE_URL==="https://vlifbvzlyzoncefvfgol.supabase.co"&&!globalThis.Capacitor?.isNativePlatform?.();
+ const production=env.VITE_QA_BUILD!=="true"&&env.VITE_CUSTOMER_PIN_WEB_LIVE==="true"&&SUPABASE_ENVIRONMENT==="production"&&!globalThis.Capacitor?.isNativePlatform?.();
  if(!qa&&!production)return createCustomerPinAccess();
  const deviceVault=production?createQaDeviceVault({environment:"production"}):nativeRuntime?.deviceVault||createQaDeviceVault();
  if(!deviceVault)return createCustomerPinAccess();
