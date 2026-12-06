@@ -32,11 +32,12 @@ export async function loadCommissionsPage({silent=false,canCommit=()=>true}={}){
  if(!host||!state.organization?.id)return;
  const read=beginPanelRead(host,{silent,canCommit});if(!read)return;
  if(!silent){cleanupSearch?.();cleanupSearch=null;}
- const context=JSON.stringify([state.organization?.id,state.user?.id,state.membership?.role,state.branch?.id||null]);
+ const context=JSON.stringify([state.organization?.id,state.user?.id,state.membership?.role,state.branch?.id||null,state.branch?.isAll===true]);
  const request=silent?version:++version;
- const current=()=>read.current()&&state.page==='Comissões'&&request===version&&context===JSON.stringify([state.organization?.id,state.user?.id,state.membership?.role,state.branch?.id||null]);
+ const current=()=>read.current()&&state.page==='Comissões'&&request===version&&context===JSON.stringify([state.organization?.id,state.user?.id,state.membership?.role,state.branch?.id||null,state.branch?.isAll===true]);
  if(!silent){if(lastContext!==context){selectedProfessionalFilter=null;lastContext=context;}host._commissionConfig=null;host.textContent="Carregando comissões…";}
  try{
+  if(!state.branch?.id&&state.branch?.isAll!==true){if(current())host.textContent='Selecione uma unidade ativa para consultar as comissões.';return;}
   const orgId=state.organization.id;
   const isProfessional=state.membership?.role==="professional";
   const pageData=await fetchCommissionPageData({
@@ -57,7 +58,7 @@ export async function loadCommissionsPage({silent=false,canCommit=()=>true}={}){
   const professionalMap=new Map(professionals.map(p=>[p.id,p]));
   const visible=selectedProfessionalFilter?commissions.filter(c=>c.professional_id===selectedProfessionalFilter):commissions;
   // Os handlers são registrados uma vez; mantenha os dados atuais da renderização no host.
-  const html=renderCommissionsView({visible,professionalMap,commissionOrderMap,commissionItemMap,commissionPaymentMap,payouts,professionals,services,serviceRules,serviceMap,productCommissionEnabled,productCommissionRate,canPay:canPay(),canManageCommissionSettings:canManageCommissionSettings()});
+  const html=renderCommissionsView({visible,professionalMap,commissionOrderMap,commissionItemMap,commissionPaymentMap,payouts:selectedProfessionalFilter?payouts.filter(p=>p.professional_id===selectedProfessionalFilter):payouts,professionals,services,serviceRules,serviceMap,productCommissionEnabled,productCommissionRate,canPay:canPay(),canManageCommissionSettings:canManageCommissionSettings()});
 
   host._commissionConfig={context,orgId,productSetting,serviceRules,professionalMap,visible};
   if(silent&&host._panelMarkup===html)return;
