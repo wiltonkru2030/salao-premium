@@ -64,3 +64,16 @@ async function run(){
   console.log("Testes do catálogo de produtos: OK");
 }
 run().catch(error=>{process.stderr.write(error.message+"\n");process.exitCode=1;});
+
+import {prepareStockMovement,stockStatus,adjustStock} from "./stock.service.js";
+const stockProduct={id:"p1",active:true,stock_quantity:5,min_stock:2};
+assert.equal(stockStatus(stockProduct),"ok");
+assert.equal(stockStatus({...stockProduct,stock_quantity:2}),"low");
+assert.equal(stockStatus({...stockProduct,stock_quantity:0}),"empty");
+assert.equal(prepareStockMovement({product:stockProduct,type:"out",quantity:"1.25",reason:"Consumo interno"}).next,3.75);
+assert.equal(prepareStockMovement({product:stockProduct,type:"adjustment",quantity:"0",reason:"Contagem física"}).next,0);
+assert.throws(()=>prepareStockMovement({product:stockProduct,type:"out",quantity:6,reason:"Consumo interno"}),/supera/);
+assert.throws(()=>prepareStockMovement({product:stockProduct,type:"in",quantity:"",reason:"Compra"}));
+assert.throws(()=>prepareStockMovement({product:stockProduct,type:"in",quantity:0.0001,reason:"Compra"}));
+assert.equal(await adjustStock({client:{rpc:async(name,args)=>{assert.equal(name,"adjust_product_stock");assert.equal(args.p_product_id,"p1");assert.equal(args.p_quantity,2);return {data:{product_id:"p1",stock_quantity:7},error:null};}},product:stockProduct,type:"in",quantity:2,reason:"Compra"}),7);
+await assert.rejects(()=>adjustStock({client:{rpc:async()=>({data:null,error:null})},product:stockProduct,type:"in",quantity:2,reason:"Compra"}),/sem confirmação/);
