@@ -13,15 +13,16 @@ import {isDefinitePaymentRejection} from "../services/payment-intent.js";
  * @param {object} options Dependências, permissões e contexto do detalhe.
  * @returns {Array<Function>} Funções para limpar autocompletes.
  */
-export function bindComandaDetails({host,order,orgId,supabase,tenant,toast,reportError,refresh,isCurrent,editable,allowEdit,allowPay,canEditItems,canAddOwnService,isProfessional,professionals,paymentStore=null,pendingPayment=null,protectedPayments=false,withPaymentLock=null}){
+export function bindComandaDetails({host,order,orgId,supabase,tenant,toast,reportError,refresh,isCurrent,editable,allowEdit,allowPay,canEditItems,canAddOwnService,isProfessional,professionals,balance=0,paymentStore=null,pendingPayment=null,protectedPayments=false,withPaymentLock=null}){
  let selectedService=null,selectedProduct=null;
  const cleanup=[];
+ const catalog=(table,columns)=>{let q=supabase.from(table).select(columns).eq("org_id",orgId).eq("active",true);return order.branch_id?q.or("branch_id.eq."+order.branch_id+",branch_id.is.null"):q.is("branch_id",null);};
  /** Impede gravações de uma tela ou sessão que não está mais ativa. */
  function requireCurrent(){if(!isCurrent())throw new Error("A comanda não está mais ativa nesta tela.");}
  if(editable&&(allowEdit||canAddOwnService)){
   selectedService=null;selectedProduct=null;
   cleanup.push(mountAutocomplete(host.querySelector("#comanda-service"),{
-   search:async term=>{const {data,error}=await supabase.from("services").select("id,name,price,duration_minutes").eq("org_id",orgId).eq("active",true).ilike("name","%"+term+
+   search:async term=>{const {data,error}=await catalog("services","id,name,price,duration_minutes").ilike("name","%"+term+
 "%").order("name").limit(8);if(error)throw error;return data||[];},
    rich:true,
    getLabel:item=>item.name,
@@ -30,7 +31,7 @@ export function bindComandaDetails({host,order,orgId,supabase,tenant,toast,repor
    onSelect:item=>selectedService=item
   }));
   if(allowEdit)cleanup.push(mountAutocomplete(host.querySelector("#comanda-product"),{
-   search:async term=>{const {data,error}=await supabase.from("products").select("id,name,sale_price,stock_quantity").eq("org_id",orgId).eq("active",true).gt("stock_quantity",0).ilike("name","%"+term+
+   search:async term=>{const {data,error}=await catalog("products","id,name,sale_price,stock_quantity").gt("stock_quantity",0).ilike("name","%"+term+
 "%").order("name").limit(8);if(error)throw error;return data||[];},
    rich:true,
    getLabel:item=>item.name,
@@ -49,8 +50,8 @@ export function bindComandaDetails({host,order,orgId,supabase,tenant,toast,repor
    submit.disabled=true;submit.textContent="Salvando…";
    try{
     requireCurrent();
-    const {error}=await supabase.from("service_order_items").update({quantity,unit_price:unitPrice,discount,total,professional_id:professionalId||null}).eq("org_id",orgId).eq("order_id",order.id).eq("id",form.dataset.editComandaItem);
-    if(error)throw error;toast("Item atualizado e total da comanda recalculado.");await refresh();
+    const {data,error}=await supabase.from("service_order_items").update({quantity,unit_price:unitPrice,discount,total,professional_id:professionalId||null}).eq("org_id",orgId).eq("order_id",order.id).eq("id",form.dataset.editComandaItem).select("id").maybeSingle();
+    if(error)throw error;if(!data)throw new Error("Item não encontrado ou não pode ser alterado.");if(!isCurrent())return;toast("Item atualizado e total da comanda recalculado.");await refresh();
    }catch(error){reportError(error,{context:"Comanda > editar item"});}
    finally{if(submit.isConnected){submit.disabled=false;submit.textContent="Salvar alterações";}}
   }));
@@ -60,8 +61,8 @@ export function bindComandaDetails({host,order,orgId,supabase,tenant,toast,repor
    button.disabled=true;
    try{
     requireCurrent();
-    const {error}=await supabase.from("service_order_items").delete().eq("org_id",orgId).eq("order_id",order.id).eq("id",button.dataset.deleteComandaItem);
-    if(error)throw error;toast("Item removido e total recalculado.");await refresh();
+    const {data,error}=await supabase.from("service_order_items").delete().eq("org_id",orgId).eq("order_id",order.id).eq("id",button.dataset.deleteComandaItem).select("id").maybeSingle();
+    if(error)throw error;if(!data)throw new Error("Item não encontrado ou não pode ser removido.");if(!isCurrent())return;toast("Item removido e total recalculado.");await refresh();
    }catch(error){reportError(error,{context:"Comanda > excluir item"});button.disabled=false;}
   }));
  }
@@ -134,6 +135,7 @@ export function bindComandaDetails({host,order,orgId,supabase,tenant,toast,repor
       throw error;
      }
      if(protectedPayments&&!data?.payment_id)throw new Error("O servidor não confirmou o identificador do recebimento.");
+     if(!data?.payment_id)throw new Error("O servidor não confirmou o recebimento. Confira o histórico.");
      confirmed=true;
      if(intent)paymentStore.complete(intent.requestId);
      if(isCurrent())toast(data?.replayed?"Recebimento anterior localizado. Conferindo o histórico.":data?.closed?"Comanda quitada e finalizada. Estoque, caixa e comissões atualizados.":"Pagamento parcial registrado.");
@@ -151,7 +153,7 @@ export function bindComandaDetails({host,order,orgId,supabase,tenant,toast,repor
    }finally{
     // Recarrega o detalhe após qualquer envio protegido para mostrar intenção pendente.
     // Nunca reativa o botão antigo depois de confirmação ou tentativa ambígua.
-    if(isCurrent()&&(confirmed||protectedPayments)){
+    if(isCurrent()){
      try{await refresh();}catch{if(isCurrent())toast("Atualize a comanda para conferir o recebimento.");}
     }else if(!confirmed&&button.isConnected&&isCurrent()){
      button.disabled=false;button.textContent=label;
@@ -162,7 +164,7 @@ export function bindComandaDetails({host,order,orgId,supabase,tenant,toast,repor
    e.preventDefault();const form=e.currentTarget,button=form.querySelector('[type="submit"]');
    if(!button||button.disabled||!form.reportValidity())return;
    const v=new FormData(form),amount=parseBRL(v.get("amount")),method=String(v.get("payment_method"));
-   if(!Number.isFinite(amount)||amount<=0){toast("Informe um valor válido.");return;}
+   if(!Number.isFinite(amount)||amount<=0||Math.round(amount*100)>Math.round(balance*100)){toast("Informe um valor positivo que não ultrapasse o saldo restante.",{kind:"error"});return;}
    await sendPayment({amount,method,button});
   });
   if(retry&&pendingPayment)retry.addEventListener("click",async()=>{
