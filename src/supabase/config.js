@@ -16,3 +16,6 @@ if ((configuredUrl !== undefined || configuredPublishableKey !== undefined) &&
 
 export const SUPABASE_URL = configuredUrl?.trim() || defaultUrl;
 export const SUPABASE_PUBLISHABLE_KEY = configuredPublishableKey?.trim() || defaultPublishableKey;
+
+/** Identificação do ambiente; o plugin Vite substitui este módulo no build explícito. */
+export const SUPABASE_ENVIRONMENT = SUPABASE_URL === defaultUrl ? 'production' : 'unknown';
