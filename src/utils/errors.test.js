@@ -45,3 +45,5 @@ assert.equal(
 );
 
 process.stdout.write("Testes de tratamento de erros: OK (" + cases.length + " cenários)\n");
+
+assert.equal(userErrorMessage({code:"23P01"}),"O horário ou recurso selecionado já está ocupado. Escolha outra opção.");
