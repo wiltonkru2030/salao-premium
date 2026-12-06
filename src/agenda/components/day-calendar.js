@@ -53,7 +53,7 @@ function blockAtSlot(blockedTimes, key, professionalIndex, minute) {
   );
 }
 
-function renderScheduleSlot(time, key, professionalIndex, appointments, blockedTimes, includeReleased) {
+function renderScheduleSlot(time, key, professionalIndex, appointments, blockedTimes, includeReleased, occupancyAppointments) {
   const minute = timeToMinutes(time);
   const appointment = appointmentAtSlot(
     appointments, key, professionalIndex, minute, includeReleased
@@ -63,7 +63,7 @@ function renderScheduleSlot(time, key, professionalIndex, appointments, blockedT
     return renderTimeSlot(time, key, professionalIndex, renderAppointmentCard(appointment));
   }
 
-  if (isOccupied(appointments, key, professionalIndex, minute)) {
+  if (isOccupied(occupancyAppointments, key, professionalIndex, minute)) {
     return '<div class="schedule-slot occupied-slot" aria-hidden="true"></div>';
   }
 
@@ -94,7 +94,7 @@ function renderAvailability(time, key, professionalIndex, appointments, blockedT
 
 /** Renderiza a grade do dia com horários, atendimentos e disponibilidade. */
 export function renderDayCalendar({
-  date, pro, professional, appointments, blockedTimes = [], includeReleased = false
+  date, pro, professional, appointments, blockedTimes = [], includeReleased = false, occupancyAppointments = appointments
 }) {
   const key = dateKey(date);
   const times = createTimeSlots();
@@ -111,12 +111,12 @@ export function renderDayCalendar({
       '</div>' +
       '<div class="schedule-column">' +
         times.map(time => renderScheduleSlot(
-          time, key, pro, appointments, blockedTimes, includeReleased
+          time, key, pro, appointments, blockedTimes, includeReleased, occupancyAppointments
         )).join("") +
       '</div>' +
       '<div class="availability-column">' +
         times.map(time => renderAvailability(
-          time, key, pro, appointments, blockedTimes
+          time, key, pro, occupancyAppointments, blockedTimes
         )).join("") +
       '</div>' +
     '</div>' +
