@@ -100,3 +100,14 @@
 #commissions-manager :is(.section-title h3,.setting-row b) {
   color: var(--sp-ink);
 }
+
+/* Etapa 11 — fluxo diário em barras com valores textuais nos dois temas. */
+#app .sp-finance-chart {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin-block:16px;}
+#app .sp-finance-day {display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px;padding:12px;border:1px solid var(--sp-border);border-radius:var(--sp-radius,9px);}
+#app .sp-finance-day > div {display:grid;gap:6px;min-width:0;}
+#app .sp-finance-day small {font-size:12px;color:var(--sp-muted);overflow-wrap:anywhere;}
+#app .sp-finance-track {height:8px;background:var(--sp-soft);border-radius:8px;overflow:hidden;}
+#app .sp-finance-track i {display:block;height:100%;background:#398353;border-radius:8px;}
+#app .sp-finance-track.outgoing i {background:#c35050;}
+#app :is(.expense-record,.sales-record)[hidden] {display:none!important;}
+#app .expense-record[data-expense-status="overdue"] {border-inline-start:3px solid #c35050;}
