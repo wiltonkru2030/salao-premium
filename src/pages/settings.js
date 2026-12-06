@@ -4,6 +4,7 @@
  * Segurança: gravações limitadas a owner/admin pela interface e, principalmente, pelas políticas RLS.
  * Escopo: dados cadastrais e expediente têm persistência; notificações, cobrança e outras preferências seguem pendentes.
  */
+import {listBranches} from "../modules/branches/branches.service.js";
 import {bindSettingsEvents} from "../modules/settings/settings.controller.js";
 import { supabase } from "../supabase/client.js";
 import { state } from "../state.js";
@@ -28,32 +29,27 @@ export async function loadSettingsPage() {
   const orgId = state.organization?.id;
   if (!host || !orgId) return;
 
-  const context=JSON.stringify([orgId,state.user?.id,state.membership?.role]);
+  const context=JSON.stringify([orgId,state.user?.id,state.membership?.role,state.branch?.id||null,state.branch?.isAll===true]);
   const request=String(Number(host.dataset.request||0)+1);host.dataset.request=request;
-  const current=()=>host.isConnected&&state.page==='Configurações'&&host.dataset.request===request&&context===JSON.stringify([state.organization?.id,state.user?.id,state.membership?.role]);
+  const current=()=>host.isConnected&&state.page==='Configurações'&&host.dataset.request===request&&context===JSON.stringify([state.organization?.id,state.user?.id,state.membership?.role,state.branch?.id||null,state.branch?.isAll===true]);
+  const localBranchId=host.dataset.settingsBranch||state.branch?.id||null;
   host._settingsContext=null;
   host.textContent="Carregando configurações…";
   try {
-    const [{ data: organization, error: orgError }, { data: branches, error: branchError }] = await Promise.all([
+    const [{ data: organization, error: orgError }, branches] = await Promise.all([
       supabase.from("organizations")
         .select("id,name,document,phone,email,timezone,currency")
         .eq("id", orgId).maybeSingle(),
-      supabase.from("branches")
-        .select("id,name,phone,email,document,is_main,active")
-        .eq("org_id", orgId)
-        .order("is_main", { ascending: false })
-        .order("name", { ascending: true })
-        .limit(200)
+      listBranches({client:supabase,orgId})
     ]);
     if (orgError) throw orgError;
-    if (branchError) throw branchError;
     if (!organization) throw new Error("Organização não encontrada.");
 
     const units = branches || [];
-    const selectedBranch = units.find(item => item.id === state.branch?.id) ||
-      units.find(item => item.is_main) || units[0] || null;
+    const selectedBranch = units.find(item => item.id === localBranchId) ||
+      units.find(item => item.is_main&&item.active) || units.find(item=>item.active) || null;
     if(!current())return;
-    state.branch = selectedBranch;
+    host.dataset.settingsBranch=selectedBranch?.id||"";
     const canManage = canManageSettings();
     let publicProfile = null;
     let branchPublicProfile = null;
@@ -80,9 +76,9 @@ export async function loadSettingsPage() {
 
     if(!current())return;
     host.innerHTML=renderSettingsView({organization,units,selectedBranch,canManage,publicProfile,branchPublicProfile,publicDirectoryReady,availability});
-    host._settingsContext={context,units,orgId};
+    host._settingsContext={context,units,orgId,selectedBranchId:selectedBranch?.id||null,request};
 
-    bindAvailabilitySettings(host,{orgId,branchId:selectedBranch?.id,canManage,reload:loadSettingsPage});
+    bindAvailabilitySettings(host,{orgId,branchId:selectedBranch?.id,canManage,reload:loadSettingsPage,isCurrent:current});
 
     bindSettingsEvents({host,state,supabase,toast,reportError,canManageSettings,reload:loadSettingsPage});
   } catch (error) {
