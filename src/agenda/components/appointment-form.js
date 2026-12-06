@@ -135,6 +135,7 @@ export function mountAppointmentForm(){
     search:async term=>{
       let query=supabase.from('professionals').select('id,name,branch_id').eq('org_id',orgId).eq('active',true).ilike('name','%'+term+
 '%').order('name').limit(8);
+      if(branchSelect.value)query=query.or('branch_id.eq.'+branchSelect.value+',branch_id.is.null');
       if(selectedServiceId){
         const {data:links,error:linkError}=await supabase.from('professional_services').select('professional_id').eq('org_id',orgId).eq('service_id',selectedServiceId);
         if(linkError)throw linkError;
