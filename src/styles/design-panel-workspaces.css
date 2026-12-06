@@ -1,0 +1,211 @@
+/* SALÃO PREMIUM — Etapa 03: páginas, formulários e diálogos administrativos.
+ * Mantém a composição e as ações de cada módulo. Não altera dados ou permissões.
+ * Carregado somente pelo painel após o contrato dos controles.
+ */
+#app {
+  --sp-panel-dialog-radius: 14px;
+  --sp-panel-dialog-height: min(90dvh, 900px);
+  --sp-panel-dialog-padding: clamp(16px, 3vw, 24px);
+}
+#app .page-content > :where(div,section,article),
+#app :is(.quote-page-grid,.settings-layout,.professional-roster,.record-list) > * {
+  min-inline-size: 0;
+}
+#app :is(.record-card,.setting-row,.section-title,.list-toolbar) {
+  min-inline-size: 0;
+}
+#app :is(.record-main,.record-trailing,.setting-row>span) {
+  overflow-wrap: anywhere;
+}
+#app .section-title { flex-wrap: wrap; gap: 12px; }
+#app .table-wrap { max-inline-size: 100%; overflow-x: auto; }
+
+/* Estados vazios e superfícies antes dependentes de cores fixas. */
+#app .sp-empty-workspace {
+  background: linear-gradient(150deg,var(--sp-paper) 55%,var(--sp-gold-soft));
+  color: var(--sp-ink);
+  border-color: var(--sp-line);
+  box-shadow: var(--sp-theme-card-shadow);
+}
+#app :is(.settings-nav button,.setting-row) {
+  background: var(--sp-paper);
+  color: var(--sp-ink);
+  border-color: var(--sp-line);
+}
+#app .settings-nav button:is(.active,:hover) {
+  background: var(--sp-gold-soft);
+  color: var(--sp-ink);
+}
+#app .setting-row > span:first-child { color: var(--sp-muted); }
+#app :is(.settings-foot,.professional-security-note) {
+  color: var(--sp-muted);
+  font-size: var(--sp-caption-size);
+  line-height: 1.6;
+}
+#app :is(.availability-form,.public-profile-panel) :is(input,select,textarea):not([type=checkbox],[type=radio],[type=hidden]) {
+  color: var(--sp-ink);
+  border-color: var(--sp-line-strong);
+  background: var(--sp-paper);
+  min-block-size: var(--sp-control-height);
+}
+#app :is(.availability-form,.public-profile-panel) :is(input,select,textarea):disabled {
+  color: var(--sp-muted);
+  background: var(--sp-soft);
+}
+
+/* Diálogo nativo: preserva o estado open, a largura especializada e o foco nativo. */
+#app dialog.sp-modal:not([open]) { display: none; }
+#app dialog.sp-modal {
+  max-inline-size: calc(100% - 16px);
+  max-block-size: var(--sp-panel-dialog-height);
+  border-radius: var(--sp-panel-dialog-radius);
+  background: var(--sp-paper);
+  color: var(--sp-ink);
+  border-color: var(--sp-line);
+}
+#app dialog.sp-modal :is(.sp-modal-shell,.recycle-modal) {
+  max-block-size: var(--sp-panel-dialog-height);
+  min-block-size: 0;
+}
+#app dialog.sp-modal .sp-modal-shell > form {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow: hidden;
+}
+#app dialog.sp-modal :is(.sp-modal-body,.recycle-modal-content) {
+  min-block-size: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--sp-panel-dialog-padding);
+}
+#app dialog.sp-modal :is(.sp-modal-head,.sp-modal-foot,.recycle-modal>header,.recycle-modal>footer) {
+  flex-shrink: 0;
+  gap: 12px;
+  background: var(--sp-paper);
+  border-color: var(--sp-line);
+  color: var(--sp-ink);
+}
+#app dialog.sp-modal :is(.sp-modal-head>div,.recycle-modal>header>div) {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+#app dialog.sp-modal :is(.sp-modal-close,.professional-modal-close) {
+  flex: 0 0 var(--sp-control-height);
+  inline-size: var(--sp-control-height);
+  block-size: var(--sp-control-height);
+  border-radius: var(--sp-panel-action-radius);
+  background: var(--sp-paper);
+  color: var(--sp-ink);
+  border: 1px solid var(--sp-line-strong);
+}
+#app dialog.sp-modal :is(.sp-modal-foot,.recycle-modal>footer) {
+  padding-block-end: max(16px,env(safe-area-inset-bottom));
+  flex-wrap: wrap;
+}
+#app .recycle-modal-meta { flex-shrink: 0; }
+#app [data-recycle-delete].btn {
+  background: var(--sp-error-soft);
+  color: var(--sp-red);
+  border-color: var(--sp-red);
+}
+
+/* Drawer real da Agenda: detalhes laterais e formulários centralizados. */
+#app .detail-drawer {
+  color: var(--sp-ink);
+  background: var(--sp-paper);
+  max-inline-size: 100%;
+}
+#app .detail-drawer:not(.loading-drawer) .drawer-content {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#app .detail-drawer:has(.agenda-form) {
+  max-block-size: var(--sp-panel-dialog-height);
+  border-radius: var(--sp-panel-dialog-radius);
+}
+#app .detail-drawer:has(.agenda-form) .drawer-content {
+  max-block-size: none;
+}
+#app :is(.drawer-top,.drawer-bottom) {
+  background: var(--sp-paper);
+  border-color: var(--sp-line);
+  flex-shrink: 0;
+}
+#app .drawer-bottom { padding-block-end: max(14px,env(safe-area-inset-bottom)); }
+#app .drawer-content h2 {
+  font-family: var(--sp-font-heading);
+  font-size: clamp(22px,3vw,28px);
+  line-height: 1.25;
+  color: var(--sp-ink);
+  overflow-wrap: anywhere;
+}
+#app .drawer-section h3 { font-size: 15px; color: var(--sp-ink); }
+#app :is(.drawer-brand,.drawer-kicker,.drawer-description,.drawer-client small,.property-row span,.readonly-box) {
+  font-size: var(--sp-caption-size);
+  line-height: 1.55;
+}
+#app :is(.drawer-client b,.property-row b,.drawer-action) {
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+#app .property-row > * { min-inline-size: 0; }
+#app .action-grid { gap: 10px; grid-template-columns: repeat(2,minmax(0,1fr)); }
+#app .drawer-action {
+  min-block-size: var(--sp-control-height);
+  color: var(--sp-ink);
+  border-color: var(--sp-line-strong);
+}
+#app .drawer-action:hover { background: var(--sp-gold-soft); }
+#app .drawer-content .form-field span { font-size: var(--sp-label-size); }
+#app .drawer-content .form-field :is(input,select,textarea):not([type=checkbox],[type=radio],[type=hidden]) {
+  min-block-size: var(--sp-control-height);
+  font-size: var(--sp-text-size);
+  color: var(--sp-ink);
+  background: var(--sp-paper);
+  border-color: var(--sp-line-strong);
+}
+
+/* Acesso profissional: o popover mantém seus controles e nomes originais. */
+#app .professional-access-fields {
+  background: var(--sp-paper);
+  color: var(--sp-ink);
+  border-color: var(--sp-line-strong);
+}
+#app .professional-access-fields > div { gap: 10px; flex-wrap: wrap; }
+#app .professional-access-fields label { font-size: var(--sp-label-size); }
+#app .professional-access-fields input {
+  min-block-size: var(--sp-control-height);
+  font-size: var(--sp-text-size);
+  color: var(--sp-ink);
+  background: var(--sp-paper);
+  border-color: var(--sp-line-strong);
+}
+@media(max-width:700px) {
+  #app { --sp-panel-dialog-height: 92dvh; }
+  #app dialog.sp-modal .sp-modal-body:not(.professional-modal-body) {
+    grid-template-columns: minmax(0,1fr);
+  }
+  #app dialog.sp-modal :is(.sp-modal-foot,.recycle-modal>footer) .btn {
+    min-inline-size: 0;
+    white-space: normal;
+  }
+  #app .drawer-content .form-field :is(input,select,textarea):not([type=checkbox],[type=radio],[type=hidden]),
+  #app .professional-access-fields input { font-size: 16px; }
+  #app .professional-access-fields {
+    position: static;
+    inline-size: 100%;
+    margin-block-start: 10px;
+  }
+}
+@media(max-width:360px) {
+  #app .action-grid { grid-template-columns: minmax(0,1fr); }
+  #app dialog.sp-modal :is(.sp-modal-foot,.recycle-modal>footer) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
