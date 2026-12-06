@@ -140,3 +140,18 @@ assert.match(workspaces,/\.public-profile-panel/);
 assert.match(workspaces,/\.professional-access-fields/);
 assert.match(workspaces,/@media\(max-width:360px\)/);
 console.log("Contrato de páginas e diálogos administrativos: OK");
+
+ // Etapa 04: estados da pesquisa e preservação do filtro durante a digitação.
+const autocompleteSource=read("src/components/autocomplete.js");
+assert.match(autocompleteSource,/showStatus\("Buscando…", "loading"\)/);
+assert.match(autocompleteSource,/showStatus\("Não foi possível buscar\. Tente novamente\.", "error"\)/);
+assert.match(autocompleteSource,/aria-busy/);
+const commissionSearchSource=read("src/pages/commissions.js");
+assert.match(commissionSearchSource,/if\(!item\|\|item\.id===selectedProfessionalFilter\)return;/);
+assert.match(commissionSearchSource,/findQuoteNamedOptions\(professionals,term\)/);
+const appointmentSearchSource=read("src/agenda/components/appointment-form.js");
+assert.match(appointmentSearchSource,/phoneSearch\?'phone':'name'/);
+assert.match(appointmentSearchSource,/phone\.value=formatSavedPhone\(item\?\.phone\|\|''\)/);
+assert.match(panelControls,/\.autocomplete-empty\[data-state="error"\]/);
+assert.match(panelControls,/\.toast\[data-kind="success"\]/);
+console.log("Contrato de busca e feedback administrativo: OK");
