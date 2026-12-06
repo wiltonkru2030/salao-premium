@@ -9,20 +9,14 @@ import {renderReportsView} from "../modules/reports/reports.view.js";
 import { head, esc } from "../utils.js";
 import { reportError } from "../utils/errors.js";
 import {queryReports} from "../modules/reports/reports.service.js";
+import {currentFinancialMonth,financialMonthBounds,downloadFinanceCsv,centsDifference} from "../modules/finance/finance-period.js";
 import {calculateReportIndicators} from "../modules/reports/reports.rules.js";
 
-const dateInputValue = date => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0")].join("-");
-const monthBounds = value => {
-  const [year, month] = value.split("-").map(Number);
-  const start = new Date(year, month - 1, 1);
-  const end = new Date(year, month, 1);
-  return { start, end, startIso: start.toISOString(), endIso: end.toISOString() };
-};
 const dateLabel = value => value.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
 
 /** Renderiza os filtros e o estado inicial do relatório mensal. */
 export function reportsPage() {
-  const month = dateInputValue(new Date());
+  const month = currentFinancialMonth();
   return head("Relatórios", "Indicadores operacionais e financeiros calculados a partir dos registros do salão.") +
     '<div id="reports-manager"><div class="list-toolbar reports-toolbar"><label class="search-box reports-month"><span>Período</span><input id="reports-month" type="month" value="' + month + '"></label><span class="result-count">Atualize o período para consultar os indicadores.</span></div><div class="empty-state">Carregando relatórios…</div></div>';
 }
@@ -42,21 +36,25 @@ export async function loadReportsPage() {
     return;
   }
 
-  const period = monthInput.value || dateInputValue(new Date());
+  const period = monthInput.value || currentFinancialMonth();
   host.dataset.period = period;
   const request=String(Number(host.dataset.request||0)+1);host.dataset.request=request;
-  const userId=state.user?.id,role=state.membership?.role;
-  const current=()=>host.isConnected&&state.page==='Relatórios'&&state.user?.id===userId&&state.membership?.role===role&&state.organization?.id===orgId&&host.dataset.period===period&&host.dataset.request===request;
-  const { start, end, startIso, endIso } = monthBounds(period);
-  host.querySelector(".result-count").textContent = "Consultando " + dateLabel(start) + "…";
-
+  const userId=state.user?.id,role=state.membership?.role,branchId=state.branch?.id||null,allUnits=state.branch?.isAll===true;
+  delete host._reportExport;
+  const current=()=>host.isConnected&&state.page==='Relatórios'&&state.user?.id===userId&&state.membership?.role===role&&state.organization?.id===orgId&&(state.branch?.id||null)===branchId&&(state.branch?.isAll===true)===allUnits&&host.dataset.period===period&&host.dataset.request===request;
+  host.querySelector("[data-export-report]")?.remove();
   try {
-    const data=await queryReports({supabase,orgId,startIso,endIso});
+    if(!branchId&&!allUnits)throw new Error("Selecione uma unidade ativa.");
+    const {start,startIso,endIso}=financialMonthBounds(period);
+    host.querySelector(".result-count").textContent="Consultando "+dateLabel(start)+"…";
+    const data=await queryReports({supabase,orgId,branchId,startIso,endIso});
     if(!current())return;
     const {payments,closedOrders,appointments}=data;
     const {received,refunded,cashIn,cashOut,generatedCommission,paidCommission,completedAppointments,cancelledAppointments,noShows,averageTicket,pendingOrders}=calculateReportIndicators(data);
-    host.innerHTML=renderReportsView({period,start,payments,closedOrders,appointments,received,refunded,cashIn,cashOut,generatedCommission,paidCommission,completedAppointments,cancelledAppointments,noShows,averageTicket,pendingOrders});
+    const scope=allUnits?"Todas as unidades autorizadas":state.branch?.name||"Unidade selecionada";
+    host.innerHTML=renderReportsView({scope,branchId,period,start,payments,closedOrders,appointments,received,refunded,cashIn,cashOut,generatedCommission,paidCommission,completedAppointments,cancelledAppointments,noShows,averageTicket,pendingOrders});
     host.dataset.period = period;
+    host._reportExport={current,period,rows:[["Período",period],["Unidade",scope],["Indicador","Valor"],["Recebimentos brutos (R$)",received],["Estornos (R$)",refunded],["Recebimentos líquidos (R$)",centsDifference(received,refunded)],["Entradas de caixa (R$)",cashIn],["Saídas de caixa (R$)",cashOut],["Resultado do caixa (R$)",centsDifference(cashIn,cashOut)],["Comissões geradas (R$)",generatedCommission],["Comissões pagas (R$)",paidCommission],["Atendimentos concluídos",completedAppointments],["Cancelamentos",cancelledAppointments],["Faltas",noShows],["Ticket médio (R$)",Math.round(averageTicket*100)/100],["Comandas do mês em aberto",pendingOrders],["Observação",branchId?"Comissões por origem do recebimento; sem vínculo excluídas":"Escopo autorizado pelo banco; caixa não representa lucro"]]};
   } catch (error) {
     if(!current())return;
     const diagnostic = reportError(error, { context: "Relatórios > consultar indicadores", notify: false });
@@ -69,7 +67,7 @@ export function bindReportsPage() {
   const host = document.querySelector("#reports-manager");
   if (!host || host.dataset.bound === "true") return;
   host.dataset.bound = "true";
-  host.addEventListener("click",event=>{if(event.target.closest("[data-retry-reports]"))loadReportsPage();});
+  host.addEventListener("click",event=>{if(event.target.closest("[data-retry-reports]"))loadReportsPage();if(event.target.closest("[data-export-report]")){const snapshot=host._reportExport;if(snapshot?.current())downloadFinanceCsv("relatorio-"+snapshot.period+".csv",snapshot.rows);}});
   host.addEventListener("change", event => {
     if (event.target.matches("#reports-month")) {
       host.dataset.period = event.target.value;
