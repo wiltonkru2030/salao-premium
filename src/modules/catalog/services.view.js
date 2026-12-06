@@ -2,6 +2,7 @@
  * Interface do catálogo de serviços: marcação sem eventos ou acesso ao banco.
  */
 import { esc } from "../../utils.js";
+import {renderCatalogSearch} from "../../components/catalog-search.js";
 /** Formata um preço para exibição em reais. */
 const money=value=>Number(value||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 /**
@@ -20,7 +21,7 @@ export function renderServicesView(services,serviceCategories,canManage=false,br
       ? '<button class="btn secondary" type="button" data-edit-service="'+esc(service.id)+'">Editar</button>'+
         '<button class="btn secondary" type="button" data-toggle-service="'+esc(service.id)+'" data-active="'+(service.active?"true":"false")+'">'+(service.active?"Inativar":"Reativar")+'</button>'
       : "";
-    return '<article class="record-card"><span class="record-main"><b>'+esc(service.name)+'</b>'+
+    return '<article class="record-card" data-catalog-row data-catalog-active="'+String(service.active)+'" data-catalog-text="'+esc([service.name,service.category,money(service.price),service.duration_minutes].join(" "))+'"><span class="record-main"><b>'+esc(service.name)+'</b>'+
       '<small>'+esc(service.category||"Sem categoria")+' · '+Number(service.duration_minutes)+' min · '+esc(service.branch_id?(branchNames.get(service.branch_id)||"Unidade vinculada"):"Todas as unidades")+'</small></span>'+
       '<span class="record-trailing"><b>'+money(service.price)+'</b>'+
       '<small class="status-pill '+(service.active?"active":"inactive")+'">'+(service.active?"Ativo":"Inativo")+'</small>'+actions+
@@ -42,6 +43,6 @@ export function renderServicesView(services,serviceCategories,canManage=false,br
       '<label class="sp-span">Descrição<textarea name="description" rows="3" maxlength="500" placeholder="Detalhes opcionais do serviço"></textarea></label>'+
       '</div><footer class="sp-modal-foot"><button class="btn secondary" type="button" data-close-service-modal>Cancelar</button>'+
       '<button class="btn primary" type="submit">Cadastrar serviço</button></footer></form></div></dialog>'+
-    '<div class="list-toolbar"><span class="result-count">'+services.length+' serviços</span></div>'+
+    renderCatalogSearch("Buscar serviço ou categoria",services.length)+
     '<div class="record-list">'+(cards||'<div class="empty-state">Nenhum serviço cadastrado.</div>')+'</div>');
 }
