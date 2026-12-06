@@ -3,7 +3,7 @@ import {state} from '../state.js';
 import {$,esc,field,btn} from '../utils.js';
 import {dateKey} from '../agenda/utils/date.utils.js';
 import {renderAppointmentDrawer} from '../agenda/components/appointment-drawer.js';
-import {mountAppointmentForm} from '../agenda/components/appointment-form.js';
+import {mountAppointmentForm,unmountAppointmentForm} from '../agenda/components/appointment-form.js';
 import {renderBlockTimeFields,renderBlockTimeDrawer} from '../agenda/components/block-time-modal.js';
 
 /**
@@ -32,6 +32,7 @@ function recordDrawer(type,id){
 }
 function appointmentDrawer(a,options={}){const selectedProfessional=(state.agendaProfessionals||[])[state.pro];openDrawer({kind:'appointment',appointment:a?{...a}:null,title:a?'Propriedades do agendamento':'Novo agendamento',slot:a?.time||options.slot||'',pro:a?.professional_id||selectedProfessional?.[3]||'',editing:!a})}
 function renderDrawer(){
+ unmountAppointmentForm();
  const root=$('#drawer-root');if(!root)return;
  if(!state.drawer){root.innerHTML='';return}
  if(state.drawerLoading){root.innerHTML='<div class="drawer-backdrop"></div><aside class="detail-drawer loading-drawer"><div class="drawer-loading"><span class="loading-spinner"></span><small>Carregando informações…</small></div></aside>';return}
