@@ -31,3 +31,11 @@ assert.equal(store.isCurrent(host,switched,"org-b"),false);
 assert.equal(store.current(host,"org-b"),null);
 assert.equal(store.current(null,"org-b"),null);
 console.log("Testes de estado do catálogo: OK");
+
+const keyHost={isConnected:true};
+const keyRequest=store.begin(keyHost,"org-a","user-a:branch-a");
+assert.equal(keyRequest.orgId,"org-a");
+assert.equal(store.commit(keyHost,keyRequest,"user-a:branch-b",[]),false);
+assert.equal(store.commit(keyHost,keyRequest,"user-a:branch-a",[{id:"scoped"}]),true);
+assert.equal(store.current(keyHost,"user-b:branch-a"),null);
+assert.equal(store.current(keyHost,"user-a:branch-a").rows[0].id,"scoped");
