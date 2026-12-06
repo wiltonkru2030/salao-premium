@@ -17,6 +17,8 @@ function mockClient(tables={},error=null){
       or(expression){call.or=expression;return query;},
       order(key){call.order=key;return query;},
       range(start,end){call.range=[start,end];return query;},
+      single(){return Promise.resolve({data:error?null:{id:"new"},error});},
+      maybeSingle(){const row=(tables[table]||[]).find(row=>call.filters.every(([key,value])=>row[key]===value));return Promise.resolve({data:error?null:row||null,error});},
       then(resolve,reject){
         if(error)return Promise.resolve({data:null,error}).then(resolve,reject);
         let rows=(tables[table]||[]).filter(row=>call.filters.every(([key,value])=>row[key]===value));
@@ -45,7 +47,7 @@ async function run(){
   assert.deepEqual(client.calls[4].payload,{active:false});
   // Regressão: a filial ativa deve limitar edição e inativação.
   const branchId="11111111-1111-4111-8111-111111111111";
-  const scoped=mockClient({services:[]});
+  const scoped=mockClient({services:[{id:"s1",org_id:"org-a",branch_id:branchId}]});
   await saveService({client:scoped,orgId:"org-a",branchId,name:"Corte",durationMinutes:30,price:80});
   assert.equal(scoped.calls[0].payload.branch_id,branchId);
   await saveService({client:scoped,orgId:"org-a",branchId,serviceId:"s1",name:"Corte",durationMinutes:30,price:80});
@@ -53,6 +55,7 @@ async function run(){
   await setServiceActive({client:scoped,orgId:"org-a",branchId,serviceId:"s1",active:false});
   assert.equal(scoped.calls[2].or,"branch_id.eq."+branchId+",branch_id.is.null");
   await assert.rejects(()=>saveService({client,orgId:"org-a",name:"Corte",durationMinutes:33,price:20}),{name:"TypeError"});
+  await assert.rejects(()=>setServiceActive({client,orgId:"org-a",serviceId:"missing",active:false}),/não foi encontrado/);
   const failing=mockClient({}, {code:"42501",message:"SQL privado"});
   await assert.rejects(()=>listServices({client:failing,orgId:"org-a"}),e=>!e.message.includes("SQL privado"));
   const network=mockClient();
