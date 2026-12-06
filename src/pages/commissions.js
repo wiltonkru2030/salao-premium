@@ -5,6 +5,7 @@ import { supabase } from "../supabase/client.js";
 import { state } from "../state.js";
 import { head, esc, toast } from "../utils.js";
 import { mountAutocomplete } from "../components/autocomplete.js";
+import { findQuoteNamedOptions } from "../modules/quotes/services/quote-customer-search.js";
 import { reportError } from "../utils/errors.js";
 import { fetchCommissionPageData, fetchCommissionReferences } from "../modules/commissions/commissions.service.js";
 import {bindCommissionEvents} from "../modules/commissions/commissions.controller.js";
@@ -64,11 +65,22 @@ export async function loadCommissionsPage({silent=false,canCommit=()=>true}={}){
   commitPanelMarkup(host,html,{silent});
   const searchInput=host.querySelector("#commission-professional-search");
   if(searchInput){
-   cleanupSearch=mountAutocomplete(searchInput,{
-    search:async term=>professionals.filter(p=>p.name.toLocaleLowerCase("pt-BR").includes(term.toLocaleLowerCase("pt-BR"))).slice(0,8),
+   // Digitar não pode desmontar o campo: somente uma seleção ou o botão Todos altera o filtro.
+   const appliedName=professionalMap.get(selectedProfessionalFilter)?.name||"";
+   searchInput.value=appliedName;
+   const restoreAppliedFilter=()=>{searchInput.value=professionalMap.get(selectedProfessionalFilter)?.name||"";};
+   const dispose=mountAutocomplete(searchInput,{
+    search:term=>findQuoteNamedOptions(professionals,term),
     getLabel:item=>item.name,
-    onSelect:item=>{selectedProfessionalFilter=item?.id||null;loadCommissionsPage();}
+    placeholder:"Nenhum profissional encontrado",
+    onSelect:item=>{
+     if(!item||item.id===selectedProfessionalFilter)return;
+     selectedProfessionalFilter=item.id;
+     loadCommissionsPage();
+    }
    });
+   searchInput.addEventListener("blur",restoreAppliedFilter);
+   cleanupSearch=()=>{dispose();searchInput.removeEventListener("blur",restoreAppliedFilter);};
   }
 
   bindCommissionEvents({host,state,supabase,toast,reportError,canPay,canManageCommissionSettings,money,refresh:loadCommissionsPage,clearFilter:()=>{selectedProfessionalFilter=null;}});
