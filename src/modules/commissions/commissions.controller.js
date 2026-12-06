@@ -1,5 +1,5 @@
 /** Controlador das regras e repasses de comissão; não gera marcação HTML. */
-import {summarizeCommissionPayout} from "./commission-payout-summary.js";
+import {buildCommissionPayoutRequest} from "./commission-payout-summary.js";
 import {createServiceCommissionRule,updateServiceCommissionRule,deleteServiceCommissionRule,saveProductCommissionSetting,payProfessionalCommissions} from "./commission-rules.service.js";
 /** Vincula ações autorizadas ao contexto financeiro ativo. */
 export function bindCommissionEvents({host,state,supabase,toast,reportError,canPay,canManageCommissionSettings,money,refresh,clearFilter}){
@@ -91,27 +91,32 @@ export function bindCommissionEvents({host,state,supabase,toast,reportError,canP
     const name=professionalMap.get(professionalId)?.name||"profissional";
     let summary;
     try {
-     summary=summarizeCommissionPayout({rows:visible,professionalId,selectedIds:ids});
+     summary=buildCommissionPayoutRequest({rows:visible,professionalId,selectedIds:ids});
     } catch(error) {
      reportError(error,{context:"Comissões > conferir repasse"});
      return;
     }
     if(summary.net<=0){toast("Saldo líquido insuficiente. Os débitos permanecem pendentes.");return;}
+    if(summary.debit>0&&state.membership?.role==='manager'){toast('Há débitos de estorno pendentes. Solicite o repasse à administração ou financeiro.',{kind:'error'});return;}
     const confirmation=summary.debit>0
       ? "Créditos: "+money(summary.credit)+"\nDébitos de estorno: "+money(summary.debit)+"\nRepasse líquido: "+money(summary.net)
       : "Repasse: "+money(summary.net);
     if(!window.confirm(confirmation+"\nConfirmar pagamento para "+name+"? O valor líquido será registrado como saída no Caixa."))return;
+    if(!active()||host._commissionConfig!==current)return;
     button.disabled=true;button.textContent="Registrando…";
     let payment;
     try {
      payment={data:await payProfessionalCommissions({
-      client:supabase,orgId,professionalId,commissionIds:ids,
+      client:supabase,orgId,professionalId,commissionIds:summary.commissionIds,
       paymentMethod:method,notes:"Pagamento de comissões"
      })};
     } catch(error) {
-     reportError(error,{context:"Comissões > registrar pagamento"});
-     button.disabled=false;button.textContent="Pagar selecionadas";return;
+     if(active()&&host._commissionConfig===current){reportError(error,{context:"Comissões > registrar pagamento"});await refresh();}
+     return;
     }
+    if(!active()||host._commissionConfig!==current)return;
+    const actual=Math.round(Number(payment.data.amount)*100);
+    if(actual!==Math.round(summary.net*100)){toast("Repasse registrado com valor diferente da prévia. Confira o histórico e o caixa.",{kind:"error"});await refresh();return;}
     toast(money(payment.data?.amount)+
 
 " pago. Caixa e histórico atualizados.");await refresh();
