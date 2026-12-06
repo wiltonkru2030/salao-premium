@@ -20,7 +20,9 @@ async function readAll(client,table,columns,orgId,{orderBy=null,activeOnly=false
   for(let offset=0;;offset+=PAGE_SIZE) {
     let query=client.from(table).select(columns).eq("org_id",orgId);
     if(activeOnly)query=query.eq("active",true);
-    if(orderBy)query=query.order(orderBy,{ascending:orderBy!=="created_at"});
+    if(orderBy)query=query.order(orderBy,{ascending:orderBy!=="created_at"}).order("id");
+    else if(table==="salon_coupon_services")query=query.order("coupon_id").order("service_id");
+    else query=query.order("id");
     const {data,error}=await query.range(offset,offset+PAGE_SIZE-1);
     if(error)throw mapCouponError(error);
     const page=Array.isArray(data)?data:[];
@@ -82,10 +84,13 @@ export function buildCouponPayload(formData,orgId) {
      (discountType==="percent"&&discountValue>100))throw new TypeError("Informe um desconto percentual ou fixo válido.");
   if(!Number.isFinite(minimumAmount)||minimumAmount<0)throw new TypeError("Informe um valor mínimo válido.");
   const parsedMaxDiscount=maxDiscountRaw?parseBRL(maxDiscountRaw):null;
-  const maxDiscount=parsedMaxDiscount&&parsedMaxDiscount>0?parsedMaxDiscount:null;
+  if(maxDiscountRaw&&(!Number.isFinite(parsedMaxDiscount)||parsedMaxDiscount<=0||Number(parsedMaxDiscount.toFixed(2))!==parsedMaxDiscount))throw new TypeError("Informe um desconto máximo positivo ou deixe em branco.");
+  const maxDiscount=maxDiscountRaw?parsedMaxDiscount:null;
   if(!Number.isFinite(startsAt.getTime())||!Number.isFinite(endsAt.getTime())||endsAt<=startsAt)throw new TypeError("Informe um período de validade correto.");
   if(!Number.isInteger(usagePerCustomer)||usagePerCustomer<1)throw new TypeError("O limite por cliente precisa ser pelo menos 1.");
   if(usageLimitRaw&&(!Number.isInteger(Number(usageLimitRaw))||Number(usageLimitRaw)<1))throw new TypeError("O limite total precisa ser um número inteiro positivo.");
+  if(Number(discountValue.toFixed(2))!==discountValue||Number(minimumAmount.toFixed(2))!==minimumAmount)throw new TypeError("Informe valores com até duas casas decimais.");
+  if(usageLimitRaw&&usagePerCustomer>Number(usageLimitRaw))throw new TypeError("O limite por cliente não pode superar o limite total.");
   return {
     p_org_id:orgId,
     p_coupon_id:value("coupon_id")||null,
@@ -147,4 +152,14 @@ export async function announceSalonCoupon({client,orgId,couponId}={}){
  if(error?.code==="22023")throw new Error("Cupom indisponível ou fora da validade.");
  if(error||!Number.isSafeInteger(data)||data<0||data>200)throw new Error("Não foi possível confirmar a divulgação. Tente novamente.");
  return data;
+}
+
+/** Situação comercial efetiva, sem confundir ativo com válido. */
+export function couponAvailability(coupon,used=0,now=Date.now()){
+ if(!coupon.active)return "Inativo";
+ if(!Number.isFinite(Date.parse(coupon.starts_at))||!Number.isFinite(Date.parse(coupon.ends_at)))return "Validade inválida";
+ if(Date.parse(coupon.ends_at)<=now)return "Expirado";
+ if(Date.parse(coupon.starts_at)>now)return "Programado";
+ if(coupon.usage_limit!=null&&used>=Number(coupon.usage_limit))return "Limite atingido";
+ return "Disponível";
 }
