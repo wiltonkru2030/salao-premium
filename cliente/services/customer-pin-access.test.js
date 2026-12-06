@@ -66,3 +66,11 @@ assert.equal(await statusAccess(async()=>({enabled:true})).otpStatus(),true);
 await assert.rejects(()=>statusAccess(async()=>({})).otpStatus(),/métodos de recuperação/);
 await assert.rejects(()=>statusAccess(async()=>{throw new Error("offline")}).otpStatus(),/offline/);
 await assert.rejects(()=>access.recover({...input,proof:"p".repeat(32)}));
+
+// Produção: não aceitar PIN legado nem cadastrar sem prova OTP.
+let liveCalls=0;
+const liveAccess=createCustomerPinAccess({auth,deviceVault,legacyLogin:false,requireEnrollmentOtp:true,transport:{request:async()=>{liveCalls++;throw new Error("unexpected transport");}}});
+await assert.rejects(()=>liveAccess.login({...input,pin:"0284"}),/seis dígitos/);
+await assert.rejects(()=>liveAccess.enroll({...input,fullName:"Pessoa QA",birthDate:"2000-02-29",confirmation:"028493"}),/Solicite e informe/);
+assert.equal(liveCalls,0);
+console.log("Produção: PIN de seis dígitos e prova OTP obrigatória no cadastro.");
