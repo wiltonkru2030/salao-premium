@@ -183,3 +183,15 @@
   background: var(--sp-green-soft);
   border-color: var(--sp-green);
 }
+
+/* Etapa 08 — busca e filtro das listas de cadastro. */
+#app .sp-catalog-search {display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-block:12px;}
+#app .sp-catalog-search .search-box {flex:1 1 220px;min-inline-size:0;}
+#app .sp-catalog-search .search-box input {min-inline-size:0;}
+#app .sp-catalog-search select {min-block-size:var(--sp-control-height);max-inline-size:100%;}
+#app [data-catalog-row][hidden],#app [data-catalog-empty][hidden] {display:none!important;}
+#app .sp-catalog-search .result-count {color:var(--sp-muted);}
+@media(max-width:480px){
+ #app .sp-catalog-search .search-box {flex-basis:100%;}
+ #app .sp-catalog-search select {flex:1;}
+}
