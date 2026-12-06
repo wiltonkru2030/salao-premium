@@ -21,9 +21,10 @@ function openServiceModal(service=null) {
     if(service?.branch_id&&![...branchField.options].some(option=>option.value===service.branch_id)){
       const option=document.createElement("option");option.value=service.branch_id;option.textContent="Unidade vinculada (inativa)";option.dataset.legacyBranch="true";branchField.add(option);
     }
-    branchField.value=service?.branch_id||"";
+    branchField.value=service?service.branch_id||"":state.branch?.id||"";
     // Alteração de escopo de serviço existente exige revisão dos vínculos históricos.
-    branchField.disabled=Boolean(service);
+    branchField.disabled=Boolean(service)||Boolean(state.branch?.id);
+    // Campo desabilitado não entra no FormData; o controlador usa o contexto capturado.
   }
   const categoryField=form.elements.category;
   // Remove a opção temporária de uma edição anterior antes de abrir outro cadastro.
@@ -147,7 +148,7 @@ export function bindServiceEvents({host,client,servicePageState,getOrgId,canMana
     try {
       await saveService({
         client,orgId:snapshot.orgId,
-        serviceId,branchId:serviceId?(state.branch?.id||null):(values.get("branch_id")||null),
+        serviceId,branchId:state.branch?.id||(!serviceId?values.get("branch_id")||null:null),
         name,category:values.get("category"),durationMinutes:duration,
         price,description:values.get("description")
       });
