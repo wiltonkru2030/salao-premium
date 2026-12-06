@@ -2,11 +2,11 @@
 
 ## Entradas
 - `styles.css`: entrada de estilos do painel administrativo.
-- `src/styles/design-system.css`: agregador global carregado por último.
+- `src/styles/design-system.css`: agregador de tokens e componentes compartilhados; precede as camadas específicas do painel.
 - `professional/styles.css`: entrada visual do App Profissional; reutiliza os tokens do design system.
 
 ## Camadas globais
-`design-system.css` importa em ordem: layout/tokens, navegação, componentes, dados, acessibilidade, ajustes transversais e modais.
+`design-system.css` importa em ordem: tokens, layout, navegação, componentes, dados, acessibilidade, ajustes transversais e modais.
 
 ## Camadas legadas em migração
 - `components.css` agrega `components-base.css`, `components-team.css` e `components-charts.css`.
@@ -15,3 +15,8 @@
 
 ## Regra
 Novos componentes devem usar os tokens e classes globais. Não criar um segundo sistema visual por módulo. CSS específico só deve conter a composição necessária daquela funcionalidade.
+
+## Acabamento administrativo — Etapa 01
+`styles.css` termina com `design-global-unification.css` e `design-admin-appearance.css`. A segunda folha mantém a paleta semântica e consolida a tipografia, superfícies neutras, separadores e espaçamento do painel a partir dos tokens oficiais. Não importá-la nas entradas cliente ou profissional. Os estados da Agenda e os componentes especializados mantêm seus contratos próprios.
+
+O teste `npm run test:design-system` verifica a presença da camada no painel, sua ausência nas demais entradas e o uso dos tokens. `npm run audit:css` verifica o grafo de imports. Ainda é obrigatória a conferência visual em navegador, nos temas claro e escuro, em desktop e celular; o teste estático não certifica a aparência de todas as telas.
