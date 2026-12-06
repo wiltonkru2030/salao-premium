@@ -31,7 +31,7 @@ export function bindCashEvents({host,state,supabase,toast,reportError,refresh}){
     const button=form.querySelector('[type="submit"]');
     const orgId=state.organization?.id;
     const context=host.dataset.context,request=host.dataset.request;
-    const current=()=>host.isConnected&&host.dataset.request===request&&context===JSON.stringify([state.organization?.id,state.user?.id,state.branch?.id||null]);
+    const current=()=>host.isConnected&&host.dataset.request===request&&context===JSON.stringify([state.organization?.id,state.user?.id,state.branch?.id||null,state.branch?.isAll===true,state.membership?.role]);
     if(!orgId||host.dataset.loadedOrgId!==orgId||host.dataset.loadedBranchId!==host.dataset.branchId||!button||button.disabled||!current())return;
     button.disabled=true;button.textContent="Salvando…";
     try{
@@ -45,10 +45,11 @@ export function bindCashEvents({host,state,supabase,toast,reportError,refresh}){
       const {data,error}=await closeCashRegister({supabase,cashRegisterId:host.dataset.activeRegisterId,closingAmount:values.get("closing_amount")});
       if(error)throw error;
       if(!current())return;
-      toast("Caixa fechado. Diferença: "+Number(data?.difference||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})+".");
+      if(data?.difference==null||!Number.isFinite(Number(data.difference)))throw new Error("Não foi possível confirmar a diferença. Consulte o histórico antes de tentar novamente.");
+      toast("Caixa fechado. Diferença: "+Number(data.difference).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})+".");
      }
      await refresh();
-    }catch(error){if(current())reportError(error,{context:"Caixa > operação"});}
+    }catch(error){if(current()){reportError(error,{context:"Caixa > operação"});await refresh();}}
     finally{if(button.isConnected){button.disabled=false;button.textContent=form.matches("#cash-open-form")?"Abrir caixa":"Conferir e fechar caixa";}}
    });
   }
