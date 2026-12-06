@@ -1,6 +1,7 @@
 /** Tela de autenticação administrativa. Responsabilidade: renderizar login/cadastro e mensagens de validação. */
 import { renderPlatformMark } from "../components/platform-mark.js";
 import { esc } from '../utils.js';
+import { describeAccessRole } from '../layout/access-role.js';
 
 /** Renderiza a tela de login ou cadastro com avisos de validação escapados para HTML. */
 /** Renderiza login, cadastro e os dois passos de recuperação de senha. */
@@ -23,11 +24,11 @@ export function authScreen(mode = 'login', notice = '', noticeType = 'info') {
         <h1>${title}</h1>
         <p>${description}</p>
       </div>
-      ${notice ? `<div class="auth-notice ${esc(noticeType)}" role="status">${esc(notice)}</div>` : ''}
+      ${notice ? `<div class="auth-notice ${esc(noticeType)}" role="${noticeType === "error" ? "alert" : "status"}">${esc(notice)}</div>` : ''}
       <form class="auth-form" data-auth-form="${formMode}">
         ${signup ? `<label>Seu nome<input name="full_name" autocomplete="name" placeholder="Nome completo" required></label><label>Nome do salão<input name="organization_name" autocomplete="organization" placeholder="Ex.: Salão Premium" required></label>` : ''}
         ${!recoveryUpdate ? `<label>E-mail<input name="email" type="email" autocomplete="email" placeholder="voce@exemplo.com" required></label>` : ''}
-        ${!recoveryRequest && !recoveryUpdate ? `<label>Senha<input name="password" type="password" autocomplete="${signup ? 'new-password' : 'current-password'}" placeholder="${signup ? 'Mínimo de 8 caracteres' : 'Sua senha'}" minlength="8" required></label>` : ''}
+        ${!recoveryRequest && !recoveryUpdate ? `<label>Senha<input name="password" type="password" autocomplete="${signup ? 'new-password' : 'current-password'}" placeholder="${signup ? 'Mínimo de 8 caracteres' : 'Sua senha'}" ${signup ? 'minlength="8"' : ''} required></label>` : ''}
         ${recoveryUpdate ? `<label>Nova senha<input name="password" type="password" autocomplete="new-password" minlength="8" required></label><label>Confirmar nova senha<input name="password_confirmation" type="password" autocomplete="new-password" minlength="8" required></label>` : ''}
         <button class="auth-submit" type="submit">${signup ? 'Criar minha conta' : recoveryRequest ? 'Enviar link de recuperação' : recoveryUpdate ? 'Salvar nova senha' : 'Entrar no sistema'}</button>
       </form>
@@ -60,11 +61,12 @@ export function organizationSelectionScreen(organizations, notice = "") {
         <label>Organização
           <select name="org_id" required>
             <option value="">Selecione o salão</option>
-            ${organizations.map(org => `<option value="${esc(org.id)}">${esc(org.name)} · ${esc(org.role)}</option>`).join("")}
+            ${organizations.map(org => `<option value="${esc(org.id)}">${esc(org.name)} · ${esc(describeAccessRole(org.role).label)}</option>`).join("")}
           </select>
         </label>
         <button class="auth-submit" type="submit">Entrar nesta organização</button>
       </form>
+      <p class="auth-switch"><button type="button" data-auth-switch-account>Trocar de conta</button></p>
       <p class="auth-legal">Os dados de cada organização permanecem isolados.</p>
     </section>
     <aside class="auth-aside"><div><span>GESTÃO PROFISSIONAL</span><h2>Seu salão.<br>Em perfeita sintonia.</h2><p>Agenda, clientes, equipe e resultados em um só lugar.</p></div></aside>
