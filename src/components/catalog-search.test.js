@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";
+import {matchesCatalogSearch,renderCatalogSearch} from "./catalog-search.js";
+assert.equal(matchesCatalogSearch({text:"Júlia (67) 99999-1234",active:"true"},"julia","true"),true);
+assert.equal(matchesCatalogSearch({text:"Júlia (67) 99999-1234",active:"true"},"67999991234"),true);
+assert.equal(matchesCatalogSearch({text:"Júlia",active:"true"},"julia","false"),false);
+assert.equal(matchesCatalogSearch({text:"Corte · R$ 80,00",active:"true"},"80,00"),true);
+assert.equal(matchesCatalogSearch({text:"Shampoo SH-01",active:"false"},"SH-01","false"),true);
+assert.equal(matchesCatalogSearch({text:"Corte",active:"true"},"manicure"),false);
+assert.match(renderCatalogSearch('<script>',2),/&lt;script&gt;/);
+assert.match(renderCatalogSearch("Buscar",2),/data-catalog-count/);
+console.log("Pesquisa dos cadastros: OK");
