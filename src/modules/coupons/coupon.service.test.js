@@ -82,3 +82,11 @@ run().catch(error=>{process.stderr.write(error.message+"\n");process.exitCode=1;
 const {announceSalonCoupon}=await import("./coupon.service.js");
 assert.equal(await announceSalonCoupon({client:{rpc:async(name,args)=>{assert.equal(name,"announce_salon_coupon");assert.deepEqual(args,{target_org:"org-a",target_coupon:"coupon-a"});return {data:1};}},orgId:"org-a",couponId:"coupon-a"}),1);
 await assert.rejects(()=>announceSalonCoupon({client:{rpc:async()=>({error:{code:"42501"}})},orgId:"org-a",couponId:"coupon-a"}),/permissão/);
+
+const {couponAvailability}=await import("./coupon.service.js");
+const now=Date.parse("2026-12-06T12:00:00Z"),valid={active:true,starts_at:"2026-12-01T00:00:00Z",ends_at:"2026-12-10T00:00:00Z",usage_limit:5};
+assert.equal(couponAvailability(valid,0,now),"Disponível");
+assert.equal(couponAvailability(valid,5,now),"Limite atingido");
+assert.equal(couponAvailability({...valid,active:false},0,now),"Inativo");
+assert.equal(couponAvailability({...valid,starts_at:"2026-12-07T00:00:00Z"},0,now),"Programado");
+assert.equal(couponAvailability({...valid,ends_at:"2026-12-05T00:00:00Z"},0,now),"Expirado");
