@@ -46,7 +46,7 @@ function renderBuilder() {
     getLabel: customer => customer.name + (customer.phone ? " · " + customer.phone : ""),
     placeholder: "Cliente não encontrado",
     onSelect(customer) {
-      const current = JSON.stringify([state.organization?.id,state.user?.id,state.branch?.id||null,state.membership?.role]);
+      const current = JSON.stringify([state.organization?.id,state.user?.id,state.branch?.id||null,state.branch?.isAll===true,state.membership?.role]);
       if (!host.isConnected || context !== current || loadedVersion !== loadVersion) return;
       selectedCustomer = customer;
       if (customer) contactSearch.value = customer.name;
@@ -79,9 +79,9 @@ export function quotesPage() {
 export async function loadQuotesPage() {
   const host=document.querySelector("#quotes-manager");
   if(!host||!state.organization?.id)return;
-  const context=JSON.stringify([state.organization?.id,state.user?.id,state.branch?.id||null,state.membership?.role]);
+  const context=JSON.stringify([state.organization?.id,state.user?.id,state.branch?.id||null,state.branch?.isAll===true,state.membership?.role]);
   const version=++loadVersion;
-  const isCurrent=()=>host.isConnected&&version===loadVersion&&context===JSON.stringify([state.organization?.id,state.user?.id,state.branch?.id||null,state.membership?.role]);
+  const isCurrent=()=>host.isConnected&&version===loadVersion&&context===JSON.stringify([state.organization?.id,state.user?.id,state.branch?.id||null,state.branch?.isAll===true,state.membership?.role]);
   if(quoteContext!==context){items=[];selectedCustomer=null;activeQuote=null;quoteContext=context;}
   host.dataset.quoteReady="";
   host.textContent="Carregando orçamentos…";
@@ -89,6 +89,7 @@ export async function loadQuotesPage() {
     if(!allowed()) throw new Error("Seu perfil não possui acesso ao módulo de orçamentos.");
     const orgId=state.organization.id;
     const branchId=state.branch?.id||null;
+    if(!branchId&&state.branch?.isAll!==true){host.textContent="Selecione uma unidade ativa para consultar os orçamentos.";return;}
     const {customerResult,serviceResult,professionalResult,professionalServiceResult,quoteResult,settingResult,ruleResult,discountCatalogResult}=await queryQuoteWorkspace({supabase,orgId,branchId});
     if(!isCurrent())return;
     customers=customerResult.data||[]; services=serviceResult.data||[]; professionals=professionalResult.data||[]; professionalServices=professionalServiceResult.data||[];
@@ -106,9 +107,11 @@ export async function loadQuotesPage() {
     host._quoteRows=quoteResult.data||[];
     if(host.dataset.bound==="true")return;
     host.dataset.bound="true";
-    const current=()=>host.isConnected&&allowed()&&host.dataset.quoteReady===JSON.stringify([state.organization?.id,state.user?.id,state.branch?.id||null,state.membership?.role]);
+    const current=()=>host.isConnected&&allowed()&&host.dataset.quoteReady===JSON.stringify([state.organization?.id,state.user?.id,state.branch?.id||null,state.branch?.isAll===true,state.membership?.role]);
     host.addEventListener("click",async e=>{
-      if(!current())return;
+      if(!current()||host._quoteSaving)return;
+      const operationVersion=loadVersion,detail=detailVersion;
+      const stillCurrent=()=>current()&&operationVersion===loadVersion&&detail===detailVersion;
       const orgId=state.organization.id,branchId=state.branch?.id||null;
       if(e.target.closest("#quote-show-quick")){
         const dialog=host.querySelector("#quote-quick-customer");
@@ -121,9 +124,10 @@ export async function loadQuotesPage() {
       if(e.target.closest("#quote-save")){
         if(!branchId){toast("Selecione uma unidade específica para gerar o orçamento.");return;}
         if(!selectedCustomer||!items.length){toast("Selecione um cliente e adicione ao menos um serviço.");return;}
-        const button=host.querySelector("#quote-save");if(!button||button.disabled)return;button.dataset.saving="true";button.disabled=true;button.textContent="Salvando orçamento…";
+        const button=host.querySelector("#quote-save");if(!button||button.disabled)return;host._quoteSaving=true;button.dataset.saving="true";button.disabled=true;button.textContent="Salvando orçamento…";
         try{
           const notes=host.querySelector("#quote-notes").value.trim(),validUntil=host.querySelector("#quote-valid-until").value||null;
+          if(validUntil&&validUntil<new Date().toLocaleDateString("en-CA"))throw new Error("A validade não pode estar no passado.");
           const payload=makeQuotePayload(items);
           calculateQuoteTotals(items);
           const {data:quote,error}=await supabase.rpc("create_quote_with_items",{
@@ -131,12 +135,13 @@ export async function loadQuotesPage() {
             p_valid_until:validUntil,p_notes:notes,p_items:payload
           });
           if(error)throw error;
-          if(!current())return;
+          if(!quote?.id)throw new Error("O servidor não confirmou o orçamento. Confira a lista antes de repetir.");
+          if(!stillCurrent())return;
           items=[];selectedCustomer=null;
           toast("Orçamento #"+quote.quote_number+
 " gerado e marcado como Em análise.");
           await openQuote(quote.id,orgId);
-        }catch(error){reportError(error,{context:"Orçamentos > gerar orçamento"});button.dataset.saving="false";button.disabled=!selectedCustomer||!items.length;button.textContent="Gerar orçamento e deixar em análise";}
+        }catch(error){if(stillCurrent())reportError(error,{context:"Orçamentos > gerar orçamento"});if(button.isConnected){button.dataset.saving="false";button.disabled=!selectedCustomer||!items.length;button.textContent="Gerar orçamento e deixar em análise";}}finally{host._quoteSaving=false;}
         return;
       }
       if(e.target.closest("#quote-add-item")){
@@ -165,8 +170,8 @@ export async function loadQuotesPage() {
       if(open){await openQuote(open.dataset.openQuote,orgId);return;}
       const status=e.target.closest("[data-quote-status]");
       if(status){await changeQuoteStatus(status.dataset.quoteId,status.dataset.quoteStatus,orgId);return;}
-      if(e.target.closest("#quote-schedule")){try{await openQuoteSchedule({quote:activeQuote,orgId,supabase,host,esc,toast,reportError,loadQuotesPage,openQuote,isCurrent:current});}catch(error){if(current())reportError(error,{context:"Orçamentos > preparar horários"});}return;}
-      if(e.target.closest("#quote-print")){try{await printQuoteDocument({quote:activeQuote,orgId,supabase,state,esc,money,statusName,toast,isCurrent:current});}catch(error){if(current())reportError(error,{context:"Orçamentos > imprimir PDF"});}return;}
+      if(e.target.closest("#quote-schedule")){try{await openQuoteSchedule({quote:activeQuote,orgId,supabase,host,esc,toast,reportError,loadQuotesPage,openQuote,isCurrent:stillCurrent});}catch(error){if(current())reportError(error,{context:"Orçamentos > preparar horários"});}return;}
+      if(e.target.closest("#quote-print")){try{await printQuoteDocument({quote:activeQuote,orgId,supabase,state,esc,money,statusName,toast,isCurrent:stillCurrent});}catch(error){if(current())reportError(error,{context:"Orçamentos > imprimir PDF"});}return;}
       if(e.target.closest("#quote-whatsapp")){const phone=activeQuote?.customer?.phone||"";if(!phone){toast("Cadastre o WhatsApp do cliente para compartilhar.");return;}let digits=phone.replace(/\D/g,"");if(digits.length===10||digits.length===11)digits="55"+digits;window.open("https://wa.me/"+digits+
 "?text="+encodeURIComponent("Olá! Seu orçamento do "+(state.organization?.name||"salão")+
 " está pronto. Vou anexar o PDF nesta conversa."),"_blank","noopener");return;}
@@ -178,24 +183,29 @@ export async function loadQuotesPage() {
       if(e.target.id==="quote-quick-customer-form"){
         e.preventDefault();const form=e.target,v=new FormData(form),name=String(v.get("name")||"").trim(),phone=String(v.get("phone")||"").trim();
         if(!branchId){toast("Selecione uma unidade antes de cadastrar o cliente.");return;}
-        if(!name||!phone||![10,11].includes(phone.replace(/\D/g,"").length)){toast("Informe nome e WhatsApp válido com DDD.");return;}
+        if(name.length<2||name.length>120||!phone||![10,11].includes(phone.replace(/\D/g,"").length)){toast("Informe nome e WhatsApp válido com DDD.");return;}
+        const duplicate=customers.find(c=>String(c.phone||"").replace(/\\D/g,"").replace(/^55(?=\\d{10,11}$)/,"")===phone.replace(/\\D/g,""));
+        if(duplicate){toast("Já existe um cliente com este WhatsApp. Selecione o cadastro existente na busca.");return;}
         const button=form.querySelector('[type=submit]');if(!button||button.disabled)return;button.disabled=true;
-        try{const {data,error}=await supabase.from("customers").insert({org_id:orgId,branch_id:branchId,name,phone}).select("id,name,phone").single();if(error)throw error;if(!current())return;customers.push(data);selectedCustomer=data;host.querySelector("#quote-quick-customer")?.close();toast("Cliente cadastrado e vinculado ao orçamento.");renderBuilder();}
+        try{const {data,error}=await supabase.from("customers").insert({org_id:orgId,branch_id:branchId,name,phone}).select("id,name,phone").single();if(error)throw error;if(!stillCurrent())return;customers.push(data);selectedCustomer=data;host.querySelector("#quote-quick-customer")?.close();toast("Cliente cadastrado e vinculado ao orçamento.");renderBuilder();}
         catch(error){reportError(error,{context:"Orçamentos > cadastro rápido"});}finally{button.disabled=false;}
       }
       if(e.target.id==="quote-discount-settings"){
         e.preventDefault();const form=e.target,percent=Number(new FormData(form).get("max_discount_percent"));
+        if(!["owner","admin","manager"].includes(state.membership?.role))return;
+        const button=form.querySelector('[type=submit]');if(!button||button.disabled)return;
         if(host.dataset.discountRulesComplete!=="true"){toast("O catálogo de regras está incompleto. Não foi possível salvar com segurança.");return;}
         if(!Number.isFinite(percent)||percent<0||percent>100||Number(percent.toFixed(2))!==percent){toast("Informe um limite entre 0 e 100%.");return;}
         const selected=[...form.querySelectorAll('[name="discount_service"]:checked')].map(el=>el.value),fixedAllowed=form.querySelector('[name="allow_fixed_discount"]').checked;
+        button.disabled=true;host._quoteSaving=true;
         try{
           const {error}=await supabase.rpc("save_quote_discount_settings",{
             p_org_id:orgId,p_max_discount_percent:percent,p_allow_fixed_discount:fixedAllowed,p_service_ids:selected
           });
           if(error)throw error;
-          if(!current())return;
+          if(!stillCurrent())return;
           maxDiscount=percent;allowFixedDiscount=fixedAllowed;discountRules=new Set(selected);toast("Regras de desconto salvas.");renderBuilder();
-        }catch(error){reportError(error,{context:"Orçamentos > regras de desconto"});}
+        }catch(error){if(stillCurrent())reportError(error,{context:"Orçamentos > regras de desconto"});}finally{host._quoteSaving=false;if(button.isConnected)button.disabled=false;}
       }
     });
 
@@ -222,10 +232,12 @@ async function openQuote(id,orgId){
   const host=document.querySelector("#quotes-manager");
   if(!host||!id||orgId!==state.organization?.id)return;
   const version=++detailVersion,context=host.dataset.quoteReady,load=loadVersion;
-  const current=()=>host.isConnected&&version===detailVersion&&load===loadVersion&&context===host.dataset.quoteReady&&context===JSON.stringify([state.organization?.id,state.user?.id,state.branch?.id||null,state.membership?.role]);
+  const current=()=>host.isConnected&&version===detailVersion&&load===loadVersion&&context===host.dataset.quoteReady&&context===JSON.stringify([state.organization?.id,state.user?.id,state.branch?.id||null,state.branch?.isAll===true,state.membership?.role]);
   try{
+  let quoteQuery=supabase.from("quotes").select("*,customers(id,name,phone)").eq("org_id",orgId).eq("id",id);
+  if(state.branch?.id)quoteQuery=quoteQuery.eq("branch_id",state.branch.id);
   const [quoteResult,itemResult,professionalResult]=await Promise.all([
-    supabase.from("quotes").select("*,customers(id,name,phone)").eq("org_id",orgId).eq("id",id).single(),
+    quoteQuery.single(),
     supabase.from("quote_items").select("id,description,quantity,unit_price,discount_amount,total,duration_minutes,professional_id").eq("org_id",orgId).eq("quote_id",id).order("sort_order"),
     supabase.from("professionals").select("id,name").eq("org_id",orgId)
   ]);
