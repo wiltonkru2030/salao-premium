@@ -15,9 +15,9 @@ function entryNotice(notice) {
 }
 
 /** Renderiza a entrada, o cadastro ou a recuperação da conta. */
-export function renderLoginView(notice = "", {mode = "login", pinAvailable = false} = {}) {
+export function renderLoginView(notice = "", {mode = "login", pinAvailable = false, legacyLogin = false} = {}) {
   // Não altera as rotas públicas atuais quando PIN não estiver homologado.
-  if (mode === "login" && pinAvailable) return renderEnabledPinLogin(notice);
+  if (mode === "login" && pinAvailable) return renderEnabledPinLogin(notice,legacyLogin);
   const google = '<button type="button" class="client-button primary" data-action="google">Continuar com Google</button>';
   if (mode !== "login") {
     const signup = mode === "signup";
@@ -50,7 +50,7 @@ export function renderLoginView(notice = "", {mode = "login", pinAvailable = fal
     '</div></details><div class="client-foot">Seu momento de cuidado</div></section>';
 }
 
-function renderEnabledPinLogin(notice){
+function renderEnabledPinLogin(notice,legacyLogin){
  const pinAvailable=true;
  return '<section class="client-panel login-panel customer-entry customer-login">'+entryHeader("Login","Entre com seu WhatsApp e PIN.")+
  '<div class="client-alert error" data-notice role="status" '+(notice?"":"hidden")+'>'+escapeClientHtml(notice)+'</div>'+
@@ -60,7 +60,7 @@ function renderEnabledPinLogin(notice){
  (pinAvailable?'<div class="entry-inline-actions"><button type="button" class="entry-link" data-action="recover-customer-pin">Esqueci meu PIN</button></div>':'')+
  '<p id="customer-pin-status" class="client-note">'+(pinAvailable?"Novo aparelho? Use Esqueci meu PIN para recuperar o acesso com um método de recuperação disponível.":"O acesso por PIN ainda não está disponível neste ambiente. Você pode tentar entrar pelo Google.")+'</p>'+
  '<button type="submit" class="client-button primary" '+(pinAvailable?"":"disabled")+'>Entrar</button>'+
- (pinAvailable?'<details class="entry-legacy"><summary>Outras opções de acesso</summary><label class="customer-legacy-pin"><input type="checkbox" data-pin-legacy> Meu PIN antigo tem 4 dígitos</label><label class="customer-legacy-pin"><input type="checkbox" name="showRecovery"> Mostrar chave de recuperação após entrar</label></details>':'')+'</form>'+
+ (pinAvailable?'<details class="entry-legacy"><summary>Outras opções de acesso</summary>'+(legacyLogin?'<label class="customer-legacy-pin"><input type="checkbox" data-pin-legacy> Meu PIN antigo tem 4 dígitos</label>':'')+'<label class="customer-legacy-pin"><input type="checkbox" name="showRecovery"> Mostrar chave de recuperação após entrar</label></details>':'')+'</form>'+
  '<div class="customer-entry-divider"><span>ou</span></div><div class="client-actions">'+
  '<button type="button" class="client-button customer-create-account" data-action="create-customer-account">Criar cadastro</button>'+
  '<button type="button" class="client-button" data-action="google"><span aria-hidden="true" class="customer-google-mark">G</span>Continuar com Google</button></div>'+
