@@ -261,3 +261,22 @@
 @media(prefers-reduced-motion:reduce) {
   html { scroll-behavior: auto; }
 }
+
+/* Etapa 07 — estados do atendimento: texto permanece visível além da cor. */
+#app #agenda-db-content :is(.appointment-block,.week-appointment).status-scheduled {
+  background:var(--sp-gold-soft);color:var(--sp-ink);border-left:3px solid var(--sp-gold);
+}
+#app #agenda-db-content :is(.appointment-block,.week-appointment).status-confirmed {
+  background:var(--sp-green-soft);color:var(--sp-ink);border-left:3px solid var(--sp-green);
+}
+#app #agenda-db-content :is(.appointment-block,.week-appointment).status-arrived,
+#app #agenda-db-content :is(.appointment-block,.week-appointment).status-in_progress {
+  background:var(--sp-soft);color:var(--sp-ink);border-left:3px solid #648bc7;
+}
+#app #agenda-db-content :is(.appointment-block,.week-appointment).status-completed {
+  background:var(--sp-green-soft);color:var(--sp-ink);border-left:3px solid var(--sp-green);
+}
+#app #agenda-db-content :is(.appointment-block,.week-appointment):is(.status-cancelled,.status-no_show) {
+  background:var(--sp-error-soft);color:var(--sp-ink);border-left:3px solid var(--sp-red);
+}
+#app #agenda-db-content .appointment-status {color:var(--sp-ink);}
