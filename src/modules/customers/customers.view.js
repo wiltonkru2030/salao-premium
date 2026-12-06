@@ -5,6 +5,7 @@
  */
 import {formatSavedPhone} from "../../utils/input-masks.js";
 import { esc } from "../../utils.js";
+import {renderCatalogSearch} from "../../components/catalog-search.js";
 
 /**
  * Renderiza a listagem e o formulário de clientes.
@@ -21,7 +22,7 @@ export function renderCustomersView(customers,canManage=false,canRequestLink=fal
         '<button class="btn secondary" type="button" data-toggle-customer="'+esc(customer.id)+'" data-active="'+(customer.active?"true":"false")+'">'+(customer.active?"Inativar":"Reativar")+'</button>'
       : "";
     const link=canRequestLink&&customer.active?'<button type="button" class="btn secondary" data-link-customer="'+esc(customer.id)+'">Vincular app</button>':'';
-    return '<article class="record-card"><span class="record-main"><b>'+esc(customer.name)+'</b>'+
+    return '<article class="record-card" data-catalog-row data-catalog-active="'+String(customer.active)+'" data-catalog-text="'+esc([customer.name,customer.phone,customer.email].join(" "))+'"><span class="record-main"><b>'+esc(customer.name)+'</b>'+
       '<small>'+esc(formatSavedPhone(customer.phone)||"Telefone não informado")+'</small>'+
       '<small>'+esc(customer.email||"")+'</small></span>'+
       '<span class="record-trailing"><small class="status-pill '+(customer.active?"active":"inactive")+'">'+(customer.active?"Ativo":"Inativo")+'</small>'+actions+link+'</span></article>';
@@ -37,7 +38,7 @@ export function renderCustomersView(customers,canManage=false,canRequestLink=fal
       '<label>Data de nascimento<input name="birth_date" type="date"></label>'+
       '</div><footer class="sp-modal-foot"><button class="btn secondary" type="button" data-close-customer-modal>Cancelar</button>'+
       '<button class="btn primary" type="submit">Cadastrar cliente</button></footer></form></div></dialog>'+
-    '<div class="list-toolbar"><span class="result-count">'+customers.length+(customers.length===1?' cliente':' clientes')+'</span></div>'+
+    renderCatalogSearch("Buscar nome, telefone ou e-mail",customers.length)+
     '<div class="record-list">'+(cards||'<div class="empty-state">Nenhum cliente cadastrado.</div>')+'</div>';
 
 }
