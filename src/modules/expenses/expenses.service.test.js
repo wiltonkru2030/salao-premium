@@ -15,10 +15,11 @@ function mockClient(tables={},error=null) {
       eq(key,value){call.filters.push([key,value]);return query;},
       order(key,options){call.order=[key,options];return query;},
       limit(value){call.limit=value;return query;},
+      range(start,end){call.range=[start,end];return query;},
       then(resolve,reject){
         if(error)return Promise.resolve({data:null,error}).then(resolve,reject);
         const rows=(tables[table]||[]).filter(row=>call.filters.every(([key,value])=>row[key]===value));
-        return Promise.resolve({data:rows.slice(0,call.limit||500),error:null}).then(resolve,reject);
+        return Promise.resolve({data:rows.slice(call.range?.[0]||0,(call.range?.[1]??499)+1),error:null}).then(resolve,reject);
       }
     };
     return query;
@@ -47,6 +48,8 @@ async function run(){
   await assert.rejects(()=>createExpense({client,orgId:"org-a",description:"Aluguel",amount:10.001}),/duas casas decimais/);
   await assert.rejects(()=>createExpense({client,orgId:"org-a",description:"Aluguel",amount:20,dueDate:"2026-02-30"}),{name:"TypeError"});
   await assert.rejects(()=>payExpense({client,orgId:"org-a",expenseId:"x",paymentMethod:"invalid"}),{name:"TypeError"});
+  const large=mockClient({expenses:Array.from({length:501},(_,i)=>({id:"expense-"+i,org_id:"org-a"}))});
+  assert.equal((await listExpenses({client:large,orgId:"org-a"})).length,501);
   const failing=mockClient({}, {code:"42501",message:"SQL privado"});
   await assert.rejects(()=>listExpenses({client:failing,orgId:"org-a"}),e=>!e.message.includes("SQL privado"));
   const network=mockClient();
