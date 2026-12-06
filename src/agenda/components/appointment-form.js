@@ -3,7 +3,7 @@ import { esc } from '../../utils.js';
 import { mountAutocomplete } from '../../components/autocomplete.js';
 import { supabase } from '../../supabase/client.js';
 import { state } from '../../state.js';
-import { parseBRL } from '../../utils/input-masks.js';
+import { parseBRL, formatSavedPhone } from '../../utils/input-masks.js';
 import { reportError } from '../../utils/errors.js';
 
 let cleanups=[];
@@ -24,12 +24,12 @@ export function renderAppointmentForm({appointment=null,date='',time='',pro=null
 
     '<label class="form-field"><span>Unidade</span><select name="branch_id" data-selected="'+esc(a.branch_id||state.branch?.id||'')+'" required><option value="">Carregando unidades…</option></select></label>'+
     '<label class="form-field"><span>Cliente</span><input id="appointment-customer-search" value="'+esc(a.name||'')+
-'" placeholder="Digite para buscar o cliente" autocomplete="off" required></label>'+
+'" placeholder="Buscar por nome ou WhatsApp" autocomplete="off" required></label>'+
 
     '<input type="hidden" name="customer_id" value="'+esc(a.customer_id||'')+
 '">'+
 
-    '<label class="form-field"><span>Telefone</span><input name="phone" type="tel" value="'+esc(a.phone||'')+
+    '<label class="form-field"><span>Telefone</span><input name="phone" type="tel" value="'+esc(formatSavedPhone(a.phone||''))+
 '" placeholder="(00) 00000-0000"></label>'+
 
     '<label class="form-field"><span>Serviço</span><input id="appointment-service-search" value="'+esc(a.service||'')+
@@ -104,13 +104,18 @@ export function mountAppointmentForm(){
 
   cleanups.push(mountAutocomplete(customerInput,{
     search:async term=>{
+      const digits=term.replace(/\D/g,'');
+      const phoneSearch=/^[+()\d\s-]+$/.test(term)&&digits.length>=2;
+      const pattern=phoneSearch?'%'+digits.split('').join('%')+'%':'%'+term+'%';
       const {data,error}=await supabase.from('customers').select('id,name,phone')
-        .eq('org_id',orgId).eq('active',true).ilike('name','%'+term+
-'%').order('name').limit(8);
+        .eq('org_id',orgId).eq('active',true).ilike(phoneSearch?'phone':'name',pattern).order('name').limit(8);
       if(error)throw error;return data||[];
     },
+    rich:true,
     getLabel:item=>item.name,
-    onSelect:item=>{customerId.value=item?.id||'';if(item?.phone)phone.value=item.phone;}
+    getSecondary:item=>formatSavedPhone(item.phone||'')||'WhatsApp não informado',
+    placeholder:'Nenhum cliente encontrado',
+    onSelect:item=>{customerId.value=item?.id||'';phone.value=formatSavedPhone(item?.phone||'');}
   }));
   cleanups.push(mountAutocomplete(serviceInput,{
     search:async term=>{
@@ -119,9 +124,10 @@ export function mountAppointmentForm(){
 '%').order('name').limit(8);
       if(error)throw error;return data||[];
     },
-    getLabel:item=>item.name+
-' · '+Number(item.duration_minutes)+
-' min · '+Number(item.price).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),
+    rich:true,
+    getLabel:item=>item.name,
+    getSecondary:item=>Number(item.duration_minutes)+' min · '+Number(item.price).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),
+    placeholder:'Nenhum serviço encontrado',
     onSelect:item=>{selectedServiceId=item?.id||null;serviceId.value=selectedServiceId||'';professionalId.value='';professionalInput.value='';professionalInput.dispatchEvent(new Event('input'));if(item){duration.value=String(item.duration_minutes);price.value=Number(item.price||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});}}
   }));
   cleanups.push(mountAutocomplete(professionalInput,{
@@ -139,7 +145,9 @@ export function mountAppointmentForm(){
       const {data,error}=await query;
       if(error)throw error;return data||[];
     },
+    rich:true,
     getLabel:item=>item.name,
+    placeholder:'Nenhum profissional habilitado encontrado',
     onSelect:item=>{professionalId.value=item?.id||'';}
   }));
 }
