@@ -1,0 +1,29 @@
+# Validação isolada da integração. Não usa segredos nem publica Hosting.
+name: Cliente web integracao
+on:
+  push:
+    branches: [cliente-web-integracao]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.ref == 'refs/heads/cliente-web-integracao'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tests/integration/customer-web-build-isolation.test.mjs
+      - run: npm run test:customer-auth
+      - run: npm run build
+      - name: Verificar entradas web
+        run: |
+          test -f dist/index.html
+          test -f dist/painel/index.html
+          test -f dist/cliente/index.html
+          test -f dist/professional/index.html
+          test -f dist/cliente/sw.js
+          test -f dist/professional/sw.js
