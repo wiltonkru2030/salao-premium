@@ -5,6 +5,7 @@
 import {validateCustomerAccess,validateCustomerEnrollment,validateAccessPhone} from "../utils/customer-pin-fields.js";
 class AccessNotice extends Error {}
 const generic=()=>new Error("Não foi possível acessar a conta. Confira os dados ou recupere seu acesso.");
+const unavailable=()=>new Error("O serviço de acesso está temporariamente indisponível. Tente novamente mais tarde.");
 export function createCustomerPinAccess({transport,deviceVault,auth,onRecoveryCode=()=>{},legacyLogin=true,requireEnrollmentOtp=false}={}){
  const configured=!!(transport?.request&&deviceVault?.read&&deviceVault?.write&&deviceVault?.remove&&auth?.setSession&&auth?.getUser&&auth?.signOut);
  async function complete(result,beforeSession){
@@ -41,6 +42,7 @@ export function createCustomerPinAccess({transport,deviceVault,auth,onRecoveryCo
    if(error instanceof AccessNotice)throw error;
    if(error?.code==="PIN_ENROLL_CONFLICT")throw new Error("Não foi possível cadastrar. Se já possui conta, use Esqueci meu PIN.");
    if(error?.code==="PIN_RATE_LIMIT")throw new Error("Muitas tentativas. Aguarde alguns minutos antes de tentar novamente.");
+   if(error?.code==="PIN_UNAVAILABLE")throw unavailable();
    if(error?.code==="OTP_UNAVAILABLE")throw new Error("O envio pelo WhatsApp ainda não está configurado.");
    if(error?.code==="PIN_NETWORK")throw new Error("Não foi possível conectar. Confira sua internet e tente novamente.");
    throw generic();
@@ -57,6 +59,7 @@ export function createCustomerPinAccess({transport,deviceVault,auth,onRecoveryCo
    if(error?.code==="PIN_RATE_LIMIT")throw Object.assign(new Error("Limite de solicitações atingido. Confira a contagem para reenviar."),{code:error.code,retryAfter:error.retryAfter||60});
    if(error?.code==="OTP_SEND_FAILED")throw Object.assign(new Error("Não foi possível enviar o código pelo WhatsApp. Tente novamente quando o contador liberar."),{code:error.code,retryAfter:error.retryAfter||60,invalidatesChallenge:true});
    if(error?.code==="PIN_NETWORK")throw new Error("Confira sua conexão com a internet e tente novamente.");
+   if(error?.code==="PIN_UNAVAILABLE")throw unavailable();
    if(error?.code==="OTP_UNAVAILABLE")throw new Error("O envio pelo WhatsApp ainda não está configurado.");
    throw new Error("Não foi possível solicitar o código. Tente novamente.");
   }
@@ -65,7 +68,8 @@ export function createCustomerPinAccess({transport,deviceVault,auth,onRecoveryCo
  // Falha de rede não equivale a OTP desabilitado. Nunca trocar de método silenciosamente.
  async function otpStatus(){
   if(!configured)return false;
-  const result=await transport.request("otp_status",{});
+  let result;
+  try{result=await transport.request("otp_status",{});}catch(error){if(error?.code==="PIN_UNAVAILABLE")throw unavailable();if(error?.code==="PIN_NETWORK")throw new Error("Confira sua conexão com a internet e tente novamente.");throw error;}
   if(typeof result?.enabled!=="boolean")throw new Error("Não foi possível verificar os métodos de recuperação. Tente novamente.");
   return result.enabled;
  }
