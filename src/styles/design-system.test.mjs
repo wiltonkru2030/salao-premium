@@ -98,3 +98,28 @@ assert.match(adminAppearance,/var\(--sp-line\) 44px/);
 assert.match(adminAppearance,/:root\[data-theme="dark"\] #app :is\(\.search-box,\.agenda-search\) input\s*\{\s*background:\s*transparent;\s*border:\s*0;/);
 assert.match(adminAppearance,/prefers-reduced-motion:reduce/);
 console.log("Contrato de acabamento administrativo: OK");
+
+ // Etapa 02: controles administrativos e ícones do shell.
+const panelControlsPath=resolve("src/styles/design-panel-controls.css");
+assert.ok(visit(resolve("styles.css")).has(panelControlsPath));
+for(const entry of ["cliente/styles.css","professional/styles.css"]){
+ assert.ok(!visit(resolve(entry)).has(panelControlsPath),entry+" recebeu controles exclusivos do painel");
+}
+const panelControls=read(panelControlsPath);
+assert.match(panelControls,/--sp-panel-action-gap:\s*10px/);
+assert.match(panelControls,/min-block-size:\s*var\(--sp-control-height\)/);
+assert.match(panelControls,/\.btn\.danger/);
+assert.match(panelControls,/background:\s*var\(--sp-error-soft\)/);
+assert.match(panelControls,/\.panel-shell-icon/);
+assert.match(panelControls,/focus-visible/);
+assert.match(panelControls,/data-edit-customer/);
+assert.match(panelControls,/data-delete-comanda-item/);
+const adminShellSource=read("src/layout/render.js");
+for(const [action,icon] of [["toggle-menu","menu"],["close-menu","close"],["notifications","notifications"],["sign-out","logout"]]){
+ assert.ok(adminShellSource.includes('data-action="'+action+'"'));
+ assert.ok(adminShellSource.includes('shellIcon("'+icon+'")'));
+}
+assert.match(adminShellSource,/stroke="currentColor"/);
+assert.match(adminShellSource,/aria-hidden="true" focusable="false"/);
+assert.doesNotMatch(adminShellSource,/[♧☰↪]/);
+console.log("Contrato de componentes administrativos: OK");
