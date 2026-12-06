@@ -39,3 +39,16 @@ guard.invalidate();
 guard.observe(owner);
 assert.equal(guard.isCurrent(preRecovery),false);
 assert.equal(guard.isCurrent(guard.capture(owner)),true);
+
+import {readFileSync} from "node:fs";
+const authSource=readFileSync(new URL("./auth.js",import.meta.url),"utf8");
+assert.match(authSource,/if \(passwordRecoveryInProgress \|\| !user/);
+assert.match(authSource,/sessionRevision\.isCurrent\(recoveryTicket\)/);
+assert.match(authSource,/sessionRevision\.isCurrent\(ticket\) && !passwordRecoveryInProgress/);
+assert.match(authSource,/await signOut\(\);\s*passwordRecoveryInProgress = false;/);
+assert.match(authSource,/if \(!fullName \|\| !organizationName\)/);
+assert.match(authSource,/if \(form\.isConnected\)/);
+const authScreenSource=readFileSync(new URL("./auth-screen.js",import.meta.url),"utf8");
+assert.match(authScreenSource,/data-auth-switch-account/);
+assert.match(authScreenSource,/describeAccessRole\(org\.role\)/);
+console.log("Contrato administrativo de autenticação: OK");
