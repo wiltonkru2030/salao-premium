@@ -18,10 +18,12 @@ export async function printQuoteDocument({ quote, orgId, supabase, state, esc, m
   }
   printWindow.opener = null;
 
+  try {
+  const professionalIds=[...new Set(quote.items.map(item=>item.professional_id).filter(Boolean))];
   const [orgResult, branchResult, professionalResult] = await Promise.all([
     supabase.from("organizations").select("name,document,phone").eq("id", orgId).single(),
     (quote.branch_id?supabase.from("branches").select("name,document,address,phone,is_main").eq("org_id",orgId).eq("id",quote.branch_id):supabase.from("branches").select("name,document,address,phone,is_main").eq("org_id",orgId).eq("is_main",true)).maybeSingle(),
-    supabase.from("professionals").select("id,name").eq("org_id", orgId)
+    professionalIds.length?supabase.from("professionals").select("id,name").eq("org_id",orgId).in("id",professionalIds):Promise.resolve({data:[],error:null})
   ]);
   if(!isCurrent()){printWindow.close();return;}
   if (orgResult.error) throw orgResult.error;
@@ -38,7 +40,7 @@ export async function printQuoteDocument({ quote, orgId, supabase, state, esc, m
   const documentNumber = branch?.document || organization.document || "Documento não cadastrado";
 
   let responseUrl = null;
-  if (quote.status === "pending") {
+  if (quote.status === "pending" && (!quote.valid_until || quote.valid_until>=new Date().toLocaleDateString("en-CA"))) {
     const bytes = crypto.getRandomValues(new Uint8Array(32));
     const token = [...bytes].map(byte => byte.toString(16).padStart(2, "0")).join("");
     const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
@@ -64,7 +66,7 @@ export async function printQuoteDocument({ quote, orgId, supabase, state, esc, m
     <div class="row">
       <span>
         <b>${esc(item.description)}</b><br>
-        <small>${Number(item.quantity)} × ${money(item.unit_price)} · ${esc(professionals.get(item.professional_id) || "Profissional a definir")}</small>
+        <small>${Number(item.quantity)} × ${money(item.unit_price)} · ${esc(professionals.get(item.professional_id) || "Profissional a definir")}${Number(item.discount_amount)>0?" · Desconto "+money(item.discount_amount):""}</small>
       </span>
       <b>${money(item.total)}</b>
     </div>`).join("");
@@ -85,19 +87,20 @@ export async function printQuoteDocument({ quote, orgId, supabase, state, esc, m
         .row{display:flex;justify-content:space-between;padding:13px 0;border-bottom:1px solid #eee}
         .total{font-size:24px;font-weight:bold;color:#8b7041;margin-top:20px;text-align:right}
         .foot{margin-top:40px;color:#666;font-size:12px}
-        @media print{button{display:none}}
+        .row{break-inside:avoid;gap:20px}.row span{min-width:0;overflow-wrap:anywhere}\n        @page{size:A4;margin:16mm}@media print{button{display:none}body{margin:0;padding:0;max-width:none}}
       </style>
       <header>
         <h1>${esc(branch?.name || organization.name)}</h1>
         <p>${esc(addressText || "Endereço não cadastrado")}</p>
         <p>CPF/CNPJ: ${esc(documentNumber)} · ${esc(branch?.phone || organization.phone || "")}</p>
       </header>
-      <h2>Orçamento #${esc(quote.quote_number)}</h2>
+      <h2>Orçamento #${esc(quote.quote_number)}</h2>\n      <p>Emitido em: ${esc(new Date(quote.created_at).toLocaleDateString("pt-BR"))}</p>
       <p>Cliente: ${esc(quote.customer?.name || "")} · WhatsApp: ${esc(quote.customer?.phone || "")}</p>
       ${itemRows}
       <div class="row"><span>Subtotal</span><b>${money(quote.subtotal)}</b></div>
       <div class="row"><span>Descontos</span><b>− ${money(quote.discount_total)}</b></div>
       <div class="total">Valor final: ${money(quote.total)}</div>
+      ${quote.notes?`<p>Observações: ${esc(quote.notes)}</p>`:""}
       ${responseSection}
       <p>Proposta: ${esc(statusName(quote.status))}${quote.valid_until ? " · Válida até " + new Date(quote.valid_until + "T12:00:00").toLocaleDateString("pt-BR") : ""}</p>
       <footer class="foot">Orçamento gerado pelo SALÃO PREMIUM. Esta proposta não representa pagamento ou agendamento confirmado.</footer>
@@ -105,6 +108,7 @@ export async function printQuoteDocument({ quote, orgId, supabase, state, esc, m
     </html>
   `);
   printWindow.document.close();
+  }catch(error){printWindow.close();throw error;}
 }
 
 /**
@@ -126,6 +130,7 @@ export async function openQuoteSchedule({ quote, orgId, supabase, host, esc, toa
 
   if(!quote?.branch_id)throw new Error("O orçamento precisa estar vinculado a uma unidade para agendamento.");
   const items = itemsResult.data || [];
+  if(!items.length||items.some(item=>!item.service_id))throw new Error("Este orçamento contém itens que não podem ser agendados. Confira a proposta.");
   const professionals = professionalResult.data || [];
   const assignments = assignmentResult.data || [];
 
@@ -220,7 +225,8 @@ export async function openQuoteSchedule({ quote, orgId, supabase, host, esc, toa
       if (error) throw error;
 
       if(!isCurrent())return;
-      toast("Agendamento agrupado criado com " + Number(group?.count || prepared.length) + " serviço(s).");
+      if(!group||Number(group.count)!==prepared.length)throw new Error("O servidor não confirmou todos os horários. Confira a Agenda antes de repetir.");
+      toast("Agendamento agrupado criado com " + Number(group.count) + " serviço(s).");
       await loadQuotesPage();
     } catch (error) {
       reportError(error, { context: "Orçamentos > agendar horários" });
