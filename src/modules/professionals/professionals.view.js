@@ -4,6 +4,7 @@
  */
 import {formatSavedPhone} from "../../utils/input-masks.js";
 import {esc} from "../../utils.js";
+import {renderCatalogSearch} from "../../components/catalog-search.js";
 /**
  * Renderiza os dados da equipe do contexto ativo.
  * @param {object} workspace Dados retornados pelo serviço.
@@ -29,8 +30,9 @@ export function renderProfessionalsView(workspace,{currentUserId,canManage=false
   <button class="btn primary professional-add-button" type="button" data-open-professional-modal style="${canManage?"":"display:none"}"><span>＋</span> Novo profissional</button>
  </div>
  <div class="professional-roster-heading"><b>Equipe cadastrada</b><span class="professional-count">${data?.length||0} <small>PROFISSIONAIS</small></span></div>
+ ${renderCatalogSearch("Buscar profissional, especialidade ou contato",data?.length||0)}
  <div class="professional-roster">${(data||[]).map(p=>`
- <article class="professional-person-card" data-professional-card="${esc(p.id)}">
+ <article class="professional-person-card" data-professional-card="${esc(p.id)}" data-catalog-row data-catalog-active="${String(p.active)}" data-catalog-text="${esc([p.name,p.specialty,p.phone,p.email,...(assignedNames.get(p.id)||[])].join(" "))}">
   <div class="professional-person-top">
    <div class="professional-avatar">${esc((p.name||"P").trim().split(/\s+/).slice(0,2).map(part=>part[0]).join("").toUpperCase())}</div>
    <div class="professional-person-identity"><h3>${esc(p.name)}</h3><p>${esc(p.specialty||"Profissional")} <span>·</span> ${p.tax_regime==="mei"?"MEI":"Pessoa física"}</p></div>
