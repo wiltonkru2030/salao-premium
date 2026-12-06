@@ -15,6 +15,7 @@ import {bindCategoryEvents} from "../modules/catalog/categories.controller.js";
 import {createCatalogPageState} from "../modules/catalog/catalog-page-state.js";
 
 const categoryPageState=createCatalogPageState();
+const catalogContextKey=()=>JSON.stringify([state.user?.id,state.organization?.id,state.branch?.id,state.branch?.isAll===true,state.membership?.role]);
 let selectedType="service";
 const canManageCategories=()=>["owner","admin"].includes(state.membership?.role);
 
@@ -41,20 +42,22 @@ export async function loadCategoriesPage() {
   const host=document.querySelector("#categories-manager");
   if(!host||!state.organization?.id)return;
   const orgId=state.organization.id;
-  const request=categoryPageState.begin(host,orgId);
+  const branchId=state.branch?.id||null;
+  if(!branchId&&state.branch?.isAll!==true){host.textContent="Selecione uma unidade ativa para consultar os cadastros.";return;}
+  const request=categoryPageState.begin(host,orgId,catalogContextKey());
   host.textContent="Carregando categorias…";
   try {
     const categories=await listCatalogCategories({client:supabase,orgId});
-    if(!categoryPageState.commit(host,request,state.organization?.id,categories))return;
+    if(!categoryPageState.commit(host,request,catalogContextKey(),categories))return;
     renderCategoryManager(host,categories);
   } catch(error) {
-    if(!categoryPageState.isCurrent(host,request,state.organization?.id))return;
+    if(!categoryPageState.isCurrent(host,request,catalogContextKey()))return;
     reportError(error,{context:"Categorias > carregar"});
     host.innerHTML='<div class="empty-state">Não foi possível carregar as categorias. Tente novamente mais tarde.</div>';
     return;
   }
   bindCategoryEvents({
-    host,client:supabase,categoryPageState,getOrgId:()=>state.organization?.id,
+    host,client:supabase,categoryPageState,getOrgId:catalogContextKey,
     getSelectedType:()=>selectedType,setSelectedType:type=>{selectedType=type;},
     renderCategoryManager,canManageCategories,toast,reportError,
     saveCatalogCategory,setCatalogCategoryActive,loadCategoriesPage
