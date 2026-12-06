@@ -3,7 +3,7 @@ import {buildCommissionPayoutRequest} from "./commission-payout-summary.js";
 import {createServiceCommissionRule,updateServiceCommissionRule,deleteServiceCommissionRule,saveProductCommissionSetting,payProfessionalCommissions} from "./commission-rules.service.js";
 /** Vincula ações autorizadas ao contexto financeiro ativo. */
 export function bindCommissionEvents({host,state,supabase,toast,reportError,canPay,canManageCommissionSettings,money,refresh,clearFilter}){
- const active=()=>host.isConnected&&host._commissionConfig?.context===JSON.stringify([state.organization?.id,state.user?.id,state.membership?.role,state.branch?.id||null]);
+ const active=()=>host.isConnected&&host._commissionConfig?.context===JSON.stringify([state.organization?.id,state.user?.id,state.membership?.role,state.branch?.id||null,state.branch?.isAll===true]);
   if(host.dataset.settingsBound!=="true"){
    host.dataset.settingsBound="true";
    host.addEventListener("submit",async event=>{
@@ -21,6 +21,7 @@ export function bindCommissionEvents({host,state,supabase,toast,reportError,canP
      button.disabled=true;button.textContent="Salvando…";
      try{
       await updateServiceCommissionRule({client:supabase,orgId,ruleId,professionalId,serviceId,rate});
+      if(!active()||host._commissionConfig!==current)return;
       toast("Regra atualizada.");await refresh();
      }catch(error){reportError(error,{context:"Comissões > editar regra por serviço"});}
      finally{if(button.isConnected){button.disabled=false;button.textContent="Salvar";}}
@@ -33,6 +34,7 @@ export function bindCommissionEvents({host,state,supabase,toast,reportError,canP
      button.disabled=true;button.textContent="Salvando…";
      try{
       await createServiceCommissionRule({client:supabase,orgId,professionalId,serviceId,rate});
+      if(!active()||host._commissionConfig!==current)return;
       toast("Regra de comissão salva.");
       await refresh();
      }catch(error){reportError(error,{context:"Comissões > cadastrar regra por serviço"});}
@@ -47,6 +49,7 @@ export function bindCommissionEvents({host,state,supabase,toast,reportError,canP
       client:supabase,orgId,settingId:productSetting?.id||null,
       userId:state.user?.id||null,enabled,rate
      });
+     if(!active()||host._commissionConfig!==current)return;
      toast(enabled?"Comissão de produtos ativada.":"Comissão de produtos desativada.");
      await refresh();
     }catch(error){reportError(error,{context:"Comissões > configurar comissão de produtos"});}
@@ -69,6 +72,7 @@ export function bindCommissionEvents({host,state,supabase,toast,reportError,canP
      deleteRule.disabled=true;
      try {
       await deleteServiceCommissionRule({client:supabase,orgId,ruleId:deleteRule.dataset.deleteCommissionRule});
+      if(!active()||host._commissionConfig!==current)return;
       toast("Regra removida.");
       await refresh();
      } catch(error) {
