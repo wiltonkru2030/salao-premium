@@ -33,7 +33,7 @@ export function createCatalogPageState() {
   /** Retorna o contexto vigente, ou null durante carga ou troca de tenant. */
   function current(host,contextKey) {
     const request=snapshots.get(host);
-    return isCurrent(host,request,orgId)&&Array.isArray(request.rows)?request:null;
+    return isCurrent(host,request,contextKey)&&Array.isArray(request.rows)?request:null;
   }
 
   return {begin,isCurrent,commit,current};
