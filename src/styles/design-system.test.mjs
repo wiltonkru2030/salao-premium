@@ -82,3 +82,19 @@ togglePlatformTheme(controller,doc);assert.equal(doc.documentElement.dataset.the
 togglePlatformTheme(controller,doc);assert.equal(doc.documentElement.dataset.theme,"light");assert.equal(attrs["aria-label"],"Ativar modo escuro");
 assert.match(controls,/\.sp-theme-toggle/);
 console.log("Tema global no cabeçalho: OK");
+
+ // Etapa 01: o acabamento administrativo é exclusivo do painel e usa os tokens oficiais.
+const adminAppearancePath=resolve("src/styles/design-admin-appearance.css");
+assert.ok(visit(resolve("styles.css")).has(adminAppearancePath));
+for(const entry of ["cliente/styles.css","professional/styles.css"]){
+ assert.ok(!visit(resolve(entry)).has(adminAppearancePath),entry+" recebeu CSS exclusivo do painel");
+}
+const adminAppearance=read(adminAppearancePath);
+assert.match(adminAppearance,/font-family:\s*var\(--sp-font-heading\)/);
+assert.match(adminAppearance,/font-size:\s*var\(--sp-caption-size\)/);
+assert.match(adminAppearance,/border-radius:\s*var\(--sp-panel-card-radius\)/);
+assert.match(adminAppearance,/--sp-panel-gap:\s*12px/);
+assert.match(adminAppearance,/var\(--sp-line\) 44px/);
+assert.match(adminAppearance,/:root\[data-theme="dark"\] #app :is\(\.search-box,\.agenda-search\) input\s*\{\s*background:\s*transparent;\s*border:\s*0;/);
+assert.match(adminAppearance,/prefers-reduced-motion:reduce/);
+console.log("Contrato de acabamento administrativo: OK");
