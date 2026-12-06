@@ -24,8 +24,12 @@ document.addEventListener('click',async event=>{
   const target=event.target;
   const appointmentAction=target.closest('[data-appointment-action]');
   if(appointmentAction) {
+    if(appointmentAction.disabled)return;
+    const controls=[...appointmentAction.closest('.action-grid').querySelectorAll('button:not(:disabled)')];
+    controls.forEach(button=>button.disabled=true);
     try{await handleAppointmentAction(appointmentAction.dataset.appointmentAction);}
     catch(error){reportError(error,{context:'Agenda > executar ação do atendimento'});}
+    finally{controls.forEach(button=>{if(button.isConnected)button.disabled=false;});}
     return;
   }
 
@@ -41,7 +45,7 @@ document.addEventListener('click',async event=>{
   }
 
   const monthDay=target.closest('[data-select-date]');
-  if(monthDay){state.date=dateFromKey(monthDay.dataset.selectDate);state.view='Dia';refreshAgendaContent();return;}
+  if(monthDay){state.date=dateFromKey(monthDay.dataset.selectDate);state.view='Dia';await loadAgendaPage();return;}
 
   const newSlot=target.closest('[data-new-slot]');
   if(newSlot){
@@ -96,10 +100,12 @@ document.addEventListener('submit',async event=>{
   if(form.matches('[data-agenda-form]')) {
     event.preventDefault();
     const submit=form.querySelector('[type="submit"]');
-    if(submit){submit.disabled=true;submit.textContent='Salvando…';}
+    if(!submit||submit.disabled)return;
+    const originalText=submit.textContent;
+    submit.disabled=true;submit.textContent='Salvando…';
     try{await saveAppointment(form);}
     catch(error){reportError(error,{context:'Agenda > salvar agendamento'});}
-    finally{if(submit){submit.disabled=false;submit.textContent=state.drawer?.appointment?'Salvar reagendamento':'Criar agendamento';}}
+    finally{if(submit.isConnected){submit.disabled=false;submit.textContent=originalText;}}
     return;
   }
   if(form.matches('[data-block-time-form]')) {
@@ -108,7 +114,7 @@ document.addEventListener('submit',async event=>{
     if(submit){submit.disabled=true;submit.textContent='Salvando…';}
     try{await saveBlockTime(form);}
     catch(error){reportError(error,{context:'Agenda > criar bloqueio'});}
-    finally{if(submit){submit.disabled=false;submit.textContent='Bloquear horário';}}
+    finally{if(submit.isConnected){submit.disabled=false;submit.textContent=originalText;}}
   }
 });
 
@@ -125,12 +131,13 @@ document.addEventListener('change',async event=>{
 
 document.addEventListener('dragstart',event=>{
   const card=event.target.closest('[data-appointment]');
-  if(card){state.dragId=card.dataset.appointment;event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain',String(state.dragId));}
+  if(card&&card.draggable&&state.membership?.role!=='professional'){state.dragId=card.dataset.appointment;event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain',String(state.dragId));}
 });
 document.addEventListener('dragover',event=>{
   const slot=event.target.closest('[data-slot],[data-month-date]');
   if(slot){event.preventDefault();slot.classList.add('drop-target');}
 });
+document.addEventListener('dragend',()=>{state.dragId=null;document.querySelectorAll('.drop-target').forEach(node=>node.classList.remove('drop-target'));});
 document.addEventListener('dragleave',event=>event.target.closest('[data-slot],[data-month-date]')?.classList.remove('drop-target'));
 document.addEventListener('drop',async event=>{
  try{
@@ -139,20 +146,24 @@ document.addEventListener('drop',async event=>{
   if(!slot||!state.dragId)return;
   event.preventDefault();
   const id=state.dragId;state.dragId=null;slot.classList.remove('drop-target');
-  const appointment=findAppointmentView(id);if(!appointment)return;
+  const appointment=findAppointmentView(id);if(!appointment||!['scheduled','confirmed'].includes(appointment.dbStatus))return;
   const newTime=slot.dataset.slot||appointment.time;
   const newDate=slot.dataset.date||slot.dataset.monthDate||appointment.date;
   const proIndex=Number(slot.dataset.pro??state.pro);
   const professional=state.agendaProfessionals?.[proIndex];
   if(!professional)return;
+  if(appointment.service_order_id&&professional[3]!==appointment.professional_id){toast('Não é possível trocar o profissional de um atendimento vinculado a uma comanda.',{kind:'error'});return;}
+  const orgId=state.organization.id,userId=state.user.id;
   const start=makeTimestamp(newDate,newTime);
   const end=new Date(start.getTime()+Number(appointment.duration||30)*60000);
-  const {error}=await supabase.from('appointments').update({
+  const {data,error}=await supabase.from('appointments').update({
     professional_id:professional[3],
     professional_name:professional[1],
     starts_at:start.toISOString(),ends_at:end.toISOString()
-  }).eq('org_id',state.organization.id).eq('id',id);
+  }).eq('org_id',orgId).eq('id',id).eq('status',appointment.dbStatus).eq('updated_at',appointment.updated_at).select('id').maybeSingle();
   if(error){reportError(error,{context:'Agenda > mover agendamento'});return;}
+  if(!data)throw new Error('O agendamento foi alterado. Atualize a agenda antes de reagendar.');
+  if(state.organization?.id!==orgId||state.user?.id!==userId||state.page!=='Agenda')return;
   state.date=dateFromKey(newDate);state.pro=proIndex;await loadAgendaPage();toast('Agendamento atualizado no banco.');
  }catch(error){reportError(error,{context:'Agenda > soltar agendamento no calendário'});}
 });
