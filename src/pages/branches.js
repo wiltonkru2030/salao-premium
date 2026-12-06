@@ -5,6 +5,8 @@
  * Segurança: consultas/mutações passam pelo serviço do domínio e pelas políticas RLS.
  * Limite: a matriz é administrada pelo cadastro da organização e não pode ser inativada aqui.
  */
+import {resolveBranchContext} from "../modules/branches/branch-context.service.js";
+import {render as renderApp} from "../layout/render.js";
 import {formatSavedPhone} from "../utils/input-masks.js";
 import {supabase} from "../supabase/client.js";
 import {state} from "../state.js";
@@ -114,6 +116,13 @@ export async function loadBranchesPage() {
     });
   }
 
+  const refreshUnits=async snapshot=>{
+    const ctx=await resolveBranchContext({client:supabase,orgId:snapshot.orgId,role:state.membership?.role,userId:state.user?.id,previousBranchId:state.branch?.isAll?"__all__":state.branch?.id||null});
+    if(!ready()||host._branchSnapshot!==snapshot)return;
+    state.availableBranches=ctx.branches;state.branch=ctx.branch;
+    state.agendaAppointments=[];state.agendaProfessionals=[];state.dbBlockedTimes=[];
+    renderApp();
+  };
   host.addEventListener("click",async event=>{
     if(!ready()||host.dataset.branchBusy)return;
     const snapshot=host._branchSnapshot,valid=()=>ready()&&host._branchSnapshot===snapshot;
@@ -135,7 +144,7 @@ export async function loadBranchesPage() {
       await setBranchActive({client:supabase,orgId:state.organization.id,branchId:toggle.dataset.toggleBranch,active:nextActive});
       if(!valid())return;
       toast(nextActive?"Unidade reativada.":"Unidade inativada.");
-      await loadBranchesPage();
+      await refreshUnits(snapshot);
     } catch(error) {
       if(valid())reportError(error,{context:"Unidades > alterar situação"});
     } finally {
@@ -168,7 +177,7 @@ export async function loadBranchesPage() {
       if(!valid())return;
       host.querySelector("#branch-create-modal")?.close();
       toast(branchId?"Unidade atualizada.":"Unidade cadastrada.");
-      await loadBranchesPage();
+      await refreshUnits(snapshot);
     } catch(error) {
       if(valid())reportError(error,{context:"Unidades > salvar filial"});
     } finally {
