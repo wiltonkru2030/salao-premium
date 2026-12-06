@@ -2,6 +2,7 @@
  * Casos de uso da Agenda: validação, gravação e integração com Comanda.
  * Funções recebem o estado autenticado e executam operações persistentes com org_id.
  */
+import { allowedAppointmentActions, canReschedule } from "../utils/appointment-state.js";
 import { startAgendaOrder } from "../services/agenda-order.service.js";
 import { state } from "../../state.js";
 import { $, toast } from "../../utils.js";
@@ -89,6 +90,10 @@ async function selectExistingOrder(orders) {
  * @throws {Error} Em falha de validação ou persistência, tratada pela interface.
  */
 export async function saveAppointment(form) {
+  const orgId=state.organization?.id,userId=state.user?.id,drawer=state.drawer;
+  const existing=appointmentActionRow();
+  const current=()=>state.organization?.id===orgId&&state.user?.id===userId&&state.drawer===drawer&&form.isConnected;
+  if(!orgId||!userId||!drawer)throw new Error('Abra novamente o formulário de agendamento.');
   const values=new FormData(form);
   const customerId=String(values.get('customer_id')||'');
   const serviceId=String(values.get('service_id')||'');
@@ -101,13 +106,13 @@ export async function saveAppointment(form) {
   const notes=String(values.get('notes')||'').trim();
   if(!branchId)throw new Error('Selecione a unidade onde o atendimento será realizado.');
   if(!customerId||!serviceId||!professionalId)throw new Error('Escolha o cliente, serviço e profissional nas sugestões.');
-  if(!date||!time||!Number.isFinite(duration)||duration<5||!Number.isFinite(price)||price<0)throw new Error('Confira data, horário, duração e valor.');
+  if(!date||!time||!Number.isInteger(duration)||duration<5||duration>720||!Number.isFinite(price)||price<0)throw new Error('Confira data, horário, duração e valor.');
   const start=makeTimestamp(date,time);
   const end=new Date(start.getTime()+duration*60000);
   const [customerResult,serviceResult,professionalResult,branchResult]=await Promise.all([
-    supabase.from('customers').select('id,name,phone').eq('org_id',state.organization.id).eq('id',customerId).maybeSingle(),
-    supabase.from('services').select('id,name,price,duration_minutes').eq('org_id',state.organization.id).eq('id',serviceId).maybeSingle(),
-    supabase.from('professionals').select('id,name,branch_id').eq('org_id',state.organization.id).eq('id',professionalId).maybeSingle(),
+    supabase.from('customers').select('id,name,phone').eq('org_id',state.organization.id).eq('id',customerId).eq('active',true).maybeSingle(),
+    supabase.from('services').select('id,name,price,duration_minutes').eq('org_id',state.organization.id).eq('id',serviceId).eq('active',true).maybeSingle(),
+    supabase.from('professionals').select('id,name,branch_id').eq('org_id',state.organization.id).eq('id',professionalId).eq('active',true).maybeSingle(),
     supabase.from('branches').select('id,name,active').eq('org_id',state.organization.id).eq('id',branchId).eq('active',true).maybeSingle()
   ]);
   if(customerResult.error)throw customerResult.error;
@@ -117,7 +122,7 @@ export async function saveAppointment(form) {
   if(!customerResult.data||!serviceResult.data||!professionalResult.data||!branchResult.data)throw new Error('Um dos registros selecionados não existe ou está inativo.');
   if(professionalResult.data.branch_id&&professionalResult.data.branch_id!==branchId)throw new Error('O profissional selecionado não atende nesta unidade.');
 
-  const existing=appointmentActionRow();
+  if(!current())return;
   if(state.membership?.role==='professional') {
     const ownProfessionalIds=new Set((state.agendaProfessionals||[]).map(item=>item[3]));
     if(existing?.id)throw new Error('O perfil profissional não pode editar ou reagendar atendimentos existentes.');
@@ -141,19 +146,22 @@ export async function saveAppointment(form) {
   };
 
   if(existing?.id) {
-    if(existing.dbStatus==='in_progress'||existing.dbStatus==='completed')throw new Error('Um atendimento iniciado ou concluído não pode ser reagendado por este formulário.');
+    if(!canReschedule(existing.dbStatus))throw new Error('Um atendimento iniciado ou concluído não pode ser reagendado por este formulário.');
     if(existing.service_order_id && (
       existing.customer_id!==customerId ||
       existing.service_id!==serviceId ||
       existing.professional_id!==professionalId ||
       (existing.branch_id||null)!==(branchId||null)
     )) throw new Error('Este horário já está vinculado a uma comanda. Para manter o histórico correto, altere somente data, horário e observações.');
+    delete payload.booking_source; // Preserva a origem histórica em reagendamentos.
     payload.status=existing.dbStatus||'scheduled';
     payload.service_order_id=existing.customer_id===customerId?existing.service_order_id:null;
     payload.comanda_strategy=payload.service_order_id?'reuse_open':'new_on_arrival';
-    const {error}=await supabase.from('appointments').update(payload)
-      .eq('org_id',state.organization.id).eq('id',existing.id);
+    const {data,error}=await supabase.from('appointments').update(payload)
+      .eq('org_id',orgId).eq('id',existing.id).eq('status',existing.dbStatus).eq('updated_at',existing.updated_at).select('id').maybeSingle();
     if(error)throw error;
+    if(!data)throw new Error('O agendamento foi alterado. Atualize a agenda antes de reagendar.');
+    if(!current())return;
     state.drawer=null;
     await loadAgendaPage();
     toast('Agendamento atualizado no banco.');
@@ -174,8 +182,10 @@ export async function saveAppointment(form) {
       payload.comanda_strategy='force_new_on_arrival';
     }
   }
-  const {error}=await supabase.from('appointments').insert(payload);
+  if(!current())return;
+  const {error}=await supabase.from('appointments').insert({...payload,created_by:userId});
   if(error)throw error;
+  if(!current())return;
   state.drawer=null;
   await loadAgendaPage();
   toast('Agendamento criado. Nenhuma comanda foi aberta.');
@@ -190,13 +200,16 @@ export async function saveAppointment(form) {
  */
 export async function updateAppointmentStatus(appointment,status) {
   if(state.membership?.role==='professional')throw new Error('Esta alteração de status deve ser realizada pela recepção ou administração.');
+  const orgId=state.organization?.id,userId=state.user?.id,drawer=state.drawer;
   const changes={status};
   if(status==='arrived')changes.arrived_at=new Date().toISOString();
   if(status==='cancelled')changes.cancelled_at=new Date().toISOString();
   if(status==='completed')changes.completed_at=new Date().toISOString();
-  const {error}=await supabase.from('appointments').update(changes)
-    .eq('org_id',state.organization.id).eq('id',appointment.id);
+  const {data,error}=await supabase.from('appointments').update(changes)
+    .eq('org_id',orgId).eq('id',appointment.id).eq('status',appointment.dbStatus).eq('updated_at',appointment.updated_at).select('id').maybeSingle();
   if(error)throw error;
+  if(!data)throw new Error('O agendamento mudou. Atualize a agenda e tente novamente.');
+  if(state.organization?.id!==orgId||state.user?.id!==userId||state.drawer!==drawer)return;
   state.drawer=null;
   await loadAgendaPage();
 }
@@ -239,6 +252,7 @@ export async function openAppointmentOrder(appointment) {
 export async function handleAppointmentAction(action) {
   const appointment=appointmentActionRow();
   if(!appointment)return;
+  if(!allowedAppointmentActions(appointment.dbStatus,state.membership?.role).includes(action))throw new Error('Esta ação não está disponível para o status atual do atendimento.');
   if(action==='reschedule') {
     state.drawer.editing=true;
     renderDrawer();
@@ -283,6 +297,9 @@ export async function handleAppointmentAction(action) {
  * @throws {Error} Quando o período conflita ou a gravação falha.
  */
 export async function saveBlockTime(form) {
+  const orgId=state.organization?.id,userId=state.user?.id,branchId=state.branch?.id,drawer=state.drawer;
+  if(!orgId||!userId||!branchId)throw new Error('Selecione uma unidade específica para bloquear o horário.');
+  const current=()=>state.organization?.id===orgId&&state.user?.id===userId&&state.branch?.id===branchId&&state.drawer===drawer&&form.isConnected;
   const values=new FormData(form);
   const professionalId=String(values.get('professional_id')||'');
   const date=String(values.get('date')||'');
@@ -298,11 +315,13 @@ export async function saveBlockTime(form) {
     .not('status','in','(cancelled,no_show)').lt('starts_at',end.toISOString()).gt('ends_at',start.toISOString()).limit(1);
   if(appointmentError)throw appointmentError;
   if(appointments?.length)throw new Error('Já existe um agendamento neste intervalo ('+appointments[0].customer_name+').');
+  if(!current())return;
   const {error}=await supabase.from('appointment_blocks').insert({
-    org_id:state.organization.id,professional_id:professionalId,
-    starts_at:start.toISOString(),ends_at:end.toISOString(),reason,created_by:state.user.id
+    org_id:orgId,branch_id:branchId,professional_id:professionalId,
+    starts_at:start.toISOString(),ends_at:end.toISOString(),reason,created_by:userId
   });
   if(error)throw error;
+  if(!current())return;
   state.drawer=null;
   await loadAgendaPage();
   toast('Bloqueio salvo no banco.');
