@@ -17,6 +17,7 @@ import { renderProductsView } from "../modules/catalog/products.view.js";
 import { createCatalogPageState } from "../modules/catalog/catalog-page-state.js";
 
 const productPageState=createCatalogPageState();
+const catalogContextKey=()=>JSON.stringify([state.user?.id,state.organization?.id,state.branch?.id,state.branch?.isAll===true,state.membership?.role]);
 const canManageProducts=()=>["owner","admin"].includes(state.membership?.role);
 
 /** Renderiza a página de produtos e estoque. */
@@ -34,12 +35,14 @@ export async function loadProductsPage() {
   const host=document.querySelector("#products-manager");
   if(!host||!state.organization?.id)return;
   const orgId=state.organization.id;
-  const request=productPageState.begin(host,orgId);
+  const branchId=state.branch?.id||null;
+  if(!branchId&&state.branch?.isAll!==true){host.textContent="Selecione uma unidade ativa para consultar os cadastros.";return;}
+  const request=productPageState.begin(host,orgId,catalogContextKey());
   host.textContent="Carregando produtos…";
   let products;
   let productCategories=null;
   try {
-    products=await listProducts({client:supabase,orgId});
+    products=await listProducts({client:supabase,orgId,branchId});
     try {
       productCategories=await listCatalogCategories({
         client:supabase,orgId,categoryType:"product",activeOnly:true
@@ -48,10 +51,10 @@ export async function loadProductsPage() {
       if(["PGRST202","PGRST205","42P01","42883"].includes(categoryError?.code))productCategories=null;
       else throw categoryError;
     }
-    if(!productPageState.commit(host,request,state.organization?.id,products))return;
+    if(!productPageState.commit(host,request,catalogContextKey(),products))return;
     host.innerHTML=renderProductsView(products,productCategories,canManageProducts());
   } catch(error) {
-    if(!productPageState.isCurrent(host,request,state.organization?.id))return;
+    if(!productPageState.isCurrent(host,request,catalogContextKey()))return;
     reportError(error,{context:"Produtos > carregar lista"});
     host.innerHTML='<div class="empty-state">Não foi possível carregar os produtos. Atualize a página e tente novamente.</div>';
     return;
@@ -59,7 +62,7 @@ export async function loadProductsPage() {
 
 
   bindProductEvents({
-    host,client:supabase,productPageState,getOrgId:()=>state.organization?.id,
+    host,client:supabase,productPageState,getOrgId:catalogContextKey,
     canManageProducts,toast,reportError,saveProduct,setProductActive,loadProductsPage
   });
 }
