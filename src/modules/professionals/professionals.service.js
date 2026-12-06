@@ -5,6 +5,16 @@
  */
 import {normalizeCnpj,validCnpj} from "../../utils/cnpj.js";
 
+
+// Mantém contatos opcionais; valida formato e tamanho antes de gravar.
+function normalizeContact(phone,email){
+ const cleanPhone=String(phone??"").trim();
+ const cleanEmail=String(email??"").trim().toLowerCase();
+ if(cleanPhone.length>30)throw new TypeError("Informe um telefone com até 30 caracteres.");
+ if(cleanEmail.length>254||(cleanEmail&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)))throw new TypeError("Informe um e-mail válido.");
+ return {phone:cleanPhone||null,email:cleanEmail||null};
+}
+
 function requireContext(client,orgId) {
   if(!client?.from)throw new TypeError("A conexão com a equipe não está disponível.");
   if(typeof orgId!=="string"||!orgId.trim())throw new TypeError("A organização ativa não foi identificada.");
@@ -160,10 +170,11 @@ export async function createProfessionalWithServices({
   if(taxRegime==="mei"&&(!validCnpj(cnpj)||String(legalName??"").trim().length<2)) {
     throw new TypeError("Para MEI, informe CNPJ e razão social válidos.");
   }
+  const contact=normalizeContact(phone,email);
   if(!ids.length||new Set(ids).size!==ids.length)throw new TypeError("Selecione serviços válidos sem duplicidade.");
   try {
     const {data,error}=await client.rpc("create_professional_with_services",{
-      p_org_id:orgId,p_branch_id:branchId||null,p_name:cleanName,p_phone:phone,p_email:email,
+      p_org_id:orgId,p_branch_id:branchId||null,p_name:cleanName,p_phone:contact.phone,p_email:contact.email,
       p_commission_rate:rate,p_tax_regime:taxRegime,
       p_cnpj:taxRegime==="mei"?normalizeCnpj(cnpj):null,
       p_legal_name:taxRegime==="mei"?String(legalName).trim():null,
@@ -192,7 +203,7 @@ export async function updateProfessionalProfile({client,orgId,branchId=null,prof
   if(!["individual","mei"].includes(taxRegime))throw new TypeError("Regime fiscal inválido.");
   const cleanCnpj=normalizeCnpj(cnpj);
   if(taxRegime==="mei"&&(!validCnpj(cleanCnpj)||String(legalName??"").trim().length<2))throw new TypeError("Informe CNPJ e razão social válidos para MEI.");
-  const payload={name:cleanName,phone:String(phone??"").trim()||null,email:String(email??"").trim()||null,
+  const payload={name:cleanName,...normalizeContact(phone,email),
     specialty:String(specialty??"").trim()||null,commission_rate:rate,tax_regime:taxRegime,
     cnpj:taxRegime==="mei"?cleanCnpj:null,legal_name:taxRegime==="mei"?String(legalName).trim():null,
     trade_name:taxRegime==="mei"?String(tradeName??"").trim()||null:null};
