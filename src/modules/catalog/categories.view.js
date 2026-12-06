@@ -2,6 +2,7 @@
  * Interface das categorias: marcação segura sem acesso ao banco.
  */
 import {esc} from "../../utils.js";
+import {renderCatalogSearch} from "../../components/catalog-search.js";
 /** Retorna o nome visual do catálogo. */
 const typeLabel=type=>type==="service"?"Serviços":"Produtos";
 /**
@@ -19,7 +20,7 @@ export function renderCategoriesView(categories,selectedType,canManage=false) {
       ? '<button class="btn secondary" type="button" data-edit-category="'+esc(category.id)+'">Editar</button>'+
         '<button class="btn secondary" type="button" data-toggle-category="'+esc(category.id)+'" data-active="'+(category.active?"true":"false")+'">'+(category.active?"Inativar":"Reativar")+'</button>'
       : "";
-    return '<article class="record-card"><span class="record-main"><b>'+esc(category.name)+'</b>'+
+    return '<article class="record-card" data-catalog-row data-catalog-active="'+String(category.active)+'" data-catalog-text="'+esc([category.name].join(" "))+'"><span class="record-main"><b>'+esc(category.name)+'</b>'+
       '<small class="status-pill '+(category.active?"active":"inactive")+'">'+(category.active?"Ativa":"Inativa")+'</small></span>'+
       '<span class="record-trailing">'+actions+'</span></article>';
   }).join("");
@@ -34,7 +35,7 @@ export function renderCategoriesView(categories,selectedType,canManage=false) {
     '<div class="segmented-control category-tabs">'+
       '<button type="button" data-category-type="service" aria-pressed="'+(selectedType==="service") +'" class="'+(selectedType==="service"?"active":"")+'">Serviços</button>'+
       '<button type="button" data-category-type="product" aria-pressed="'+(selectedType==="product") +'" class="'+(selectedType==="product"?"active":"")+'">Produtos</button></div>'+
-    '<div class="list-toolbar"><span class="result-count">'+visible.length+' categorias de '+typeLabel(selectedType).toLowerCase()+'</span></div>'+
+    renderCatalogSearch("Buscar categoria",visible.length)+
     '<div class="record-list">'+(cards||'<div class="empty-state">Nenhuma categoria cadastrada.</div>')+'</div>');
 }
 
