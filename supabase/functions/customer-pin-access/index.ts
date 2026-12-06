@@ -20,8 +20,8 @@ const b64=(bytes:Uint8Array)=>btoa(String.fromCharCode(...bytes)).replaceAll("+"
 const same=(a:string,b:string)=>{if(a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0;};
 const deviceFormat=/^[A-Za-z0-9_-]{43}$/;
 const phoneFormat=/^\+55[1-9][0-9]9[0-9]{8}$/;
-const pinFormat=/^(?:[0-9]{4}|[0-9]{6})$/;
-// PINs antigos continuam válidos exclusivamente para login no aparelho autorizado.
+const pinFormat=url===PRODUCTION?/^[0-9]{6}$/:/^(?:[0-9]{4}|[0-9]{6})$/;
+// PINs antigos: compatibilidade exclusiva do QA. Produção exige seis dígitos.
 function strongPin(pin:string){return /^[0-9]{6}$/.test(pin)&&!/^([0-9])\1{5}$/.test(pin)&&!["123456","654321","012345","987654","111222","123123","121212","112233","010101","000123"].includes(pin);}
 const aliasFormat=/^sp-[a-f0-9]{40}@customer\.invalid$/;
 const denied=()=>new Error("ACCESS_DENIED");
@@ -84,6 +84,8 @@ Deno.serve(async req=>{
   if(!input||!["enroll","login","recover","otp_start","otp_recover"].includes(input.kind)||typeof input.phone!=="string"||!phoneFormat.test(input.phone)||typeof input.device!=="string"||!deviceFormat.test(input.device))throw denied();
   if(input.kind!=="otp_start"&&(typeof input.pin!=="string"||!pinFormat.test(input.pin)))throw denied();
   const {kind,phone,pin,device}=input;
+  // Cadastro público nunca pode prosseguir sem confirmação do WhatsApp configurada.
+  if(url===PRODUCTION&&kind==="enroll"&&!waReady())return reply(503,{error:"Confirmação WhatsApp indisponível."});
   if(kind!=="login"&&kind!=="otp_start"&&!strongPin(pin))return reply(422,{error:"Crie um PIN de seis dígitos que não seja óbvio."});
   const opts={auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}};
   const admin=createClient(url,adminKey,opts),client=createClient(url,publicKey,opts);
@@ -195,7 +197,8 @@ Deno.serve(async req=>{
   const duplicate=await admin.from("customer_profiles").select("auth_user_id").eq("phone_e164",phone).limit(1);
   if(duplicate.error)throw denied();
   if(duplicate.data?.length)return reply(409,{error:"Não foi possível cadastrar. Se já possui conta, utilize a recuperação de acesso."});
-  if(wa.enabled)await verifyOtp("enroll");
+  const enrollmentRequiresOtp=url===PRODUCTION||wa.enabled;
+  if(enrollmentRequiresOtp)await verifyOtp("enroll");
   // Identidade técnica nova por inscrição: não reutiliza alias consumido de conta excluída.
   // Login continua pelo dispositivo existente; o alias não depende mais do dispositivo.
   const email="sp-"+hex(crypto.getRandomValues(new Uint8Array(20)))+"@customer.invalid";
@@ -218,7 +221,7 @@ Deno.serve(async req=>{
   // criada nesta requisição. Não deixar perfil incompleto bloquear nova tentativa.
   try{
    if(await rpc("customer_pin_service_enroll",{p_user:userId,p_device:deviceDigest,p_verifier:verifier,p_salt:salt,p_recovery:recoveryDigest})!==true){console.warn("CUSTOMER_ENROLL_FAILED","device_enroll");throw denied();}
-   if(wa.enabled&&await rpc("customer_wa_otp_bind",{p_id:input.challenge,p_user:userId,p_device:deviceDigest})!==true){console.warn("CUSTOMER_ENROLL_FAILED","otp_bind");throw denied();}
+   if(enrollmentRequiresOtp&&await rpc("customer_wa_otp_bind",{p_id:input.challenge,p_user:userId,p_device:deviceDigest})!==true){console.warn("CUSTOMER_ENROLL_FAILED","otp_bind");throw denied();}
   }catch(error){
    const cleanup=await admin.auth.admin.deleteUser(userId);
    if(cleanup.error)console.warn("CUSTOMER_ENROLL_FAILED","cleanup");
@@ -226,7 +229,7 @@ Deno.serve(async req=>{
   }
   const session=await issue(userId);
   console.info("CUSTOMER_ENROLL_COMPLETE");
-  return reply(200,{...session,device,...(wa.enabled?{}:{recoveryCode})});
+  return reply(200,{...session,device,...(enrollmentRequiresOtp?{}:{recoveryCode})});
  }catch{
   // Não retornar erros internos, códigos, credenciais ou existência de conta.
   return reply(400,{error:"Não foi possível concluir o acesso. Confira seus dados."});
