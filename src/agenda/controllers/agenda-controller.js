@@ -37,10 +37,13 @@ document.addEventListener('click',async event=>{
   if(removeBlock) {
     if(state.membership?.role==='professional'){toast('Somente a administração pode remover bloqueios.');return;}
     if(!window.confirm('Remover este bloqueio de horário?'))return;
-    const {error}=await supabase.from('appointment_blocks').delete()
-      .eq('org_id',state.organization.id).eq('id',removeBlock.dataset.removeBlock);
+    const orgId=state.organization?.id,userId=state.user?.id;
+    const {data,error}=await supabase.from('appointment_blocks').delete()
+      .eq('org_id',orgId).eq('id',removeBlock.dataset.removeBlock).select('id').maybeSingle();
     if(error){reportError(error,{context:'Agenda > remover bloqueio'});return;}
-    await loadAgendaPage();toast('Bloqueio removido.');
+    if(!data)throw new Error('O bloqueio não está disponível ou seu perfil não pode removê-lo.');
+    if(state.organization?.id!==orgId||state.user?.id!==userId)return;
+    await loadAgendaPage();toast('Bloqueio removido.',{kind:'success'});
     return;
   }
 
