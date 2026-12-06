@@ -2,6 +2,9 @@
 export function customerAuthError(error) {
   const code = String(error?.code || error?.error_code || "");
   const message = String(error?.message || "").toLowerCase();
+  if (["provider_disabled","oauth_provider_not_enabled","validation_failed"].includes(code)&&/provider|google/i.test(message+" "+code)) return "O acesso Google ainda não foi configurado. Use WhatsApp e PIN.";
+  if (code === "identity_already_exists") return "Este Google já está vinculado a outra conta. Não é possível juntar os cadastros automaticamente.";
+  if (code === "manual_linking_disabled") return "A conexão com Google ainda não foi liberada.";
   if (code === "access_denied" || error?.name === "NotAllowedError") return "A confirmação foi cancelada ou expirou. Tente novamente.";
   if (["flow_state_expired","flow_state_not_found","bad_code_verifier"].includes(code)) return "O acesso expirou. Inicie novamente pelo Google.";
   if (code === "PASSKEY_UNAVAILABLE") return "A chave de acesso não está disponível neste navegador. Use o Google.";
