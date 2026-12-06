@@ -4,10 +4,10 @@
 O PIN atual deriva seu verificador de telefone, PIN e credencial aleatória do aparelho. Não é possível verificar esse PIN em outro aparelho apenas consultando o hash já armazenado. O ambiente QA também contém perfis PIN legados com contato duplicado. Não fundir nem excluir esses perfis automaticamente.
 
 ## Objetivo
-Manter uma identidade global por cliente, permitir trocar de celular sem guardar chave manual e preservar agendamentos, favoritos e histórico. Não exigir OTP por WhatsApp. Google não deve ser obrigatório. Esta proposta não autoriza a liberação de PIN de quatro dígitos como único fator em aparelho desconhecido.
+Manter uma identidade global por cliente, permitir trocar de celular sem guardar chave manual e preservar agendamentos, favoritos e histórico. Não exigir OTP por WhatsApp. Google não deve ser obrigatório. Esta proposta não autoriza a liberação de PIN de seis dígitos como único fator em aparelho desconhecido.
 
 ## Fluxo proposto
-1. Cadastro: nome, WhatsApp normalizado, nascimento, PIN e confirmação, e-mail de recuperação comprovado por link/código ou identidade Google vinculada explicitamente. Contato declarado não equivale a telefone verificado.
+1. Cadastro: nome, WhatsApp normalizado, nascimento, PIN de seis dígitos e confirmação, e-mail de recuperação comprovado por link/código ou identidade Google vinculada explicitamente. Contato declarado não equivale a telefone verificado.
 2. Aparelho habitual: WhatsApp + PIN; credencial segura do aparelho permanece segundo fator transparente.
 3. Aparelho novo: WhatsApp + PIN; comprovação do e-mail previamente verificado ou Google previamente vinculado, somente na primeira autorização; emissão de credencial do aparelho; acesso ao mesmo auth.users.id.
 4. Recuperação: prova do e-mail previamente verificado ou Google vinculado; redefinição de PIN e revogação das credenciais comprometidas. Não exigir uma chave guardada.
@@ -26,4 +26,9 @@ Cadastro → login no aparelho A → instalação limpa no B → mesmo PIN + com
 
 Referência: https://supabase.com/docs/guides/auth/auth-identity-linking
 
-Estado: proposta técnica registrada; autenticação portátil e recuperação por e-mail/Google ainda não implementadas. A versão 1.0.4 continua com PIN vinculado ao aparelho e recuperação por chave.
+## Estado de implementação — 05/12/2026
+- PIN de seis dígitos obrigatório em novos cadastros e redefinições. Quatro dígitos apenas para compatibilidade de login legado em aparelho autorizado.
+- Banco QA: tabelas privadas de e-mail verificado e desafios instaladas; reserva, cooldown, confirmação e consumo único testados com rollback.
+- Vínculo Google web: validação do retorno e da identidade versionada; funcionalidade ainda depende de homologação real.
+- Redefinição por e-mail: implementação bloqueada antes de gravar o arquivo de migração; nenhuma alteração aplicada nesta etapa.
+- Entrega de e-mail, redefinição de PIN pelo gateway, revogação de sessões Auth e integração web ainda pendentes. A credencial do dispositivo continua obrigatória. Nenhuma liberação pública autorizada por este documento.
