@@ -58,3 +58,6 @@
 
 /* Paleta escura do painel, aplicada após os estilos dos módulos. */
 @import url("./src/styles/design-admin-appearance.css");
+
+/* Etapa 02 — contrato final dos controles exclusivos do painel. */
+@import url("./src/styles/design-panel-controls.css");
