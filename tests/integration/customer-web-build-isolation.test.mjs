@@ -17,3 +17,21 @@ for(const [url,environment,other,qaFlag] of [[qa,"qa",prod,"true"],[prod,"produc
 assert.throws(()=>plugin.configResolved({env:{VITE_QA_BUILD:"true",VITE_SUPABASE_URL:prod,VITE_SUPABASE_PUBLISHABLE_KEY:"sb_publishable_fixture"}}));
 assert.ok(config.plugins.some(p=>p.name==="portal-routes"));
 console.log("Entradas e isolamento QA/produção preservados.");
+
+import "../../cliente/utils/customer-pin-fields.test.js";
+import {renderLoginView} from "../../cliente/ui/loginView.js";
+import {renderCustomerEnrollmentView} from "../../cliente/ui/customerEnrollmentView.js";
+import {renderCustomerPinRecoveryView} from "../../cliente/ui/customerPinRecoveryView.js";
+const countSlots=html=>[...html.matchAll(/data-pin-index="/g)].length;
+const login=renderLoginView("",{pinAvailable:true});
+assert.equal(countSlots(login),6);
+assert.match(login,/data-pin-login-form/);
+assert.match(login,/Esqueci meu PIN/);
+assert.match(login,/data-action="google"/);
+assert.match(login,/data-action="passkey"/);
+assert.match(renderLoginView(),/fieldset[^>]*disabled/);
+assert.match(renderLoginView("",{mode:"signup"}),/Continuar com Google/);
+assert.match(renderLoginView("",{mode:"recover"}),/Recuperar minha conta Google/);
+assert.equal(countSlots(renderCustomerEnrollmentView({available:true})),12);
+assert.equal(countSlots(renderCustomerPinRecoveryView({available:true})),12);
+console.log("Telas de entrada, cadastro e recuperação: PIN de seis dígitos e rotas legadas.");
