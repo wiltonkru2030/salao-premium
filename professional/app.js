@@ -92,7 +92,7 @@ function showForegroundNotice(items){
  const button=document.createElement("button");button.type="button";button.className="btn secondary";button.textContent="Ver aviso";button.addEventListener("click",()=>{toast.remove();if(item.appointment_id)void notificationNavigation.open(item.id);else void navigate("Notificações");});toast.append(button);
  clearTimeout(foregroundNoticeTimer);foregroundNoticeTimer=setTimeout(()=>toast.remove(),10000);
 }
-function refreshVisibleNotices(){if(!document.hidden&&state.user&&state.orgId&&state.role==="professional")void loadNotifications({silent:true});}
+function refreshVisibleNotices(){if(navigator.onLine!==false&&!document.hidden&&state.user&&state.orgId&&state.role==="professional")void loadNotifications({silent:true});}
 setInterval(refreshVisibleNotices,15000);
 document.addEventListener("visibilitychange",refreshVisibleNotices);
 const push=createProfessionalPush({client:supabase,onMessage:refreshVisibleNotices});
@@ -375,7 +375,7 @@ root.addEventListener("submit",async event=>{
 session.start();
 
 /** Consultas de leitura da página atual, sem limpar listas nem remarcar formulários. */
-if(import.meta.env?.VITE_QA_BUILD==="true")installVisibleSync({root,getContext:()=>state.user&&state.orgId&&state.role==="professional"?JSON.stringify([sessionEpoch,state.orgId,state.branchId,state.page,state.month.getTime(),state.selectedDate.getTime()]):null,eligible:()=>!serviceLock.active&&!isAttendancePending()&&!state.selectedAppointment&&!state.selectedOrder&&!state.selectedPayout&&!root.querySelector(".app-shell.is-menu-open")&&((state.page==="Agenda"&&state.agendaStatus==="ready")||(state.page==="Comandas"&&state.ordersStatus==="ready")||(state.page==="Comissões"&&state.commissionStatus==="ready")),refresh:async current=>{
+if(import.meta.env?.VITE_QA_BUILD==="true"||import.meta.env?.VITE_VISIBLE_SYNC==="true")installVisibleSync({root,getContext:()=>state.user&&state.orgId&&state.role==="professional"?JSON.stringify([sessionEpoch,state.user.id,state.orgId,state.branchId,state.scope,state.professional?.id,state.page,state.month.getTime(),state.selectedDate.getTime()]):null,eligible:()=>!serviceLock.active&&!isAttendancePending()&&!state.selectedAppointment&&!state.selectedOrder&&!state.selectedPayout&&!root.querySelector(".app-shell.is-menu-open")&&((state.page==="Agenda"&&state.agendaStatus==="ready")||(state.page==="Comandas"&&state.ordersStatus==="ready")||(state.page==="Comissões"&&state.commissionStatus==="ready")),refresh:async current=>{
  const page=state.page,context={client:supabase,organizationId:state.orgId};
  if(page==="Agenda"){
   const rows=await fetchProfessionalAppointments({...context,month:state.month,branchId:state.branchId,timezone:salonTimezone(state.organization?.timezone),professionalId:state.scope==="self"?state.professional?.id:null});
