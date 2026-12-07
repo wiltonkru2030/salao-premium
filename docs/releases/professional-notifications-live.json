@@ -75,5 +75,11 @@
       "catalogCategories": true
     },
     "notes": "Promove revisão administrativa das etapas 01–14, com testes e verificação de bytes obrigatórios no workflow. Não habilita VITE_QA_BUILD, PIN experimental, grupos ou push cliente. Sem aceite autenticado integral; não equivale a release comercial definitiva."
+  },
+  "officialMarketingVisualRelease": {
+    "date": "2026-12-07",
+    "scope": "marketing-official-brand-icons-and-responsive-layout",
+    "sourceCommit": "7ecb3ca0de066179a11a4aa686e50be798c120fe",
+    "notes": "Usa exclusivamente SVGs oficiais nas funcionalidades e acessos, reorganiza seções e preserva tokens, tema e rotas existentes. PIN web continua condicionado à disponibilidade comprovada do gateway live."
   }
 }
