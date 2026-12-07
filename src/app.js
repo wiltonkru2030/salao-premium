@@ -122,12 +122,12 @@ const syncPages={
  Comanda:{selector:"#comanda-manager",ready:isComandaListVisible,refresh:options=>loadComandaPage(null,options)},
  Comissões:{selector:"#commissions-manager",refresh:options=>loadCommissionsPage(options)}
 };
-if(import.meta.env?.VITE_QA_BUILD==="true")installVisibleSync({
+if(import.meta.env?.VITE_QA_BUILD==="true"||import.meta.env?.VITE_VISIBLE_SYNC==="true")installVisibleSync({
  root:document.querySelector("#app"),
- getContext:()=>state.user&&state.organization&&Object.hasOwn(syncPages,state.page)?JSON.stringify([state.user.id,state.organization.id,state.membership?.role,state.branch?.id,state.page,state.date.getTime(),state.view,state.pro,state.query,state.filter,document.querySelector("#cash-manager")?.dataset.branchId]):null,
+ getContext:()=>state.user&&state.organization&&Object.hasOwn(syncPages,state.page)?JSON.stringify([state.user.id,state.organization.id,state.membership?.role,state.branch?.id,state.branch?.isAll===true,state.page,state.date.getTime(),state.view,state.pro,state.query,state.filter,document.querySelector("#cash-manager")?.dataset.branchId,document.querySelector("#finance-manager")?.dataset.period]):null,
  eligible:()=>{
   const route=syncPages[state.page],host=route&&document.querySelector(route.selector);
-  return !state.drawer&&!state.dragId&&!state.mobileMenu&&!panelOperationPending(host)&&(route?.ready?.()??true);
+  return Boolean(state.branch?.id||state.branch?.isAll===true)&&!state.drawer&&!state.dragId&&!state.mobileMenu&&!panelOperationPending(host)&&(route?.ready?.()??true);
  },
  refresh:current=>syncPages[state.page].refresh({silent:true,canCommit:current})
 });
