@@ -84,6 +84,8 @@ jobs:
           VITE_PROFESSIONAL_PUSH: 'true'
           VITE_PROFESSIONAL_WORKING_HOURS: 'true'
           VITE_COMANDA_PAYMENT_IDEMPOTENCY: 'true'
+          # Atualização somente leitura, sem habilitar contratos exclusivos de QA.
+          VITE_VISIBLE_SYNC: 'true'
         run: npm run build
       - name: Conferir pacote e branch antes da publicação
         run: |
