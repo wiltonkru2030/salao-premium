@@ -88,3 +88,36 @@ body.marketing { margin: 0; background: var(--sp-paper); color: var(--sp-ink); f
 
 /* Títulos comerciais seguem o mesmo peso da marca dos aplicativos. */
 .marketing :is(h1,h2,h3,.site-brand strong){font-family:var(--sp-font-heading);font-weight:700}
+
+/* Comercial — identidade oficial, não emojis nem biblioteca de ícones externa. */
+.marketing{overflow-wrap:anywhere}
+.marketing .site-width{width:min(calc(100% - 4rem),75rem)}
+.marketing .site-header{position:sticky;top:0;z-index:10}
+.marketing .site-brand img{object-fit:contain;border-radius:0}
+.marketing .site-brand strong{font-size:1.22rem;letter-spacing:.035em;line-height:1.1}
+.marketing .site-brand strong span{color:var(--sp-gold-text)}
+.marketing .site-nav{gap:1.25rem}
+.marketing .hero{padding-block:clamp(3.2rem,6vw,6rem);gap:clamp(2rem,5vw,5rem)}
+.marketing .hero h1{font-size:clamp(3rem,5.2vw,4.8rem);letter-spacing:-.035em}
+.marketing .hero-description{font-weight:400;line-height:1.8}
+.marketing .hero-visual{aspect-ratio:1.18;border-radius:var(--sp-radius)}
+.marketing .hero-visual figcaption{font-weight:500}
+.marketing .site-button{min-height:48px;border:1px solid transparent;box-shadow:none}
+.marketing .site-text-link{text-decoration:none;border-bottom:1px solid var(--sp-line-strong)}
+.marketing .resources,.marketing .portal-section{scroll-margin-top:100px}
+.marketing .section-intro{color:var(--sp-muted);max-width:42rem;font-weight:400;margin:1rem 0 0}
+.marketing .resource-grid,.marketing .portal-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin-top:2rem}
+.marketing :is(.resource-grid,.portal-grid) article{min-width:0;display:flex;flex-direction:column;align-items:flex-start;padding:clamp(1.25rem,2.4vw,2rem);border:1px solid var(--sp-line);border-radius:var(--sp-radius);background:var(--sp-paper)}
+.marketing .resource-icon{display:block;width:48px;height:48px;object-fit:contain;margin-bottom:1.25rem}
+.marketing :is(.resource-grid,.portal-grid) h3{font-size:1.45rem;line-height:1.15;letter-spacing:0}
+.marketing :is(.resource-grid,.portal-grid) p{color:var(--sp-muted);font-size:.9rem;font-weight:400;line-height:1.7;margin:.6rem 0 0}
+.marketing .portal-section{padding-block:clamp(3rem,6vw,5rem)}
+.marketing .portal-section h2{font-size:clamp(2rem,4vw,3rem);letter-spacing:-.025em}
+.marketing .portal-grid article p{flex:1;margin-bottom:1.4rem}
+.marketing .portal-grid .site-button{width:100%}
+.marketing .final-cta{border-top:1px solid var(--sp-line)}
+.marketing .login-options a{min-height:44px}
+:root[data-theme="dark"] .marketing .resource-icon{background:#f7f6f3;border-radius:var(--sp-control-radius);padding:5px}
+@media(max-width:1000px){.marketing .site-nav{gap:.85rem}}
+@media(max-width:800px){.marketing .site-width{width:min(calc(100% - 2.5rem),42rem)}.marketing .hero{padding-block:2.5rem}.marketing .resource-grid,.marketing .portal-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.marketing .site-nav .section-link{display:none}}
+@media(max-width:560px){.marketing .site-width{width:calc(100% - 2rem)}.marketing .site-brand strong{font-size:1rem;letter-spacing:0}.marketing .site-nav{gap:.5rem}.marketing .hero h1{font-size:clamp(2.65rem,11vw,3.6rem)}.marketing .hero-visual{aspect-ratio:1.45}.marketing .hero-actions{align-items:stretch;flex-direction:column;gap:.6rem}.marketing .site-text-link{justify-content:center;border:0}.marketing .resource-grid,.marketing .portal-grid{grid-template-columns:1fr;gap:.8rem}.marketing .resource-grid article{padding:1.2rem}.marketing .final-cta .site-button{width:100%}}
