@@ -10,3 +10,8 @@ visible=true;job=sync.tick();release();await job;assert.equal(commits,1);assert.
 time+=30;fail=true;job=sync.tick();release();await job;assert.equal(errors,1);time+=30;assert.equal(await sync.tick(),false);
 time+=30;fail=false;job=sync.tick();release();await job;assert.equal(commits,2);
 console.log("Sincronização visível: isolamento, consulta única, edição e backoff aprovados.");
+
+// A leitura que atravessa uma suspensão/reconexão não pode publicar dados antigos.
+time+=30;job=sync.tick();sync.invalidate();release();await job;assert.equal(commits,2);
+job=sync.tick();sync.dispose();release();await job;assert.equal(commits,2);assert.equal(await sync.tick(),false);
+console.log("Reconexão e descarte de leituras em andamento aprovados.");
