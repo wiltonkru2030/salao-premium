@@ -62,5 +62,18 @@
     "scope": "all-web-portals-open-font",
     "sourceCommit": "bad5b1f487c06c9766e21acbfff5022ee660b06f",
     "notes": "Barlow Semi Condensed OFL 1.1 nos títulos, Poppins na interface, via Google Fonts e tokens globais."
+  },
+  "panelReviewRelease": {
+    "date": "2026-12-07",
+    "scope": "panel-review-and-compatible-three-portal-web-release",
+    "sourceCommit": "c71f9c6c10c79bfa9900ed5229b00550af98deff",
+    "catalogMigration": "20261206204743",
+    "customerAppointmentChangesMigration": "20261207040956",
+    "features": {
+      "visibleSync": true,
+      "customerIndividualAppointmentChanges": true,
+      "catalogCategories": true
+    },
+    "notes": "Promove revisão administrativa das etapas 01–14, com testes e verificação de bytes obrigatórios no workflow. Não habilita VITE_QA_BUILD, PIN experimental, grupos ou push cliente. Sem aceite autenticado integral; não equivale a release comercial definitiva."
   }
 }
