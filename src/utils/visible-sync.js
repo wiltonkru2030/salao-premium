@@ -2,15 +2,17 @@
  * Não abre canais, não grava dados e não importa clientes Supabase.
  */
 export function createVisibleSync({getContext,eligible,refresh,now=Date.now,interval=30000,idleMs=8000,onError=()=>{},onSuccess=()=>{}}){
- let running=false,revision=0,lastInteraction=-Infinity,nextAt=0,previous=null;
+ let running=false,revision=0,lastInteraction=-Infinity,nextAt=0,previous=null,disposed=false;
+ function invalidate(){revision++;nextAt=0;}
+ function dispose(){disposed=true;invalidate();}
  function interact(){revision++;lastInteraction=now();}
  async function tick(){
   const context=getContext();
-  if(!context||!eligible()||running||now()-lastInteraction<idleMs)return false;
+  if(disposed||!context||!eligible()||running||now()-lastInteraction<idleMs)return false;
   if(context!==previous){previous=context;nextAt=0;}
   if(now()<nextAt)return false;
   running=true;const ticket=revision;
-  const current=()=>ticket===revision&&context===getContext()&&eligible();
+  const current=()=>!disposed&&ticket===revision&&context===getContext()&&eligible();
   try{
    await refresh(current,context);
    if(current()){nextAt=now()+interval;onSuccess();}
@@ -18,11 +20,11 @@ export function createVisibleSync({getContext,eligible,refresh,now=Date.now,inte
   }catch(error){if(current()){nextAt=now()+interval*2;onError(error);}return false;}
   finally{running=false;}
  }
- return {tick,interact};
+ return {tick,interact,invalidate,dispose};
 }
 /** Formulário em foco ou alterado, painel de detalhes aberto e seleção de texto impedem remonte. */
 export function hasActiveEdit(root,doc=root?.ownerDocument){
- if(!root||!doc)return true;
+ if(!root||!doc||root.isConnected===false)return true;
  if(root.contains(doc.activeElement)&&doc.activeElement?.matches?.("input,textarea,select,[contenteditable=true]"))return true;
  if(root.querySelector("dialog[open],details[open],[contenteditable=true]:focus"))return true;
  if(doc.getSelection?.()?.toString()&&root.contains(doc.getSelection()?.anchorNode))return true;
@@ -47,6 +49,7 @@ export function installVisibleSync({root,getContext,eligible=()=>true,refresh,in
  for(const event of events)doc.addEventListener(event,sync.interact,true);
  const tick=()=>void sync.tick();
  const timer=win.setInterval(tick,5000);
- doc.addEventListener("visibilitychange",tick);win.addEventListener("online",tick);
- return ()=>{win.clearInterval(timer);for(const event of events)doc.removeEventListener(event,sync.interact,true);doc.removeEventListener("visibilitychange",tick);win.removeEventListener("online",tick);};
+ const resume=()=>{sync.invalidate();tick();};
+ doc.addEventListener("visibilitychange",resume);win.addEventListener("online",resume);win.addEventListener("offline",sync.invalidate);
+ return ()=>{sync.dispose();win.clearInterval(timer);for(const event of events)doc.removeEventListener(event,sync.interact,true);doc.removeEventListener("visibilitychange",resume);win.removeEventListener("online",resume);win.removeEventListener("offline",sync.invalidate);};
 }
