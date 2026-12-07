@@ -883,17 +883,17 @@ const clientSession=startClientSession({subscribeToAuthChanges,getCurrentUser,si
 
 
 /** Consulta periódica apenas com sessão completa e página visível; não interrompe ações. */
-function refreshVisibleNotifications(){if(document.hidden||busy||!sessionVerified||!currentUserId||!isCustomerRegistrationComplete(profileState))return;if(activePage==="notifications")void loadNotifications({silent:true});else void refreshUnread();}
+function refreshVisibleNotifications(){if(navigator.onLine===false||document.hidden||busy||!sessionVerified||!currentUserId||!isCustomerRegistrationComplete(profileState))return;if(activePage==="notifications")void loadNotifications({silent:true});else void refreshUnread();}
 setInterval(refreshVisibleNotifications,30000);
 document.addEventListener("visibilitychange",refreshVisibleNotifications);
 
 /** Atualiza apenas páginas de leitura; não interrompe seleção de horários, HOLD ou filtros editados. QA primeiro. */
-if(import.meta.env?.VITE_QA_BUILD==="true")installVisibleSync({root,getContext:()=>sessionVerified&&currentUserId?JSON.stringify([sessionEpoch,activePage,focusedAppointment]):null,eligible:()=>!busy&&!groupBooking.uncertain&&!appointmentChange&&!holdState&&isCustomerRegistrationComplete(profileState)&&((activePage==="appointments"&&!appointmentsState.loading)||(activePage==="home"&&!homeOverview.appointmentLoading&&!homeOverview.offersLoading)||(activePage==="loyalty"&&!loyaltyState.loading)),refresh:async current=>{
+if(import.meta.env?.VITE_QA_BUILD==="true"||import.meta.env?.VITE_VISIBLE_SYNC==="true")installVisibleSync({root,getContext:()=>sessionVerified&&currentUserId?JSON.stringify([sessionEpoch,currentUserId,activePage,focusedAppointment,appointmentFilters]):null,eligible:()=>!busy&&!groupBooking.uncertain&&!appointmentChange&&!holdState&&isCustomerRegistrationComplete(profileState)&&((activePage==="appointments"&&!appointmentsState.loading)||(activePage==="home"&&!homeOverview.appointmentLoading&&!homeOverview.offersLoading)||(import.meta.env?.VITE_QA_BUILD==="true"&&activePage==="loyalty"&&!loyaltyState.loading)),refresh:async current=>{
  const page=activePage;
  if(page==="appointments"){
   const revision=appointmentsRequest;
   const items=await fetchMyCustomerAppointments({client:supabase,details:true});
-  const options=await fetchAppointmentChangeOptions({client:supabase}).catch(()=>[]);
+  const options=await fetchAppointmentChangeOptions({client:supabase});
   if(!current()||revision!==appointmentsRequest)return;
   if(JSON.stringify([items,options])!==JSON.stringify([appointmentsState.items,changeOptions])||appointmentsState.error){appointmentsState={items,loading:false,error:""};changeOptions=options;renderApp();}
  }else if(page==="home"){
