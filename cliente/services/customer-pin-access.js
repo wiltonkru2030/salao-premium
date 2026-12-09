@@ -7,6 +7,7 @@ class AccessNotice extends Error {}
 const generic=()=>new Error("Não foi possível acessar a conta. Confira os dados ou recupere seu acesso.");
 const unavailable=()=>new Error("O serviço de acesso está temporariamente indisponível. Tente novamente mais tarde.");
 export function createCustomerPinAccess({transport,deviceVault,auth,onRecoveryCode=()=>{},legacyLogin=true,requireEnrollmentOtp=false}={}){
+ let enrollmentPolicy=null;
  const configured=!!(transport?.request&&deviceVault?.read&&deviceVault?.write&&deviceVault?.remove&&auth?.setSession&&auth?.getUser&&auth?.signOut);
  async function complete(result,beforeSession){
   if(!result?.session?.access_token||!result.session.refresh_token||typeof result.userId!=="string")throw generic();
@@ -64,19 +65,24 @@ export function createCustomerPinAccess({transport,deviceVault,auth,onRecoveryCo
    throw new Error("Não foi possível solicitar o código. Tente novamente.");
   }
  }
+ function validateRecoveryProof(proof){if(typeof proof!=="string"||!/^[A-Za-z0-9_-]{43}$/.test(proof))throw new Error("Confira sua chave de recuperação.");return proof;}
  function otpProof(input){if(!/^[0-9a-f-]{36}$/.test(input.challenge||"")||!/^[0-9]{6}$/.test(input.code||""))throw new Error("Solicite e informe o código de seis dígitos.");return {challenge:input.challenge,code:input.code};}
  // Falha de rede não equivale a OTP desabilitado. Nunca trocar de método silenciosamente.
- async function otpStatus(){
-  if(!configured)return false;
+ async function accessPolicy(){
+  if(!configured)return {enabled:false,enrollmentOtpRequired:requireEnrollmentOtp,recoveryKeyRequiredForUnverified:false};
   let result;
   try{result=await transport.request("otp_status",{});}catch(error){if(error?.code==="PIN_UNAVAILABLE")throw unavailable();if(error?.code==="PIN_NETWORK")throw new Error("Confira sua conexão com a internet e tente novamente.");throw error;}
   if(typeof result?.enabled!=="boolean")throw new Error("Não foi possível verificar os métodos de recuperação. Tente novamente.");
-  return result.enabled;
+  // Um servidor antigo ou uma resposta incompleta nunca libera cadastro simplificado.
+  const simplified=result.enrollmentOtpRequired===false&&result.recoveryKeyRequiredForUnverified===true&&result.unverifiedPhoneIsNonExclusive===true;
+  enrollmentPolicy={enabled:result.enabled,enrollmentOtpRequired:requireEnrollmentOtp?!simplified:result.enabled&&!simplified,recoveryKeyRequiredForUnverified:simplified};
+  return {...enrollmentPolicy};
  }
- return {configured,legacyLogin,requireEnrollmentOtp,otpStart,otpStatus,
-  otpRecover:async input=>request("otp_recover",{...validateCustomerAccess(input,{newPin:true}),...otpProof(input)}),
+ async function otpStatus(){return (await accessPolicy()).enabled;}
+ return {configured,legacyLogin,requireEnrollmentOtp,otpStart,otpStatus,accessPolicy,
+  otpRecover:async input=>request("otp_recover",{...validateCustomerAccess(input,{newPin:true}),...otpProof(input),...(input.proof?{proof:validateRecoveryProof(input.proof)}:{})}),
   login:async input=>request("login",{...validateCustomerAccess(input,{legacy:legacyLogin}),showRecovery:input.showRecovery===true}),
-  enroll:async input=>request("enroll",{...validateCustomerEnrollment(input),...((requireEnrollmentOtp||input.challenge)?otpProof(input):{})}),
+  enroll:async input=>request("enroll",{...validateCustomerEnrollment(input),...(((enrollmentPolicy?.enrollmentOtpRequired??requireEnrollmentOtp)||input.challenge)?otpProof(input):{})}),
   recover:async input=>{
    const access=validateCustomerAccess(input,{newPin:true});
    if(typeof input.proof!=="string"||!/^[A-Za-z0-9_-]{43}$/.test(input.proof))throw generic();
