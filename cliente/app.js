@@ -457,11 +457,11 @@ async function runAction(action, button = null) {
   const finishAction=beginCustomerAction(button,action);
   try {
     if (action === "create-customer-account") {
-      if(pinAccess.configured&&!currentUserId){const otp=await pinAccess.otpStatus();requireCurrent(epoch);if(pinAccess.requireEnrollmentOtp&&!otp)throw new Error('A confirmação pelo WhatsApp está temporariamente indisponível. Tente novamente mais tarde.');root.innerHTML=renderCustomerEnrollmentView({available:true,otp});}
+      if(pinAccess.configured&&!currentUserId){const policy=await pinAccess.accessPolicy();requireCurrent(epoch);if(policy.enrollmentOtpRequired&&!policy.enabled)throw new Error('A confirmação pelo WhatsApp está temporariamente indisponível. Tente novamente mais tarde.');root.innerHTML=renderCustomerEnrollmentView({available:true,otp:policy.enrollmentOtpRequired,saveRecoveryKey:policy.recoveryKeyRequiredForUnverified});}
       else if (!globalThis.Capacitor?.isNativePlatform?.()) window.location.assign("/cliente/cadastro");
       else await signInWithGoogle();
     }
-    else if(action==="recover-customer-pin"){if(!pinAccess.configured||currentUserId)return;root.innerHTML=renderCustomerPinRecoveryView({available:pinAccess.configured,otp:await pinAccess.otpStatus()});}
+    else if(action==="recover-customer-pin"){if(!pinAccess.configured||currentUserId)return;const policy=await pinAccess.accessPolicy();requireCurrent(epoch);root.innerHTML=renderCustomerPinRecoveryView({available:pinAccess.configured,otp:policy.enabled,recoveryKeyRequiredForUnverified:policy.recoveryKeyRequiredForUnverified});}
     else if(action==="recover-customer-pin-key"){if(!pinAccess.configured||currentUserId)return;root.innerHTML=renderCustomerPinRecoveryView({available:pinAccess.configured});}
     else if(action==="customer-wa-send-recover"||action==="customer-wa-send-enroll"){if(!pinAccess.configured||currentUserId)return;
      const purpose=action.endsWith("recover")?"recover":"enroll",form=root.querySelector(purpose==="recover"?"[data-pin-recovery-form]":"[data-enrollment-form]");
