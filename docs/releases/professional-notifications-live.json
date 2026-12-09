@@ -88,5 +88,11 @@
     "sourceCommit": "cf5973222cc0904b5ea1a7566d01c37bfc7e7244",
     "databaseMigration": "20261207045335",
     "notes": "Gateway live instalado pelo operador, JWT próprio, otp_status HTTP 200 enabled true e recebimento de WhatsApp confirmado pelo operador. Build condicionado ao preflight de disponibilidade e smoke do formulário PIN/cadastro OTP. Cadastro e login completos ainda requerem teste autenticado do operador. Sem ativar recursos exclusivos de QA nem APK."
+  },
+  "customerPinCompatibilityRelease": {
+    "date": "2026-12-09",
+    "scope": "compatible-customer-web-otp-controller-and-three-portal-hosting",
+    "sourceCommit": "eb36d623f378d1c168bcb2db55d5de77b15f2fd1",
+    "notes": "Promove somente correções de frontend compatíveis com o gateway V1: invalidação do desafio ao trocar contato, proteção contra resposta atrasada e manutenção dos limites de reenvio. Não ativa cadastro sem OTP. V2 SQL e Edge permanecem rascunhos não implantados; homologação de múltiplas contas bloqueada. Sem alteração do banco, Secrets, Meta ou APK. Workflow testa e verifica os três portais publicados."
   }
 }
