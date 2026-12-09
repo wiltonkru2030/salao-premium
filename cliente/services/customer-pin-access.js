@@ -74,7 +74,7 @@ export function createCustomerPinAccess({transport,deviceVault,auth,onRecoveryCo
   try{result=await transport.request("otp_status",{});}catch(error){if(error?.code==="PIN_UNAVAILABLE")throw unavailable();if(error?.code==="PIN_NETWORK")throw new Error("Confira sua conexão com a internet e tente novamente.");throw error;}
   if(typeof result?.enabled!=="boolean")throw new Error("Não foi possível verificar os métodos de recuperação. Tente novamente.");
   // Um servidor antigo ou uma resposta incompleta nunca libera cadastro simplificado.
-  const simplified=result.enrollmentOtpRequired===false&&result.recoveryKeyRequiredForUnverified===true&&result.unverifiedPhoneIsNonExclusive===true;
+  const simplified=result.enabled===true&&result.enrollmentOtpRequired===false&&result.recoveryKeyRequiredForUnverified===true&&result.unverifiedPhoneIsNonExclusive===true;
   enrollmentPolicy={enabled:result.enabled,enrollmentOtpRequired:requireEnrollmentOtp?!simplified:result.enabled&&!simplified,recoveryKeyRequiredForUnverified:simplified};
   return {...enrollmentPolicy};
  }
