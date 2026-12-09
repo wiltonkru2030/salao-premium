@@ -130,3 +130,35 @@ await recoveryStart.otpStart(input.phone,"enroll","r".repeat(43));
 assert.equal(Object.hasOwn(startBody,"proof"),false);
 const firstRecovery=renderCustomerPinRecoveryView({available:true,otp:true,recoveryKeyRequiredForUnverified:true});
 assert.ok(firstRecovery.indexOf('name="proof"')<firstRecovery.indexOf('data-otp-send'));
+
+
+// A troca de chave invalida o desafio e preserva o cooldown do telefone.
+const {createOtpController}=await import("../ui/customerOtpController.js");
+const originalObserver=globalThis.MutationObserver;
+globalThis.MutationObserver=class{observe(){} disconnect(){}};
+const fields={phone:{value:"67999991234"},proof:{value:"a".repeat(43)},challenge:{value:""},code:{value:""}};
+const nodes=new Map();
+const fixtureForm={elements:fields,isConnected:true,querySelector(selector){if(!nodes.has(selector))nodes.set(selector,{dataset:{}});return nodes.get(selector);}};
+const fixtureRoot={querySelectorAll:()=>[fixtureForm],addEventListener(){},removeEventListener(){}};
+let time=1000;
+const controller=createOtpController(fixtureRoot,{now:()=>time});
+try{
+ await controller.send(fixtureForm,"recover",async(phone,proof)=>{
+  assert.equal(phone,"+5567999991234");assert.equal(proof,"a".repeat(43));
+  assert.equal(fields.proof.readOnly,true);assert.equal(fields.phone.readOnly,true);
+  return {challenge:"fixture-one",retryAfter:60,expiresIn:600};
+ });
+ assert.equal(fields.challenge.value,"fixture-one");
+ assert.equal(fixtureForm.querySelector("[data-otp-protected]").hidden,false);
+ assert.equal(fields.proof.readOnly,false);
+ fields.code.value="123456";fields.proof.value="b".repeat(43);controller.refresh();
+ assert.equal(fields.challenge.value,"");assert.equal(fields.code.value,"");
+ assert.equal(fixtureForm.querySelector("[data-otp-protected]").hidden,true);
+ assert.equal(fixtureForm.querySelector("[data-otp-send]").disabled,true);
+ fields.proof.value="a".repeat(43);controller.refresh();
+ assert.equal(fields.challenge.value,"");
+ time+=61000;
+ await controller.send(fixtureForm,"recover",async()=>{fields.proof.value="b".repeat(43);return {challenge:"stale-response"};});
+ assert.equal(fields.challenge.value,"");
+ assert.equal(fixtureForm.querySelector("[data-otp-protected]").hidden,true);
+}finally{controller.destroy();if(originalObserver===undefined)delete globalThis.MutationObserver;else globalThis.MutationObserver=originalObserver;}
