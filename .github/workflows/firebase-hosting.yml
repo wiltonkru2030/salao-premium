@@ -49,6 +49,19 @@ jobs:
           const a=JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
           if(a.type!=="service_account"||a.project_id!=="salao-premium"||!a.client_email||!a.private_key)throw Error("Credencial de Hosting inválida ou de outro projeto.");
           NODE
+      - name: Verificar disponibilidade do gateway de acesso da cliente
+        run: |
+          node --input-type=module <<'NODE'
+          const res=await fetch(process.env.VITE_SUPABASE_URL+"/functions/v1/customer-pin-access",{
+            method:"POST",
+            headers:{"Content-Type":"application/json",apikey:process.env.VITE_SUPABASE_PUBLISHABLE_KEY,Origin:"https://salao-premium.web.app"},
+            body:JSON.stringify({kind:"otp_status"}),
+            signal:AbortSignal.timeout(20000)
+          });
+          const result=await res.json().catch(()=>null);
+          if(!res.ok||result?.enabled!==true||res.headers.get("access-control-allow-origin")!=="https://salao-premium.web.app")throw Error("Gateway da cliente indisponível; HTTP "+res.status);
+          console.log("Gateway live disponível; nenhuma mensagem enviada.");
+          NODE
       - name: Executar testes
         run: npm run test:all
       - name: Validar navegador antes de publicar
@@ -86,6 +99,7 @@ jobs:
           VITE_COMANDA_PAYMENT_IDEMPOTENCY: 'true'
           # Atualização somente leitura, sem habilitar contratos exclusivos de QA.
           VITE_VISIBLE_SYNC: 'true'
+          VITE_CUSTOMER_PIN_WEB_LIVE: 'true'
         run: npm run build
       - name: Conferir pacote e branch antes da publicação
         run: |
@@ -112,4 +126,5 @@ jobs:
       - name: Abrir login da cliente em produção
         env:
           LIVE_URL: https://salao-premium.web.app
+          EXPECT_CUSTOMER_PIN: 'true'
         run: node tests/integration/customer-hosting-browser.mjs
