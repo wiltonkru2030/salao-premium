@@ -49,11 +49,12 @@ export function createCustomerPinAccess({transport,deviceVault,auth,onRecoveryCo
    throw generic();
   }
  }
- async function otpStart(phone,purpose){
+ async function otpStart(phone,purpose,proof){
   if(!configured)throw new Error("Acesso indisponível.");
+  const recoveryProof=purpose==="recover"&&proof?validateRecoveryProof(proof):null;
   const normalized=validateAccessPhone(phone),device=await deviceVault.prepare(purpose==="recover"?"recover":"enroll");
   try{
-   const result=await transport.request("otp_start",{phone:normalized,purpose,device});
+   const result=await transport.request("otp_start",{phone:normalized,purpose,device,...(recoveryProof?{proof:recoveryProof}:{})});
    if(typeof result?.challenge!=="string")throw generic();
    return result;
   }catch(error){
