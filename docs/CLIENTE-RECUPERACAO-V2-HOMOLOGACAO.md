@@ -42,3 +42,15 @@ Produção não foi alterada nesta etapa.
 A execução do teste combinado de cadastro provisório e múltiplas identidades em QA foi bloqueada pelas configurações de segurança do ambiente. Não foi repetida por outra via. Não houve implantação SQL ou Edge V2 nesta etapa. A validação anterior de recuperação V2 isolada não cobre este novo contrato de cadastro.
 
 Antes de liberar, a revisão autorizada precisa confirmar isolamento de múltiplas identidades, vínculo único confirmado, concorrência, alteração de telefone, ausência de associação indevida a históricos, limites contra cadastros abusivos e compatibilidade de recuperação durante rollback. Validar a emissão real de sessão e entrega de OTP em QA. A função de prontidão apenas confirma presença de objetos; não substitui esses testes. Não aplicar os candidatos em produção.
+
+### Revisão de prontidão — NÃO LIBERAR
+
+O candidato QA foi endurecido para rejeitar qualquer projeto diferente de homologação, inclusive quando os secrets de produção estiverem ativos (commit f10faa0f8060f7a15bdd8b3ae21a4e44a2feb391).
+
+Riscos restantes que impedem promoção:
+- A recuperação V1 verifica unicidade do número em customer_profiles. Após permitir contatos provisórios duplicados, reverter para V1 pode impedir recuperação de uma conta confirmada. Uma reversão segura precisa preservar a recuperação V2 para identidades já inscritas.
+- Uma conta provisória pode informar um telefone já associado a outra pessoa. Mesmo sem vincular automaticamente históricos, fluxos de agenda, contato e associação assistida precisam tratar esse número como não confirmado.
+- O bloqueio atual de alteração de telefone para a identidade provisória exige um fluxo seguro de troca do número antes de liberar comercialmente.
+- As verificações de presença dos contratos SQL não comprovam isolamento nem adequação das permissões; revisão e homologação integradas continuam obrigatórias.
+
+Decisão: interromper a promoção V2 até revisão autorizada e validação em QA. Não repetir a execução bloqueada por outro mecanismo. O login publicado V1 permanece inalterado. Nenhuma alteração de secrets é necessária agora.
