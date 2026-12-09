@@ -27,3 +27,18 @@ Execução transacional BEGIN / candidato SQL / DO com identidade e digests sint
 A regra proposta pede chave de recuperação e OTP na primeira recuperação de uma conta com telefone ainda não confirmado. Não equivale a recuperação apenas por telefone desde o primeiro cadastro. Essa decisão precisa ser explicitada no fluxo.
 
 Produção não foi alterada nesta etapa.
+
+## Integração candidata
+
+- SQL provisório: `docs/sql/customer-pin-unverified-enrollment.draft.sql`.
+- Gateway candidato: `docs/drafts/customer-pin-access-v2.qa.ts`.
+- O gateway mantém o fluxo V1 por padrão; o modo provisório só pode ser solicitado no ambiente QA, mediante prontidão SQL e configuração WhatsApp. Não é uma instrução de ativação ou implantação.
+- No modo candidato, a inscrição não solicita OTP e retorna uma chave de recuperação. A primeira redefinição de uma identidade não confirmada exige chave e OTP; a redefinição posterior de vínculo confirmado usa OTP.
+- O frontend informa a chave antes de reservar o desafio, invalida o desafio quando telefone/chave mudam e conserva o limite de reenvio.
+- Testes App validation, Agenda e Professional visual browser do commit fca612daf4518e5244e2cb3ad9debed1457d26d9 concluídos com sucesso.
+
+### Impedimento de homologação
+
+A execução do teste combinado de cadastro provisório e múltiplas identidades em QA foi bloqueada pelas configurações de segurança do ambiente. Não foi repetida por outra via. Não houve implantação SQL ou Edge V2 nesta etapa. A validação anterior de recuperação V2 isolada não cobre este novo contrato de cadastro.
+
+Antes de liberar, a revisão autorizada precisa confirmar isolamento de múltiplas identidades, vínculo único confirmado, concorrência, alteração de telefone, ausência de associação indevida a históricos, limites contra cadastros abusivos e compatibilidade de recuperação durante rollback. Validar a emissão real de sessão e entrega de OTP em QA. A função de prontidão apenas confirma presença de objetos; não substitui esses testes. Não aplicar os candidatos em produção.
