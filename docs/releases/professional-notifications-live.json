@@ -81,5 +81,12 @@
     "scope": "marketing-official-brand-icons-and-responsive-layout",
     "sourceCommit": "7ecb3ca0de066179a11a4aa686e50be798c120fe",
     "notes": "Usa exclusivamente SVGs oficiais nas funcionalidades e acessos, reorganiza seções e preserva tokens, tema e rotas existentes. PIN web continua condicionado à disponibilidade comprovada do gateway live."
+  },
+  "customerPinWebRelease": {
+    "date": "2026-12-09",
+    "scope": "customer-web-pin-six-digits",
+    "sourceCommit": "cf5973222cc0904b5ea1a7566d01c37bfc7e7244",
+    "databaseMigration": "20261207045335",
+    "notes": "Gateway live instalado pelo operador, JWT próprio, otp_status HTTP 200 enabled true e recebimento de WhatsApp confirmado pelo operador. Build condicionado ao preflight de disponibilidade e smoke do formulário PIN/cadastro OTP. Cadastro e login completos ainda requerem teste autenticado do operador. Sem ativar recursos exclusivos de QA nem APK."
   }
 }
