@@ -8,13 +8,10 @@
  */
 import {createClient} from "npm:@supabase/supabase-js@2.119.0";
 const QA="https://eaiutjqvyesboldcznyr.supabase.co";
-const PRODUCTION="https://vlifbvzlyzoncefvfgol.supabase.co";
 const url=Deno.env.get("SUPABASE_URL")||"";
 const adminKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"";
 const publicKey=Deno.env.get("SUPABASE_ANON_KEY")||"";
-// Produção permanece fechada até configuração explícita e revisão do limite por origem.
-const productionOrigins=(Deno.env.get("CUSTOMER_PIN_ALLOWED_ORIGINS")||"").split(",").map(x=>x.trim()).filter(x=>{try{const u=new URL(x);return u.protocol==="https:"&&u.origin===x;}catch{return false;}});
-const productionEnabled=url===PRODUCTION&&Deno.env.get("CUSTOMER_PIN_PRODUCTION_ENABLED")==="true"&&productionOrigins.length>0;
+// O rascunho rejeita qualquer projeto diferente do QA, inclusive produção.
 // Não permite ativação do fluxo novo em produção neste candidato.
 const provisionalRequested=url===QA&&Deno.env.get("CUSTOMER_PIN_PROVISIONAL_QA")==="true";
 const encoder=new TextEncoder();
@@ -24,7 +21,7 @@ const b64=(bytes:Uint8Array)=>btoa(String.fromCharCode(...bytes)).replaceAll("+"
 const same=(a:string,b:string)=>{if(a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0;};
 const deviceFormat=/^[A-Za-z0-9_-]{43}$/;
 const phoneFormat=/^\+55[1-9][0-9]9[0-9]{8}$/;
-const pinFormat=url===PRODUCTION?/^[0-9]{6}$/:/^(?:[0-9]{4}|[0-9]{6})$/;
+const pinFormat=/^(?:[0-9]{4}|[0-9]{6})$/;
 // PINs antigos: compatibilidade exclusiva do QA. Produção exige seis dígitos.
 function strongPin(pin:string){return /^[0-9]{6}$/.test(pin)&&!/^([0-9])\1{5}$/.test(pin)&&!["123456","654321","012345","987654","111222","123123","121212","112233","010101","000123"].includes(pin);}
 const aliasFormat=/^sp-[a-f0-9]{40}@customer\.invalid$/;
@@ -60,7 +57,6 @@ async function sendOtp(phone:string,code:string){
  return state!=="paused";
 }
 function acceptableOrigin(origin:string){
- if(url===PRODUCTION)return productionEnabled&&productionOrigins.includes(origin);
  if(url!==QA)return false;
  if(["http://127.0.0.1:4173","http://localhost:4173","capacitor://localhost","https://localhost"].includes(origin))return true;
  return /^https:\/\/salao-premium--professional-qa-[a-z0-9-]+\.web\.app$/.test(origin);
@@ -76,7 +72,7 @@ Deno.serve(async req=>{
   "Access-Control-Allow-Headers":"content-type,apikey,authorization,x-client-info",
   "Access-Control-Allow-Methods":"POST, OPTIONS"};
  const reply=(status:number,body:unknown)=>new Response(JSON.stringify(body),{status,headers});
- if((url!==QA&&!productionEnabled)||!adminKey||!publicKey)return reply(503,{error:"Acesso indisponível."});
+ if(url!==QA||!adminKey||!publicKey)return reply(503,{error:"Acesso indisponível."});
  if(!acceptableOrigin(origin))return reply(403,{error:"Acesso indisponível."});
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers});
  if(req.method!=="POST")return reply(405,{error:"Método indisponível."});
@@ -103,8 +99,6 @@ Deno.serve(async req=>{
   if(!input||!["enroll","login","recover","otp_start","otp_recover"].includes(input.kind)||typeof input.phone!=="string"||!phoneFormat.test(input.phone)||typeof input.device!=="string"||!deviceFormat.test(input.device))throw denied();
   if(input.kind!=="otp_start"&&(typeof input.pin!=="string"||!pinFormat.test(input.pin)))throw denied();
   const {kind,phone,pin,device}=input;
-  // Cadastro público nunca pode prosseguir sem confirmação do WhatsApp configurada.
-  if(url===PRODUCTION&&kind==="enroll"&&!waReady())return reply(503,{error:"Confirmação WhatsApp indisponível."});
   if(kind!=="login"&&kind!=="otp_start"&&!strongPin(pin))return reply(422,{error:"Crie um PIN de seis dígitos que não seja óbvio."});
   const pepper=await rpc("customer_pin_service_secret");
   if(typeof pepper!=="string"||!/^[a-f0-9]{64}$/.test(pepper))throw denied();
@@ -145,7 +139,7 @@ Deno.serve(async req=>{
   }
   // Limite global conservador também em produção; não confiar em cabeçalhos de IP enviados pelo cliente.
  // Revisar capacidade e mitigação de indisponibilidade antes de habilitar produção.
-  if(await rpc("customer_pin_service_attempt",{p_account:accountDigest,p_device:deviceDigest,p_origin:await hash(url===QA?"qa-global":"production-global")})!==true)return reply(429,{error:"Não foi possível acessar. Tente novamente mais tarde."});
+  if(await rpc("customer_pin_service_attempt",{p_account:accountDigest,p_device:deviceDigest,p_origin:await hash("qa-global")})!==true)return reply(429,{error:"Não foi possível acessar. Tente novamente mais tarde."});
   async function pinVerifier(salt:string){
    const material=await crypto.subtle.importKey("raw",await digest("pin",device,phone,pin),"PBKDF2",false,["deriveBits"]);
    return hex(new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:unhex(salt),iterations:100000},material,256)));
@@ -233,7 +227,7 @@ Deno.serve(async req=>{
    if(duplicate.error)throw denied();
    if(duplicate.data?.length)return reply(409,{error:"Não foi possível cadastrar. Se já possui conta, utilize a recuperação de acesso."});
   }
-  const enrollmentRequiresOtp=!provisional&&(url===PRODUCTION||wa.enabled);
+  const enrollmentRequiresOtp=!provisional&&wa.enabled;
   if(enrollmentRequiresOtp)await verifyOtp("enroll");
   // Identidade técnica nova por inscrição: não reutiliza alias consumido de conta excluída.
   // Login continua pelo dispositivo existente; o alias não depende mais do dispositivo.
