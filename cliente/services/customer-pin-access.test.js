@@ -82,3 +82,35 @@ await assert.rejects(()=>outage.otpStatus(),/temporariamente indisponível/);
 await assert.rejects(()=>outage.otpStart(input.phone,"enroll"),/temporariamente indisponível/);
 stored="test-device";
 await assert.rejects(()=>outage.login(input),/temporariamente indisponível/);
+
+
+// Cadastro simplificado só é oferecido após negociação explícita de todos os contratos.
+const fixtureEnrollment={...input,fullName:"Pessoa QA",birthDate:"2000-02-29",confirmation:"028493"};
+for(const status of [{enabled:true},{enabled:true,enrollmentOtpRequired:false},{enabled:true,enrollmentOtpRequired:false,recoveryKeyRequiredForUnverified:true}]){
+ const old=createCustomerPinAccess({auth,deviceVault:otpVault,requireEnrollmentOtp:true,legacyLogin:false,transport:{request:async kind=>{assert.equal(kind,"otp_status");return status;}}});
+ assert.equal((await old.accessPolicy()).enrollmentOtpRequired,true);
+ await assert.rejects(()=>old.enroll(fixtureEnrollment),/Solicite e informe/);
+}
+let enrollmentBody,recoveryBody;
+const draft=createCustomerPinAccess({auth,deviceVault:otpVault,requireEnrollmentOtp:true,legacyLogin:false,transport:{request:async(kind,body)=>{
+ if(kind==="otp_status")return {enabled:true,enrollmentOtpRequired:false,recoveryKeyRequiredForUnverified:true,unverifiedPhoneIsNonExclusive:true};
+ if(kind==="enroll")enrollmentBody=body;
+ if(kind==="otp_recover")recoveryBody=body;
+ return {userId:"test-user",session:{access_token:"fixture",refresh_token:"fixture"},device:"d".repeat(43)};
+}}});
+await assert.rejects(()=>draft.enroll(fixtureEnrollment),/Solicite e informe/);
+assert.deepEqual(await draft.accessPolicy(),{enabled:true,enrollmentOtpRequired:false,recoveryKeyRequiredForUnverified:true});
+assert.equal(await draft.enroll(fixtureEnrollment),true);
+assert.equal(Object.hasOwn(enrollmentBody,"code"),false);
+assert.equal(Object.hasOwn(enrollmentBody,"challenge"),false);
+await draft.otpRecover({...input,challenge:"550e8400-e29b-41d4-a716-446655440000",code:"123456",proof:"r".repeat(43)});
+assert.equal(recoveryBody.proof,"r".repeat(43));
+await assert.rejects(()=>draft.otpRecover({...input,challenge:"550e8400-e29b-41d4-a716-446655440000",code:"123456",proof:"short"}),/chave de recuperação/);
+const {renderCustomerEnrollmentView}=await import("../ui/customerEnrollmentView.js");
+const {renderCustomerPinRecoveryView}=await import("../ui/customerPinRecoveryView.js");
+const simplifiedForm=renderCustomerEnrollmentView({available:true,otp:false,saveRecoveryKey:true});
+assert.doesNotMatch(simplifiedForm,/data-otp-panel|customer-wa-send-enroll/);
+assert.match(simplifiedForm,/guarde sua chave de recuperação/);
+assert.match(renderCustomerPinRecoveryView({available:true,otp:true,recoveryKeyRequiredForUnverified:true}),/name="proof"/);
+assert.doesNotMatch(renderCustomerPinRecoveryView({available:true,otp:true}),/name="proof"/);
+console.log("Política negociada de cadastro simplificado: regressões e compatibilidade.");
