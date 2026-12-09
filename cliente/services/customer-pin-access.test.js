@@ -114,3 +114,19 @@ assert.match(simplifiedForm,/guarde sua chave de recuperação/);
 assert.match(renderCustomerPinRecoveryView({available:true,otp:true,recoveryKeyRequiredForUnverified:true}),/name="proof"/);
 assert.doesNotMatch(renderCustomerPinRecoveryView({available:true,otp:true}),/name="proof"/);
 console.log("Política negociada de cadastro simplificado: regressões e compatibilidade.");
+
+
+// O primeiro OTP de recuperação pode precisar da chave já na reserva.
+let startBody;
+const recoveryStart=createCustomerPinAccess({auth,deviceVault:otpVault,transport:{request:async(kind,body)=>{
+ assert.equal(kind,"otp_start");startBody=body;return {challenge:"fixture"};
+}}});
+await recoveryStart.otpStart(input.phone,"recover","r".repeat(43));
+assert.equal(startBody.proof,"r".repeat(43));
+await assert.rejects(()=>recoveryStart.otpStart(input.phone,"recover","short"),/chave de recuperação/);
+await recoveryStart.otpStart(input.phone,"recover");
+assert.equal(Object.hasOwn(startBody,"proof"),false);
+await recoveryStart.otpStart(input.phone,"enroll","r".repeat(43));
+assert.equal(Object.hasOwn(startBody,"proof"),false);
+const firstRecovery=renderCustomerPinRecoveryView({available:true,otp:true,recoveryKeyRequiredForUnverified:true});
+assert.ok(firstRecovery.indexOf('name="proof"')<firstRecovery.indexOf('data-otp-send'));
